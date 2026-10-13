@@ -5,10 +5,11 @@ Bigger tasks need to be discussed with the team.
 frontend:
 1. home page designs
 2. other page designs.
+3.
 
 backend:
-1. routing the responses.
+1.
 2. making data templates.
 3. adding data to database.
-
+4.
 
