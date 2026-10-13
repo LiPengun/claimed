@@ -7,7 +7,7 @@ frontend:
 2. other page designs.
 
 backend:
-1. display json data to html.
+1. display json data to html. - Khoi Nguyen's current task.
 2. making data templates.
 3. adding data to database.
 4. sql queries.
