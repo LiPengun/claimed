@@ -21,10 +21,10 @@ const page_lost_items = fs.readFileSync("../frontend/find_lost_items.html", "utf
 // Listening to emitted events.
 server.on("request", (request, response)=>{
 
-    // TODO: Routing urls
     let requested_url = url.parse(request.url, true);
     let url_path = requested_url.pathname;
 
+    // Routing URLs.
     switch (url_path.toLowerCase()) {
         case ("/") :
             // Sending home page.
