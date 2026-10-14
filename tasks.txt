@@ -3,7 +3,7 @@ Feel free to add small tasks.
 Bigger tasks need to be discussed with the team.
 
 frontend:
-1. home page designs
+1. home page designs.
 2. other page designs.
 
 backend:
@@ -11,4 +11,6 @@ backend:
 2. making data templates.
 3. adding data to database.
 4. sql queries.
+5. account system.
+6. booking system.
 
