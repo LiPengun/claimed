@@ -8,9 +8,19 @@ frontend:
 
 backend:
 1. display json data to html. - Khoi Nguyen's current task.
-2. making data templates.
+2. making data templates. - Khoi Nguyen.
 3. adding data to database.
 4. sql queries.
 5. account system.
 6. booking system.
 
+
+Maps Tasks:
+1. Set up System. - Khoi Nguyen
+2. Record Found Items.
+3. Record Lost Items.
+4. Find Match.
+5. Verify Ownership.
+6. Arrange Collection.
+7. Complete Return.
+8. Monitor System.
