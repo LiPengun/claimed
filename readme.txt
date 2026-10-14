@@ -11,4 +11,3 @@ Steps to get the server working.
 4. Type in the browser "localhost/8000" or "127.0.0.1/localhost"
 5. Type in "/home" or "/about" after to see how the file changes.
 
-
