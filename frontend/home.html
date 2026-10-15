@@ -15,8 +15,7 @@
 
 <!--
     ROUTES: every link below points at a placeholder page.
-    Backend team: swap these hrefs for the real routes (e.g. th:href="@{/report}" in Thymeleaf).
-      report.html      -> "What did you lose?" questionnaire (accepts ?category=phone etc.)
+      report.html      -> "What did you lose?" questionnaire (starts with the category picker)
       hand-in.html     -> Hand in a found item
       track.html       -> Track my report (private link / reference lookup)
       staff-login.html -> Venue staff login
@@ -109,65 +108,6 @@
                 <span><i class="icon" data-icon="check" data-size="13"></i>Time</span>
             </div>
             <p>Photos and secret details stay hidden until ownership is verified.</p>
-        </div>
-    </section>
-
-    <!-- ================= CATEGORIES ================= -->
-    <section class="categories" aria-labelledby="categoriesTitle">
-        <div class="section-heading">
-            <div>
-                <span class="eyebrow">Start your report</span>
-                <h2 id="categoriesTitle">What did you lose?</h2>
-            </div>
-        </div>
-
-        <!-- data-category is what the questionnaire page should read to pick its question set -->
-        <div class="category-grid">
-            <a class="category-card" href="report.html?category=phone" data-category="phone">
-                <span class="category-icon"><i class="icon" data-icon="phone" data-size="25"></i></span>
-                <strong>Phone</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=wallet" data-category="wallet">
-                <span class="category-icon"><i class="icon" data-icon="wallet" data-size="25"></i></span>
-                <strong>Wallet / Purse</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=keys" data-category="keys">
-                <span class="category-icon"><i class="icon" data-icon="key" data-size="25"></i></span>
-                <strong>Keys</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=bag" data-category="bag">
-                <span class="category-icon"><i class="icon" data-icon="bag" data-size="25"></i></span>
-                <strong>Bag</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=clothing" data-category="clothing">
-                <span class="category-icon"><i class="icon" data-icon="jacket" data-size="25"></i></span>
-                <strong>Jacket / Clothing</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=headphones" data-category="headphones">
-                <span class="category-icon"><i class="icon" data-icon="headphones" data-size="25"></i></span>
-                <strong>Headphones</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=jewellery" data-category="jewellery">
-                <span class="category-icon"><i class="icon" data-icon="jewel" data-size="25"></i></span>
-                <strong>Jewellery</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=id-cards" data-category="id-cards">
-                <span class="category-icon"><i class="icon" data-icon="id" data-size="25"></i></span>
-                <strong>ID / Cards</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
-            <a class="category-card" href="report.html?category=other" data-category="other">
-                <span class="category-icon"><i class="icon" data-icon="plus" data-size="25"></i></span>
-                <strong>Other</strong>
-                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
-            </a>
         </div>
     </section>
 

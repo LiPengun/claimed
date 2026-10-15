@@ -1,4 +1,159 @@
 <!--
     Report a lost item
     The step-by-step questionnaire for reporting a lost item. It asks one question at a time, and the questions change depending on what was lost (phone, keys, wallet etc.). It finishes with where and when it was lost, a review of the answers and an email address for updates.
+
+    HOW IT WORKS
+    All 5 steps are on this one page. report.js shows one step at a time and hides the rest.
+
+    BACKEND TO-DO (full details at the top of report.js)
+      BACKEND 1 - questions for each category come from the database
+      BACKEND 2 - real venue list + locations (step 3)
+      BACKEND 3 - POST /api/lost-reports when the form is submitted (step 4)
+      Also: server.js needs to send report.html, style.css, main.js and report.js
 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Report a lost item · Claimed</title>
+    <meta name="description" content="Tell Claimed what you lost, where and when. No account needed.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="report-page">
+
+<header class="site-header" id="siteHeader">
+    <div class="site-header__inner">
+        <a class="logo" href="home.html" aria-label="Claimed home">
+            <span class="logo-mark"><i class="icon" data-icon="check" data-size="18"></i></span>
+            <span class="logo-text">claimed</span>
+        </a>
+
+        <nav class="site-nav" id="siteNav" aria-label="Main">
+            <a href="home.html">Home</a>
+            <a href="home.html#how">How it works</a>
+            <a href="track.html">Track my report</a>
+            <a href="staff-login.html" class="button secondary staff-link">Venue login</a>
+        </nav>
+
+        <button class="menu-toggle" id="menuToggle" type="button"
+                aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+</header>
+
+<!-- Progress bar, report.js sets the width as you go through the steps -->
+<div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<main class="report-wrap">
+
+    <!-- ========== STEP 1: What did you lose? ========== -->
+    <section class="report-step" id="stepCategory" aria-labelledby="categoryTitle">
+        <span class="step-label">Step 1 of 5</span>
+        <h1 id="categoryTitle">What did you lose?</h1>
+        <p class="lead">Choose the closest category.</p>
+
+        <!-- Filled in by report.js from the CATEGORIES list, so the icons and names match the home page -->
+        <div class="category-grid report-categories" id="categoryGrid"></div>
+    </section>
+
+    <!-- ========== STEP 2: Questions for that category (one at a time) ========== -->
+    <section class="report-step question-step" id="stepQuestions" hidden>
+        <span class="step-label" id="questionCount">Question 1 of 4</span>
+        <h1 id="questionTitle">Question</h1>
+        <p class="lead" id="questionHelp"></p>
+
+        <!-- report.js swaps the input in here for each question -->
+        <div class="form-stack" id="questionField"></div>
+        <p class="field-error" id="questionError" hidden>Please answer this or press skip.</p>
+
+        <div class="question-actions">
+            <button type="button" class="skip-link" id="skipButton">I don’t know – skip</button>
+            <div class="split-actions">
+                <button type="button" class="button secondary" id="questionBack">Back</button>
+                <button type="button" class="button primary" id="questionNext">Next</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== STEP 3: Where and when? ========== -->
+    <section class="report-step question-step" id="stepWhere" hidden aria-labelledby="whereTitle">
+        <span class="step-label">Step 3 of 5</span>
+        <h1 id="whereTitle">Where and when?</h1>
+        <p class="lead">Select all the venues it could have been.</p>
+
+        <!-- BACKEND 2: report.js fills this from the venue list (placeholder data for now) -->
+        <div class="choice-list" id="venueList"></div>
+        <p class="field-error" id="venueError" hidden>Pick at least one venue.</p>
+
+        <div class="form-stack compact-gap">
+            <label class="field">
+                <span>Where in the venue?</span>
+                <!-- BACKEND 2: options come from the chosen venue's locations (placeholder data for now) -->
+                <select id="locationSelect">
+                    <option value="">Not sure</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Date</span>
+                <input type="date" id="lostDate" required>
+            </label>
+            <p class="field-error" id="dateError" hidden>Add the date you lost it (your best guess is fine).</p>
+            <div class="field-row">
+                <label class="field">
+                    <span>From</span>
+                    <input type="time" id="timeFrom">
+                </label>
+                <label class="field">
+                    <span>Until</span>
+                    <input type="time" id="timeUntil">
+                </label>
+            </div>
+        </div>
+
+        <div class="split-actions pinned">
+            <button type="button" class="button secondary" id="whereBack">Back</button>
+            <button type="button" class="button primary" id="whereNext">Review</button>
+        </div>
+    </section>
+
+    <!-- ========== STEP 4: Review answers + email ========== -->
+    <section class="report-step" id="stepReview" hidden aria-labelledby="reviewTitle">
+        <span class="step-label">Almost done</span>
+        <h1 id="reviewTitle">Review your answers</h1>
+
+        <!-- Filled in by report.js, each row has an Edit button that jumps back to that question -->
+        <div class="answer-list" id="answerList"></div>
+
+        <!-- BACKEND 3: submitting this sends the whole report (see the bottom of report.js) -->
+        <form id="reportForm" novalidate>
+            <label class="field">
+                <span>Where should we email updates?</span>
+                <input type="email" id="emailInput" name="email" placeholder="you@example.com" autocomplete="email" required>
+            </label>
+            <p class="field-error" id="emailError" hidden>Enter a valid email so we can send you your private link.</p>
+            <button type="submit" class="button primary full submit-button">Submit report</button>
+        </form>
+        <p class="micro centered">No account needed – we’ll email you a private link.</p>
+    </section>
+
+    <!-- ========== STEP 5: Report sent ========== -->
+    <section class="report-step success-screen" id="stepSent" hidden aria-labelledby="sentTitle">
+        <div class="success-icon"><i class="icon" data-icon="check" data-size="34"></i></div>
+        <span class="eyebrow">All done</span>
+        <h1 id="sentTitle">Report sent!</h1>
+        <p>Check your email for your private link. We’ll let you know when we find a possible match.</p>
+        <a href="home.html" class="button secondary full">Back to home</a>
+    </section>
+
+</main>
+
+<script src="main.js"></script>
+<script src="report.js"></script>
+</body>
+</html>

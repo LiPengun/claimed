@@ -212,15 +212,8 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.025em; }
 .match-visual > p { margin-top: 14px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 
 /* =========================================================
-   CATEGORIES
+   CATEGORY CARDS (used by the category picker on report.html)
    ========================================================= */
-.categories { max-width: 1440px; margin: 0 auto; padding: 54px var(--page-x) 62px; }
-.section-heading {
-    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
-    margin-bottom: 24px;
-}
-.section-heading h2 { margin-top: 6px; font-size: 26px; }
-/* All 9 categories (including "Other") show as a 3x3 grid on desktop and tablet */
 .category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .category-card {
     min-height: 82px; padding: 14px;
@@ -422,21 +415,6 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.025em; }
     /* Smart matching card is desktop/tablet only */
     .match-visual { display: none; }
 
-    /* Categories: 3x3 icon tiles like the mobile wireframe */
-    .categories { padding: 32px var(--page-x) 36px; border-top: 1px solid var(--border); }
-    .section-heading { margin-bottom: 18px; }
-    .section-heading h2 { font-size: 24px; }
-    .category-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .category-card {
-        min-height: 98px; padding: 12px 6px;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-        color: var(--muted);
-    }
-    .category-icon { width: auto; height: auto; background: none; color: var(--muted); }
-    .category-card:hover .category-icon { background: none; color: var(--orange); }
-    .category-card strong { font-size: 11px; font-weight: 600; text-align: center; }
-    .category-card .chevron { display: none; }
-
     /* How it works stacks */
     .how { padding: 32px var(--page-x); gap: 22px; }
     .how h2 { font-size: 22px; }
@@ -459,10 +437,114 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.025em; }
 
 @media (max-width: 360px) {
     .hero h1 { font-size: 32px; }
-    .category-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     html { scroll-behavior: auto; }
 }
+/* =========================================================
+   REPORT A LOST ITEM (report.html) 
+   ========================================================= */
+.progress { height: 4px; background: var(--orange-light); }
+.progress span { display: block; width: 0; height: 100%; background: var(--orange); transition: width .3s ease; }
+
+.report-wrap { max-width: 560px; margin: 0 auto; padding: 40px 22px 56px; }
+.report-step h1 { margin-top: 6px; font-size: 26px; line-height: 1.25; letter-spacing: -.025em; }
+.report-step h1:focus { outline: none; }
+.step-label {
+    color: var(--orange);
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+}
+.lead { margin: 8px 0 22px; color: var(--muted); line-height: 1.55; }
+
+/* Category picker reuses the home page cards, but always 3 across like the mobile wireframe */
+.report-categories { gap: 10px; }
+.report-categories .category-card {
+    min-height: 98px; padding: 12px 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    color: var(--muted); font: inherit;
+}
+.report-categories .category-icon { width: auto; height: auto; background: none; color: var(--muted); }
+.report-categories .category-card:hover .category-icon { color: var(--orange); }
+.report-categories .category-card strong { font-size: 12px; font-weight: 600; text-align: center; color: var(--ink); }
+.report-categories .chevron { display: none; }
+
+/* One question per screen, buttons sit at the bottom */
+.question-step { display: flex; flex-direction: column; }
+.question-actions { margin-top: auto; padding-top: 32px; }
+.form-stack { display: flex; flex-direction: column; gap: 14px; }
+.form-stack.compact-gap { gap: 12px; margin-top: 20px; }
+.field-row { display: flex; gap: 12px; }
+.field-row .field { flex: 1; }
+.field textarea { min-height: 88px; }
+.field input::placeholder, .field textarea::placeholder { color: #9ca3af; }
+.split-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
+.pinned { margin-top: 28px; }
+.button.full { width: 100%; }
+.skip-link {
+    display: block; margin: 0 auto 16px; padding: 4px;
+    border: 0; background: none;
+    color: var(--orange); font-size: 12px; font-weight: 600;
+}
+.skip-link:hover { color: var(--orange-deep); }
+.field-error { margin-top: 8px; color: #dc2626; font-size: 12px; font-weight: 600; }
+
+/* Venue checkboxes */
+.choice-list { display: flex; flex-direction: column; gap: 9px; }
+.choice {
+    padding: 13px;
+    display: flex; align-items: center; gap: 12px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+.choice:hover { border-color: var(--orange-soft); }
+.choice.selected { border-color: var(--orange); background: var(--orange-light); }
+.choice input { width: 18px; height: 18px; margin: 0; accent-color: var(--orange); }
+.choice span { display: flex; flex-direction: column; gap: 3px; }
+.choice small { color: var(--muted); }
+
+/* Review answers */
+.answer-list { margin: 20px 0 24px; border-top: 1px solid var(--border); }
+.answer-row {
+    padding: 13px 0;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    border-bottom: 1px solid var(--border);
+}
+.answer-row span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.answer-row small { color: var(--muted); }
+.answer-row strong { overflow-wrap: anywhere; }
+.answer-row strong.skipped { color: var(--muted); font-weight: 500; font-style: italic; }
+.answer-row button { padding: 4px; border: 0; background: none; color: var(--orange); font-weight: 600; }
+.answer-row button:hover { color: var(--orange-deep); }
+.submit-button { margin-top: 16px; min-height: 46px; }
+.micro { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.centered { margin-top: 12px; text-align: center; }
+
+/* Report sent */
+.success-screen { padding-top: 40px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.report-step[hidden], .field-error[hidden] { display: none; }
+.success-screen h1 { margin: 11px 0; }
+.success-screen > p { max-width: 340px; color: var(--muted); line-height: 1.6; }
+.success-screen .button { margin-top: 40px; }
+.success-icon {
+    width: 72px; height: 72px; margin-bottom: 22px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--orange-light); color: var(--orange);
+}
+
+@media (max-width: 760px) {
+    .report-wrap { padding: 26px 22px 30px; }
+    .report-step h1 { font-size: 24px; }
+    .question-step { min-height: calc(100vh - 120px); }
+}
+@media (max-width: 360px) {
+    .report-categories { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* =========================================================
+   REPORT A LOST ITEM (report.html)  - END
+   ========================================================= */
