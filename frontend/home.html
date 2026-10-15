@@ -2,9 +2,292 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Claimed</title>
+    <meta name="description" content="Lost something at a venue? Tell Claimed what went missing and we'll compare your answers with items handed in.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>This is the Home Page.  </h1>
+
+<!--
+    ROUTES: every link below points at a placeholder page.
+    Backend team: swap these hrefs for the real routes (e.g. th:href="@{/report}" in Thymeleaf).
+      report.html      -> "What did you lose?" questionnaire (accepts ?category=phone etc.)
+      hand-in.html     -> Hand in a found item
+      track.html       -> Track my report (private link / reference lookup)
+      staff-login.html -> Venue staff login
+-->
+
+<header class="site-header" id="siteHeader">
+    <div class="site-header__inner">
+        <a class="logo" href="home.html" aria-label="Claimed home">
+            <span class="logo-mark"><i class="icon" data-icon="check" data-size="18"></i></span>
+            <span class="logo-text">claimed</span>
+        </a>
+
+        <nav class="site-nav" id="siteNav" aria-label="Main">
+            <a href="home.html" class="active" aria-current="page">Home</a>
+            <a href="#how">How it works</a>
+            <a href="track.html">Track my report</a>
+            <a href="staff-login.html" class="button secondary staff-link">Venue login</a>
+        </nav>
+
+        <button class="menu-toggle" id="menuToggle" type="button"
+                aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+</header>
+
+<main>
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+        <div class="hero-copy">
+            <span class="kicker">
+                <i class="icon" data-icon="check" data-size="15"></i>
+                Lost property, made simple
+            </span>
+            <h1>Lost something? <br>Let’s help you find it.</h1>
+            <p class="hero-lead">
+                Tell us what went missing and where. We’ll securely compare your
+                answers with items handed in at participating venues.
+            </p>
+
+            <div class="hero-actions">
+                <a href="report.html" class="button primary">Report a lost item</a>
+                <a href="hand-in.html" class="button secondary">Found something? Hand it in</a>
+            </div>
+
+            <div class="trust-row">
+                <span><i class="icon" data-icon="lock" data-size="17"></i>No account needed</span>
+                <span><i class="icon" data-icon="clock" data-size="17"></i>Takes about 2 minutes</span>
+            </div>
+        </div>
+
+        <!-- Smart matching card (desktop and tablet only, hidden on mobile in style.css) -->
+        <div class="match-visual" id="matchVisual" aria-label="Example of how matching works">
+            <div class="visual-heading">
+                <span>
+                    <small>Smart matching</small>
+                    <strong>We compare the details</strong>
+                </span>
+                <span class="badge orange" id="matchScore">92% match</span>
+            </div>
+
+            <div class="visual-items" id="visualItems">
+                <div class="visual-item">
+                    <span class="visual-icon lost" data-role="icon"><i class="icon" data-icon="phone" data-size="28"></i></span>
+                    <span>
+                        <small>You reported</small>
+                        <strong data-role="lost-name">Black iPhone 14</strong>
+                        <em data-role="lost-meta">Gate B · Sat 14 Oct</em>
+                    </span>
+                </div>
+                <div class="match-connector" aria-hidden="true">
+                    <span></span>
+                    <i><i class="icon" data-icon="check" data-size="16"></i></i>
+                    <span></span>
+                </div>
+                <div class="visual-item matched">
+                    <span class="visual-icon" data-role="icon"><i class="icon" data-icon="phone" data-size="28"></i></span>
+                    <span>
+                        <small>Staff found</small>
+                        <strong data-role="found-name">Black smartphone</strong>
+                        <em data-role="found-meta">Gate B · Sat 14 Oct, 14:30</em>
+                    </span>
+                </div>
+            </div>
+
+            <div class="matched-details" id="matchedDetails">
+                <span><i class="icon" data-icon="check" data-size="13"></i>Brand</span>
+                <span><i class="icon" data-icon="check" data-size="13"></i>Colour</span>
+                <span><i class="icon" data-icon="check" data-size="13"></i>Location</span>
+                <span><i class="icon" data-icon="check" data-size="13"></i>Time</span>
+            </div>
+            <p>Photos and secret details stay hidden until ownership is verified.</p>
+        </div>
+    </section>
+
+    <!-- ================= CATEGORIES ================= -->
+    <section class="categories" aria-labelledby="categoriesTitle">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Start your report</span>
+                <h2 id="categoriesTitle">What did you lose?</h2>
+            </div>
+        </div>
+
+        <!-- data-category is what the questionnaire page should read to pick its question set -->
+        <div class="category-grid">
+            <a class="category-card" href="report.html?category=phone" data-category="phone">
+                <span class="category-icon"><i class="icon" data-icon="phone" data-size="25"></i></span>
+                <strong>Phone</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=wallet" data-category="wallet">
+                <span class="category-icon"><i class="icon" data-icon="wallet" data-size="25"></i></span>
+                <strong>Wallet / Purse</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=keys" data-category="keys">
+                <span class="category-icon"><i class="icon" data-icon="key" data-size="25"></i></span>
+                <strong>Keys</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=bag" data-category="bag">
+                <span class="category-icon"><i class="icon" data-icon="bag" data-size="25"></i></span>
+                <strong>Bag</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=clothing" data-category="clothing">
+                <span class="category-icon"><i class="icon" data-icon="jacket" data-size="25"></i></span>
+                <strong>Jacket / Clothing</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=headphones" data-category="headphones">
+                <span class="category-icon"><i class="icon" data-icon="headphones" data-size="25"></i></span>
+                <strong>Headphones</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=jewellery" data-category="jewellery">
+                <span class="category-icon"><i class="icon" data-icon="jewel" data-size="25"></i></span>
+                <strong>Jewellery</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=id-cards" data-category="id-cards">
+                <span class="category-icon"><i class="icon" data-icon="id" data-size="25"></i></span>
+                <strong>ID / Cards</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+            <a class="category-card" href="report.html?category=other" data-category="other">
+                <span class="category-icon"><i class="icon" data-icon="plus" data-size="25"></i></span>
+                <strong>Other</strong>
+                <i class="icon chevron" data-icon="chevron" data-size="15"></i>
+            </a>
+        </div>
+    </section>
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section class="how" id="how" aria-labelledby="howTitle">
+        <div>
+            <span class="eyebrow">How Claimed works</span>
+            <h2 id="howTitle">Three simple steps, no account required</h2>
+        </div>
+        <ol>
+            <li>
+                <span>1</span>
+                <div>
+                    <strong>Tell us what you lost</strong>
+                    <p>Answer a few quick questions about the item.</p>
+                </div>
+            </li>
+            <li>
+                <span>2</span>
+                <div>
+                    <strong>We look for a match</strong>
+                    <p>We securely compare your answers with found items.</p>
+                </div>
+            </li>
+            <li>
+                <span>3</span>
+                <div>
+                    <strong>Verify and collect</strong>
+                    <p>Prove it’s yours, then book a convenient pickup.</p>
+                </div>
+            </li>
+        </ol>
+    </section>
+
+    <!-- ================= FOR VENUES ================= -->
+    <section class="venues" aria-labelledby="venuesTitle">
+        <div class="venues-card">
+            <span class="venues-icon"><i class="icon" data-icon="location" data-size="26"></i></span>
+            <div class="venues-copy">
+                <h2 id="venuesTitle">Manage lost property at your venue?</h2>
+                <p>
+                    Log found items in seconds, let Claimed do the matching, and get your own
+                    QR code to put up around the venue.
+                </p>
+            </div>
+            <a href="register.html" class="button primary">Register your venue</a>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <a class="logo compact" href="home.html" aria-label="Claimed home">
+        <span class="logo-mark"><i class="icon" data-icon="check" data-size="15"></i></span>
+        <span class="logo-text">claimed</span>
+    </a>
+    <span class="footer-tagline">Helping lost things find their way home.</span>
+    <nav class="footer-links" aria-label="Footer">
+        <button type="button" data-modal="aboutModal">About</button>
+        <button type="button" data-modal="contactModal">Contact</button>
+    </nav>
+</footer>
+
+<!-- ================= POPUPS (opened from the footer) ================= -->
+<dialog class="modal" id="aboutModal" aria-labelledby="aboutTitle">
+    <div class="modal-head">
+        <h2 id="aboutTitle">About Claimed</h2>
+        <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+        <p>
+            Stadiums, festivals, gyms and colleges collect lost phones, keys and jackets every week,
+            but most of it never makes it back to the owner. Claimed fixes that.
+        </p>
+        <p>
+            Venue staff log what they find, and you report what you lost by answering a few quick
+            questions. We compare the two and rank the best matches.
+        </p>
+        <p>
+            To claim an item you answer a secret question only the real owner would know, then book
+            a time to collect it. No account needed.
+        </p>
+        <p class="modal-note">Claimed is a student project by Group 19 for CS353 at Maynooth University.</p>
+    </div>
+</dialog>
+
+<dialog class="modal" id="contactModal" aria-labelledby="contactTitle">
+    <div class="modal-head">
+        <h2 id="contactTitle">Contact us</h2>
+        <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+        <p class="modal-tip">
+            Lost something? We don't hold any items ourselves, so the fastest way to get it back is to
+            <a href="report.html">report a lost item</a>.
+        </p>
+
+        <!-- Backend team: point this form at the real endpoint (e.g. POST /api/contact).
+             For now main.js just shows the thank-you message. -->
+        <form class="modal-form" id="contactForm">
+            <label class="field">
+                <span>Your name</span>
+                <input type="text" name="name" required>
+            </label>
+            <label class="field">
+                <span>Email</span>
+                <input type="email" name="email" placeholder="you@example.com" required>
+            </label>
+            <label class="field">
+                <span>Message</span>
+                <textarea name="message" rows="4" required></textarea>
+            </label>
+            <button type="submit" class="button primary">Send message</button>
+        </form>
+        <p class="modal-success" id="contactSuccess" hidden>Thanks! We'll get back to you by email.</p>
+
+        <p class="modal-note">Run a venue? <a href="register.html">Register your venue</a>.</p>
+    </div>
+</dialog>
+
+<script src="main.js"></script>
+<script src="home.js"></script>
 </body>
 </html>

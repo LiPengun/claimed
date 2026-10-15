@@ -1,6 +1,7 @@
 const http = require("http");
 const fs = require("fs");
 const url = require("url");
+const path = require("path");
 
 const PORT = 8000;
 const IP = "127.0.0.1";
@@ -12,11 +13,21 @@ server.listen(PORT, IP, ()=>{
     console.log("Server has started. ");
 });
 
-// Preparing html pages.
-const page_home = fs.readFileSync("../frontend/home.html", "utf-8");
-const page_about = fs.readFileSync("../frontend/about.html", "utf-8");
-const page_contact = fs.readFileSync("../frontend/contact_us.html", "utf-8");
-const page_lost_items = fs.readFileSync("../frontend/find_lost_items.html", "utf-8");
+// Folder that holds the html pages.
+const FRONTEND = path.join(__dirname, "../frontend");
+
+// Sends an html page. If the page hasn't been made yet, sends a 404 instead of crashing.
+function sendPage(response, fileName) {
+    fs.readFile(path.join(FRONTEND, fileName), "utf-8", (error, page)=>{
+        if (error) {
+            response.statusCode = 404;
+            response.end("404: Page not found! ");
+            return;
+        }
+        response.setHeader("Content-Type", "text/html; charset=utf-8");
+        response.end(page);
+    });
+}
 
 // Listening to emitted events.
 server.on("request", (request, response)=>{
@@ -24,38 +35,22 @@ server.on("request", (request, response)=>{
     let requested_url = url.parse(request.url, true);
     let url_path = requested_url.pathname;
 
+    console.log("Got a request for " + url_path);
+
     // Routing URLs.
     switch (url_path.toLowerCase()) {
         case ("/") :
-            // Sending home page.
-            console.log("Got a request. ");
-            response.end(page_home);
-            break;
         case ("/home") :
             // Sending home page.
-            console.log("Got a request. ");
-            response.end(page_home);
+            sendPage(response, "home.html");
             break;
-        case ("/about") :
-            // sending About page.
-            console.log("Got a request. ");
-            response.end(page_about);
-            break;
-        case ("/contact") :
-            // sending About page.
-            console.log("Got a request. ");
-            response.end(page_contact);
-            break;
-        case ("/lost") :
-            // sending About page.
-            console.log("Got a request. ");
-            response.end(page_lost_items);
+        case ("/register") :
+            // Sending Register venue page ("For venues" footer link).
+            sendPage(response, "register.html");
             break;
         default :
             // Sending error page.
+            response.statusCode = 404;
             response.end("404: Page not found! ");
     }
 });
-
-
-
