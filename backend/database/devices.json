@@ -1,0 +1,29 @@
+[
+  {
+    "id" : "0",
+    "type": "iphone",
+    "description": "Apple Phone",
+    "brand": "Apple",
+    "is_damaged": false,
+    "condition": "Works fine",
+    "image": "source_image"
+  },
+  {
+    "id" : "1",
+    "type": "android",
+    "description": "Android Phone",
+    "brand": "Google",
+    "is_damaged": true,
+    "condition": "Broken Screen",
+    "image": "source_image"
+  },
+  {
+    "id" : "3",
+    "type": "android",
+    "description": "Android Phone",
+    "brand": "Google",
+    "is_damaged": true,
+    "condition": "No power",
+    "image": "source_image"
+  }
+]
