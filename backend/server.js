@@ -47,13 +47,11 @@ function sendPage(response, fileName) {
 
 // Listening to emitted events.
 server.on("request", (request, response)=>{
-
     const requestedUrl = url.parse(request.url, true);
-    const urlPath = requestedUrl.pathname;
-    const urlQueryId = requestedUrl.query.id;
+    const urlPath = requestedUrl.pathname; // Pathname are just /any/any after the ip address. "www.website.com/home" where "/home" is the path name.
+    const urlQueryId = requestedUrl.query.id; // Query are the "?" operators where you can input more specific requests. Eg. ?id=1
 
     console.log("Got a request for " + request.url);
-
     // Routing URLs.
     switch (urlPath.toLowerCase()) {
         case ("/") :
