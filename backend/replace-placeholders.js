@@ -1,7 +1,7 @@
 
 /*
     HOW IT WORKS:
-    placeholder "{{%%PLACEHOLDER%%}}" is replaced by the value taken from the key's value in the js object file (of json format).
+    placeholder "{{%%ANY%%}}" is replaced by the value taken from the key's value in the js object file (of json format).
     the whole html page (with placeholders) should be passed as a string into the first parameter and returns a changed string, with all placeholders changed.
 */
 module.exports = function replaceDevices(htmlTemplate, jsObject) {
