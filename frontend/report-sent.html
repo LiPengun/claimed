@@ -1,0 +1,37 @@
+<!--
+    REPORT SENT  (report-sent.html)
+    The thank-you page shown after a lost item report is submitted.
+
+    HOW IT WORKS
+    - The server (backend/report-routes.js) sends this page once it has
+      saved the report to backend/database/lost-reports.json.
+    - It's a plain page with no placeholders.
+    - Styles come from style.css, section 7.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Report sent - Claimed</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===== HEADER ===== -->
+    <header class="header">
+        <a href="home.html" class="logo">claimed</a>
+    </header>
+
+    <!-- "report sent" = the narrow centred column, with the text centred too -->
+    <main class="report sent">
+        <p class="small-title">All done</p>
+        <h1>Report sent!</h1>
+        <p class="hint">We'll email you when we find a possible match.</p>
+        <a href="home.html" class="btn btn-outline">Back to home</a>
+    </main>
+
+</body>
+</html>
