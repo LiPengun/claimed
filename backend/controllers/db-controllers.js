@@ -7,11 +7,8 @@
         Ideally the interaction between backend to database and backend to the frontend should be modular/separate,
         and this is what I ideally want to do. Use the general controllers page for more general focused functionality with the frontend.
 
-        This page does not do any operations by itself, and should not.
-
  */
 
-const fs = require("fs");
 const LostItems = require("../database/schema/item-schema");
 
 // CRUD functionality.
