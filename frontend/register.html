@@ -1,11 +1,23 @@
 <!--
-    Register your venue
-    Where a venue (stadium, gym, campus etc.) signs up to Claimed. The admin enters the venue name, work email and a password to create the venue's account, then sets up locations, staff and their QR code.
+    REGISTER YOUR VENUE  (register.html)
+    Where a venue (stadium, gym, campus etc.) signs up to Claimed.
+    Based on the "Register venue" wireframe in Figma.
 
-    PLACEHOLDER: this page isn't built yet, it just shows a "coming soon" message
-    so the links on the home page go somewhere.
-    Every link on it goes back to home.html.
-    Styles come from style.css (it reuses the report page layout from section 7).
+    HOW IT WORKS
+    - The admin fills in the venue details plus their work email and a password.
+    - When they click "Create venue", the script at the bottom sends the form to
+      the backend: POST /api/venues/register  (backend/auth/auth-routes.js)
+    - If it works, we go to the login page so they can log in as the venue admin.
+    - If it fails (e.g. email already used), the backend's message is shown in
+      the red box above the button.
+    - Venue name, type, address, city, email and password are required by the
+      backend. Eircode and phone are optional.
+    - The backend needs passwords to be at least 12 characters (minlength="12").
+
+    NOTE: this page has to be opened through the server (localhost:8000/register),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from style.css (section 9 is the venue pages part).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -17,20 +29,138 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="grey-page">
 
-    <!-- ===== HEADER: logo goes back to the home page ===== -->
-    <header class="header">
+    <!-- ===== HEADER: same as the home page, with a link to log in ===== -->
+    <header class="header white-header">
         <a href="home.html" class="logo">claimed</a>
-        <a href="home.html">Back to home</a>
+        <nav class="nav">
+            <span class="muted">Already registered?</span>
+            <a href="staff-login.html" class="orange-link">Log in</a>
+        </nav>
     </header>
 
-    <!-- "report sent" = the narrow centred column with centred text (style.css, section 7) -->
-    <main class="report sent">
-        <p class="small-title">Coming soon</p>
-        <h1>Register your venue</h1>
-        <p class="hint">Venue sign-up isn't ready yet. Soon venues will be able to create an account here.</p>
+    <main>
+        <!-- The white box in the middle of the page -->
+        <div class="form-card">
+            <p class="small-title">Get started</p>
+            <h1>Create your venue</h1>
+            <p class="hint">Set up a lost property hub for your team.</p>
+
+            <!-- id="register-form" is how the script below finds this form.
+                 "required" means the browser won't submit if that box is empty. -->
+            <form id="register-form" class="auth-form">
+
+                <h2>Your venue</h2>
+
+                <label>
+                    Venue name
+                    <input type="text" name="venueName" placeholder="e.g. Northbank Stadium" required>
+                </label>
+
+                <label>
+                    Type of venue
+                    <select name="venueType" required>
+                        <option value="">Choose a type</option>
+                        <option>Stadium</option>
+                        <option>Gym</option>
+                        <option>Campus</option>
+                        <option>Shopping centre</option>
+                        <option>Hotel</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+
+                <label>
+                    Address
+                    <input type="text" name="address" placeholder="e.g. 1 Main Street" required>
+                </label>
+
+                <!-- Two boxes side by side (stacked on phones) -->
+                <div class="field-row">
+                    <label>
+                        Town / city
+                        <input type="text" name="city" placeholder="e.g. Maynooth" required>
+                    </label>
+                    <label>
+                        Eircode <span class="optional">(optional)</span>
+                        <input type="text" name="eircode" placeholder="e.g. W23 F2H6">
+                    </label>
+                </div>
+
+                <label>
+                    Phone number <span class="optional">(optional)</span>
+                    <input type="tel" name="phone" placeholder="e.g. 01 234 5678">
+                </label>
+
+                <h2>Your admin account</h2>
+
+                <label>
+                    Work email
+                    <input type="email" name="email" placeholder="you@venue.com" autocomplete="email" required>
+                </label>
+
+                <label>
+                    Create password
+                    <input type="password" name="password" autocomplete="new-password" placeholder="At least 12 characters" minlength="12" required>
+                </label>
+
+                <label class="checkbox">
+                    <input type="checkbox" required>
+                    I agree to the terms and privacy policy.
+                </label>
+
+                <!-- Error messages from the backend appear here. "hidden" hides it until needed. -->
+                <p id="form-message" class="form-message error" hidden></p>
+
+                <button type="submit" class="btn btn-orange full">Create venue</button>
+            </form>
+        </div>
     </main>
+
+    <script>
+        // Find the form and the message box on the page
+        const form = document.getElementById("register-form");
+        const message = document.getElementById("form-message");
+
+        // Runs when "Create venue" is clicked (only if the browser's checks pass)
+        form.addEventListener("submit", async (event) => {
+            // Stop the browser reloading the page, we send the data ourselves
+            event.preventDefault();
+            message.hidden = true;
+
+            // Turn the form into an object like { venueName: "...", email: "..." }
+            // (each key is the "name" of an input above)
+            const data = Object.fromEntries(new FormData(form));
+
+            try {
+                // Send it to the backend as JSON
+                const response = await fetch("/api/venues/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    // Worked: go to the login page. "?registered=1" tells it to show a success note.
+                    window.location.href = "staff-login.html?registered=1";
+                } else {
+                    // Didn't work: show the backend's reason, e.g. "Email is already registered"
+                    showError(result.message || "Something went wrong. Please try again.");
+                }
+            } catch (error) {
+                // The server isn't running, or the page was opened as a file
+                showError("Can't reach the server. Make sure it's running and open localhost:8000/register.");
+            }
+        });
+
+        // Shows a message in the red box
+        function showError(text) {
+            message.textContent = text;
+            message.hidden = false;
+        }
+    </script>
 
 </body>
 </html>

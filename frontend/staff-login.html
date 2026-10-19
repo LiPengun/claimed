@@ -1,11 +1,27 @@
 <!--
-    Venue login
-    The login page for venue staff and venue admins. They enter their email and password, and the backend sends staff to the found items dashboard and admins to the stats dashboard.
+    VENUE LOGIN  (staff-login.html)
+    The login page for venue staff AND venue admins (one shared login).
+    Based on the "Staff login" wireframe in Figma: an orange panel on the
+    left with a small drawing, and the login form on the right.
 
-    PLACEHOLDER: this page isn't built yet, it just shows a "coming soon" message
-    so the links on the home page go somewhere.
-    Every link on it goes back to home.html.
-    Styles come from style.css (it reuses the report page layout from section 7).
+    HOW IT WORKS
+    - The user types their email and password and clicks "Log in".
+    - The script at the bottom sends them to the backend: POST /api/auth/login
+      (backend/auth/auth-routes.js). If they're right, the backend saves a
+      "session" cookie in the browser so it knows who is logged in.
+    - When the page first opens it asks GET /api/auth/me "is anyone logged in?".
+      If yes, it shows who instead of the form.
+    - "Log out" sends POST /api/auth/logout, which deletes the session.
+    - The backend tells us if the account is "staff" or "admin". The staff and
+      admin dashboards aren't built yet, so for now we just show that.
+      TODO: send staff to the found items page and admins to the stats page.
+    - If the user came from register.html, the URL ends in ?registered=1 and we
+      show a green "Venue created" note.
+
+    NOTE: this page has to be opened through the server (localhost:8000),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from style.css (section 9 is the venue pages part).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -19,18 +35,170 @@
 </head>
 <body>
 
-    <!-- ===== HEADER: logo goes back to the home page ===== -->
+    <!-- ===== HEADER: same as the home page ===== -->
     <header class="header">
         <a href="home.html" class="logo">claimed</a>
-        <a href="home.html">Back to home</a>
+        <nav class="nav">
+            <a href="home.html">Back to home</a>
+            <a href="register.html" class="btn btn-outline">Register your venue</a>
+        </nav>
     </header>
 
-    <!-- "report sent" = the narrow centred column with centred text (style.css, section 7) -->
-    <main class="report sent">
-        <p class="small-title">Coming soon</p>
-        <h1>Venue login</h1>
-        <p class="hint">The venue login isn't ready yet.</p>
+    <!-- Two columns: orange picture panel on the left, form on the right -->
+    <main class="login-layout">
+
+        <!-- ===== LEFT: orange panel with a simple "lost property shelf" drawing ===== -->
+        <!-- It's just decoration, so it's hidden on phones (style.css section 9) -->
+        <section class="login-brand">
+            <div class="shelf">
+                <!-- Each card has a small icon drawn with SVG (phone, key, wallet) -->
+                <div class="lost-card one">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 5h4M11 19h2"/>
+                    </svg>
+                </div>
+                <div class="lost-card two">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="9" r="4"/><path d="m11 12 8 8M15 16l2-2M17 18l2-2"/>
+                    </svg>
+                </div>
+                <div class="lost-card three">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 6h14a2 2 0 0 1 2 2v11H4V6Z"/><path d="M4 6V5a2 2 0 0 1 2-2h10v3M15 11h5v5h-5a2.5 2.5 0 0 1 0-5Z"/>
+                    </svg>
+                </div>
+            </div>
+            <h2>Every item has a way home.</h2>
+            <p>Lost property management for busy venues.</p>
+        </section>
+
+        <!-- ===== RIGHT: the login form ===== -->
+        <section class="login-panel">
+            <div class="login-box">
+
+                <!-- Green note, only shown after registering a venue -->
+                <p id="registered-note" class="form-message success" hidden>
+                    Venue created! Log in with the email and password you just made.
+                </p>
+
+                <span class="badge">Staff portal</span>
+                <h1>Welcome back</h1>
+                <p class="hint">Log in to your venue.</p>
+
+                <!-- The form. The script hides it if someone is already logged in. -->
+                <form id="login-form" class="auth-form">
+                    <label>
+                        Email address
+                        <input type="email" name="email" placeholder="you@venue.com" autocomplete="email" required>
+                    </label>
+
+                    <label>
+                        Password
+                        <input type="password" name="password" autocomplete="current-password" placeholder="Your password" required>
+                    </label>
+
+                    <!-- Error messages from the backend appear here -->
+                    <p id="form-message" class="form-message error" hidden></p>
+
+                    <button type="submit" class="btn btn-orange full">Log in</button>
+
+                    <p class="note centred">Need access? Ask your venue administrator.</p>
+                </form>
+
+                <!-- Shown instead of the form once logged in -->
+                <div id="logged-in" class="logged-in" hidden>
+                    <p>Logged in as <strong id="user-email"></strong></p>
+                    <p class="hint">Account type: <strong id="user-role"></strong></p>
+                    <p class="note">Your dashboard is coming soon.</p>
+                    <button id="logout-button" class="btn btn-outline full">Log out</button>
+                </div>
+            </div>
+        </section>
     </main>
+
+    <script>
+        // Find the parts of the page we need to change
+        const form = document.getElementById("login-form");
+        const message = document.getElementById("form-message");
+        const loggedInBox = document.getElementById("logged-in");
+
+        // If we came from register.html (URL ends in ?registered=1), show the green note
+        if (window.location.search.includes("registered=1")) {
+            document.getElementById("registered-note").hidden = false;
+        }
+
+        // When the page opens, ask the backend if someone is already logged in
+        checkLoggedIn();
+
+        async function checkLoggedIn() {
+            try {
+                const response = await fetch("/api/auth/me");
+                if (response.ok) {
+                    const result = await response.json();
+                    showLoggedIn(result.account);
+                }
+                // If it isn't ok (401), nobody is logged in, so we just leave the form showing
+            } catch (error) {
+                // Server not reachable. The form still shows; the error appears if they try to log in.
+            }
+        }
+
+        // Runs when "Log in" is clicked
+        form.addEventListener("submit", async (event) => {
+            // Stop the browser reloading the page, we send the data ourselves
+            event.preventDefault();
+            message.hidden = true;
+
+            // Turn the form into { email: "...", password: "..." }
+            const data = Object.fromEntries(new FormData(form));
+
+            try {
+                const response = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    // The backend has set the session cookie. result.account has the email and role.
+                    showLoggedIn(result.account);
+                } else {
+                    // Usually "Invalid email or password"
+                    showError(result.message || "Something went wrong. Please try again.");
+                }
+            } catch (error) {
+                showError("Can't reach the server. Make sure it's running and open the page through localhost:8000.");
+            }
+        });
+
+        // Runs when "Log out" is clicked
+        document.getElementById("logout-button").addEventListener("click", async () => {
+            try {
+                await fetch("/api/auth/logout", { method: "POST" });
+            } catch (error) {
+                // Even if this fails, show the form again
+            }
+            loggedInBox.hidden = true;
+            form.hidden = false;
+            form.reset();   // clears the email and password boxes
+        });
+
+        // Hides the form and shows who is logged in
+        function showLoggedIn(account) {
+            document.getElementById("user-email").textContent = account.email;
+            document.getElementById("user-role").textContent = account.role;  // "staff" or "admin"
+            document.getElementById("registered-note").hidden = true;
+            form.hidden = true;
+            loggedInBox.hidden = false;
+        }
+
+        // Shows a message in the red box
+        function showError(text) {
+            message.textContent = text;
+            message.hidden = false;
+        }
+    </script>
 
 </body>
 </html>
