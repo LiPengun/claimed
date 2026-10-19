@@ -9,8 +9,6 @@
 
         This page does not do any operations by itself, and should not.
 
-        Excuse the messy code. The CRUD function works, just that they're not fully completed.
-
  */
 
 const fs = require("fs");
