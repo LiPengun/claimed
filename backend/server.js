@@ -1,8 +1,10 @@
+
 const http = require("http");
 const fs = require("fs");
 const url = require("url");
 const path = require("path");
 const replacePlaceholders = require("../backend/replace-placeholders")
+const { handleAuthRequest } = require("./auth/auth-routes");
 
 const PORT = 8000;
 const IP = "127.0.0.1";
@@ -45,8 +47,37 @@ function sendPage(response, fileName) {
     });
 }
 
+// Account system routes
+server.prependListener("request", async (request, response) => {
+    if (!request.url.startsWith("/api/")) {
+        return;
+    }
+
+    try {
+        const handled = await handleAuthRequest(request, response);
+
+        if (!handled && !response.writableEnded) {
+            response.statusCode = 404;
+            response.end("404: API route not found!");
+        }
+    } catch (error) {
+        console.error("Account system error:", error);
+
+        if (!response.headersSent) {
+            response.statusCode = 500;
+            response.end("Internal server error");
+        }
+    }
+});
+
 // Listening to emitted events.
 server.on("request", (request, response)=>{
+
+    // Account API requests are handled above
+    if (request.url.startsWith("/api/")) {
+        return;
+    }
+
     const requestedUrl = url.parse(request.url, true);
     const urlPath = requestedUrl.pathname; // Pathname are just /any/any after the ip address. "www.website.com/home" where "/home" is the path name.
     const urlQueryId = requestedUrl.query.id; // Query are the "?" operators where you can input more specific requests. Eg. ?id=1
@@ -68,7 +99,7 @@ server.on("request", (request, response)=>{
             if (!urlQueryId) {
                 /*
                     lost devices array maps all (json) objects inside it, replaces the modulated code string with the json data.
-                    The variable is a string of all modulated code strings mapped together, each replaced with a json object from the jsob array.
+                    // variable is a string of all modulated code strings mapped together, each replaced with a json object from the jsob array.
                  */
                 const newItemsListHtml = lostDevicesArray.map((jsonObject)=>{
                     // replace modulated code string placeholder with json object, one per json array.
@@ -94,5 +125,3 @@ server.on("request", (request, response)=>{
             response.end("404: Page not found! ");
     }
 });
-
-
