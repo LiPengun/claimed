@@ -1,6 +1,6 @@
 [
   {
-    "id" : "0",
+    "_id" : 0,
     "type": "iphone",
     "description": "Apple Phone",
     "brand": "Apple",
@@ -9,7 +9,7 @@
     "image": "source_image"
   },
   {
-    "id" : "1",
+    "_id" : 1,
     "type": "android",
     "description": "Android Phone",
     "brand": "Google",
@@ -18,12 +18,33 @@
     "image": "source_image"
   },
   {
-    "id" : "3",
+    "_id" : 2,
     "type": "android",
     "description": "Android Phone",
     "brand": "Google",
     "is_damaged": true,
     "condition": "No power",
     "image": "source_image"
+  },
+  {
+    "_id" : 3,
+    "type": "jacket",
+    "colour": "blue",
+    "description": "thick and comfy",
+    "brand": "unknown",
+    "is_damaged": false,
+    "condition": "Looks fine",
+    "image": "source_image"
+  },
+  {
+    "_id" : 4,
+    "type": "Trousers",
+    "description": "Black jeans",
+    "colour": "black",
+    "brand": "Nike",
+    "is_damaged": true,
+    "condition": "Tears in the front. ",
+    "image": "source_image"
   }
 ]
+
