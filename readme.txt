@@ -1,9 +1,7 @@
 
-There are resources online for downloading and using repositories.
-I can help with explaining commits, pushes and merges.
-Text me if you need help.
+Have a read of all the modulation that has been done.
 
-PROJECT PATHS START FROM THE /backend folder.
+PROJECT PATHS SHOULD START FROM THE /backend folder, at least for now.
 If you run from project root, there may be pathing errors.
 
 Steps to get the server working.
@@ -28,4 +26,7 @@ Necessary variables are:
 PORT=8000 // or whatever number you want.
 DB_URL // mongodb string. eg "mongodb:<user_name>:<password>.mongodb.net/" This is needed for the project to connect to the mongodb server.
 DB_NAME // The db I set up is named "Claimed"
+
+The code in /backend/server.js on line 12 should automatically pick up the environmental variables in project route.
+If you have problems trying to run from /, move into /backend/ so the project would work when the server.js is executed.
 
