@@ -7,7 +7,7 @@
     As such, this page may feel "temporary".
     Functionality here may be allocated to another controllers page if there's a need.
 
-    Excuse the messy code. The CRUD function works, just that they're not fully completed.
+    Excuse the messy code. There's still more TODO.
 
  */
 
@@ -19,7 +19,7 @@ const homePage = fs.readFileSync("../frontend/home.html", "utf-8");
 // JSON DATA.
 const lostItemsArray = JSON.parse(fs.readFileSync("../backend/database/lost-items.json", "utf-8")); // Parse json to js object array. lostItemsArray is an array of multiple json data.
 
-// THIS PAGE IS ONLY A TEMP PAGE FOR SHOWING DATA. 
+// THIS PAGE IS ONLY A TEMP PAGE FOR SHOWING DATA.
 // I will insert moduldated code into there.
 const tempPage = fs.readFileSync("../frontend/dummy-data-page.html", "utf-8");
 
