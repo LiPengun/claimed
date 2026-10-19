@@ -10,7 +10,7 @@
 //  HOW IT WORKS:
 //  placeholder "{{%%ANY%%}}" is replaced by the value taken from the key's value in the js object file (of json format).
 //  the whole html page (with placeholders) should be passed as a string into the first parameter and returns a changed string, with all placeholders changed.
-const replaceItemStrings = function replaceItemStrings(htmlTemplate, jsObject) {
+const replacePlaceHolders = function replacePlaceHolders(htmlTemplate, jsObject) {
     let newHtml = htmlTemplate.replace("{{%%ID%%}}", (jsObject._id.toString())); // Must take strings, not int.
     newHtml = newHtml.replace("{{%%TYPE%%}}", jsObject.type);
     newHtml = newHtml.replace("{{%%BRAND%%}}", jsObject.brand);
@@ -23,6 +23,6 @@ const replaceItemStrings = function replaceItemStrings(htmlTemplate, jsObject) {
 
 
 module.exports = {
-    replaceItemStrings
+    replacePlaceHolders
 }
 

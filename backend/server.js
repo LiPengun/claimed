@@ -16,22 +16,21 @@ const { handleAuthRequest } = require("./auth/auth-routes");
 // Make a config.env file and make the environment variables necessary for the project to work.
 // Read the readme.txt
 const dotenv = require("dotenv");
-dotenv.config({path:"../config.env"});
-
 const mongoose = require("mongoose");
 
 // Requiring project modules.
 const app = require("../backend/app");
 
+dotenv.config({path:"../config.env"});
+
+// Using Environment Variables.
+// mongo server values. url string and database name.
+const DB_URL = process.env.DB_URL;
+const DB_NAME = process.env.DB_NAME;
 const PORT = process.env.PORT;
-console.log(parseInt(PORT));
 
-// console.log(process.env.DATABASE_URL);
-const atlasMongoServer = process.env.DB_URL;
-console.log(atlasMongoServer)
-
-mongoose.connect(atlasMongoServer,
-    {dbName: process.env.DB_NAME})
+mongoose.connect(DB_URL,
+    {dbName: DB_NAME})
     .then((connectionObject)=>{
     //console.log(connectionObject);
     console.log("DB Successfully connected. ");

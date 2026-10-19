@@ -4,28 +4,19 @@
         The main controller/operation page for how the backend interacts with the database.
         CRUD operations, and various other operations if needed.
 
+        Ideally the interaction between backend to database and backend to the frontend should be modular/separate,
+        and this is what I ideally want to do. Use the general controllers page for more general focused functionality with the frontend.
+
         This page does not do any operations by itself, and should not.
 
         Excuse the messy code. The CRUD function works, just that they're not fully completed.
+
  */
 
 const fs = require("fs");
 const LostItems = require("../database/schema/item-schema");
 
-// JSON DATA.
-const lostItemsArray = JSON.parse(fs.readFileSync("../backend/database/lost-items.json", "utf-8")); // Parse json to js object array. lostItemsArray is an array of multiple json data.
-
-// THIS PAGE IS ONLY A TEMP PAGE FOR SHOWING DATA.
-// I will insert moduldated code into there.
-const tempPage = fs.readFileSync("../frontend/dummy-data-page.html", "utf-8");
-
-// These pages are modulated html code for inputting into actual pages. They cannot be run on their own.
-const itemsListHtml = fs.readFileSync("../frontend/items_code/items-list.html", "utf-8"); // Modulated html code. All Items Detail showcase.
-const itemDetailsHtml = fs.readFileSync("../frontend/items_code/item-details.html", "utf-8"); // Modulated html code. Single Item Detail showcase.
-
-const replacePlaceholders = require("./json-controllers");
-
-// CRUD.
+// CRUD functionality.
 const getAllItems = async (request, response)=>{
 
     try {
@@ -45,18 +36,6 @@ const getAllItems = async (request, response)=>{
         });
     }
 
-    // TODO: Combine json to html.
-    // /*
-    //     lost items array maps all (json) objects inside it, replaces the modulated code string with the json data.
-    //     The variable is a string of all modulated code strings mapped together, each replaced with a json object from the jsob array.
-    // */
-    // const newItemsListHtml = lostItemsArray.map((jsonObject)=>{
-    //     // replace modulated code string placeholder with json object, one per json array.
-    //     return replacePlaceholders(itemsListHtml, jsonObject);
-    // });
-    // // Uses a page, and inputs the updated modulated page over the "{{%%PLACEHOLDER%%}}
-    // const newDataPage = tempPage.replace("{{%%PLACEHOLDER%%}}", newItemsListHtml);
-    // response.status(200).end(newDataPage);
 }
 
 const getSingleItem = async (request, response) => {
@@ -75,29 +54,6 @@ const getSingleItem = async (request, response) => {
         });
     }
 
-    // // Params property is nothing but an objcet.
-    // // All the route parameters are stored as the property of the params object, and the params object is the property of the request object.
-    // const id = parseInt(request.params.id);
-    // console.log(request.params);
-    //
-    // // Finds the object by going through them, and looks for the matching id.
-    // let itemById = lostItemsArray.find((jsonObject) =>{
-    //     return jsonObject._id === id;
-    // });
-    //
-    // // If json data from the id is null.
-    // if (!itemById) {
-    //     response.status(404).end("Item not found! ");
-    // }
-    // else {
-    //     // Gets one html string with the id inside the object array.
-    //     const htmlStringWithId = lostItemsArray[id];
-    //     // replaces the product details template with one with replaced placeholders.
-    //     const newStringWithId = replacePlaceholders(itemDetailsHtml, htmlStringWithId);
-    //     // Uses a page, and inputs the updated modulated page over the "{{%%PLACEHOLDER%%}}
-    //     const newDataPage = tempPage.replace("{{%%PLACEHOLDER%%}}", newStringWithId);
-    //     response.status(200).end(newDataPage);
-    // }
 }
 
 const postItem = async (request, response) => {
@@ -119,7 +75,7 @@ const postItem = async (request, response) => {
 const patchItem = async (request, response) => {
     try {
         const updated_item = await LostItems.findByIdAndUpdate(request.params.id, request.body);
-        response.status(201).json({
+        response.status(200).json({
             data: {
                 lost_item: updated_item
             }

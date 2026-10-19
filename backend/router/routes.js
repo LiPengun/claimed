@@ -12,10 +12,12 @@ const generalControllers = require("../controllers/general-controllers");
 // Express router function makes it easy to allocating the routing urls.
 const router = express.Router();
 
-// General controllers.
+// For routing general controllers.
+// We can apply chaining with get/post/patch/delete with route.get(function).post(function)...
+// Will do different things depending on the request despite using the same url.
 router.route("/").get(generalControllers.getHome);
 
-// Server controllers.
+// For routing database controllers.
 router.route("/item/get").get(serverControllers.getAllItems);
 router.route("/item/get/:id").get(serverControllers.getSingleItem);
 router.route("/item/post/:id").post(serverControllers.postItem);
