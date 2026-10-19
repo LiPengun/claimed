@@ -5,6 +5,14 @@ const url = require("url");
 const path = require("path");
 const replacePlaceholders = require("../backend/replace-placeholders")
 const { handleAuthRequest } = require("./auth/auth-routes");
+/*
+    SERVER OPERATIONS
+
+    This page is only focused on handling the state of the server.
+
+    It should not do much beyond this.
+ */
+
 // Make a config.env file and make the environment variables necessary for the project to work.
 // Read the readme.txt
 const dotenv = require("dotenv");

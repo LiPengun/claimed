@@ -1,3 +1,15 @@
+/*
+        DATABASE CONTROLLERS
+
+        The main controller/operation page for how the backend interacts with the database.
+        CRUD operations, and various other operations if needed.
+
+        This page does not do any operations by itself, and should not.
+
+        Excuse the messy code. The CRUD function works, just that they're not fully completed. 
+ */
+
+
 const fs = require("fs");
 const LostItems = require("../database/schema/item-schema");
 
