@@ -6,15 +6,11 @@
 
         This page does not do any operations by itself, and should not.
 
-        Excuse the messy code. The CRUD function works, just that they're not fully completed. 
+        Excuse the messy code. The CRUD function works, just that they're not fully completed.
  */
-
 
 const fs = require("fs");
 const LostItems = require("../database/schema/item-schema");
-
-// Home page.
-const homePage = fs.readFileSync("../frontend/home.html", "utf-8");
 
 // JSON DATA.
 const lostItemsArray = JSON.parse(fs.readFileSync("../backend/database/lost-items.json", "utf-8")); // Parse json to js object array. lostItemsArray is an array of multiple json data.
@@ -27,13 +23,7 @@ const tempPage = fs.readFileSync("../frontend/dummy-data-page.html", "utf-8");
 const itemsListHtml = fs.readFileSync("../frontend/items_code/items-list.html", "utf-8"); // Modulated html code. All Items Detail showcase.
 const itemDetailsHtml = fs.readFileSync("../frontend/items_code/item-details.html", "utf-8"); // Modulated html code. Single Item Detail showcase.
 
-const replacePlaceholders = require("../replace-placeholders");
-
-const getHome = (request, response) =>{
-    response.status(200);
-    response.setHeader("Content-Type", "text/html");
-    response.end(homePage);
-}
+const replacePlaceholders = require("./json-controllers");
 
 // CRUD.
 const getAllItems = async (request, response)=>{
@@ -163,28 +153,7 @@ const deleteItem = async (request, response) => {
 
 
 
-// // Folder that holds the html pages.
-// // const FRONTEND = path.join(__dirname, "../frontend");
-// // TODO: Remove or edit function? Sends a static page using static htmls. Cannot send edited html files through variables.
-// // Sends an html page. If the page hasn't been made yet, sends a 404 instead of crashing.
-// function sendPage(response, fileName) {
-//     fs.readFile(path.join(FRONTEND, fileName), "utf-8", (error, page)=>{
-//         if (error) {
-//             response.statusCode = 404;
-//             response.end("404: Page not found! ");
-//         }
-//         else {
-//             response.statusCode = 200;
-//             response.setHeader("Content-Type", "text/html; charset=utf-8");
-//             response.end(page);
-//             console.log("received");
-//         }
-//     });
-// }
-
-
 module.exports = {
-    getHome,
     getAllItems,
     getSingleItem,
     postItem,

@@ -1,5 +1,10 @@
+/*
+    This is only one item schema.
+ */
+
 const mongoose = require("mongoose");
 
+// Schema for the lost items. Consider it a blueprint. 
 const itemSchema = new mongoose.Schema( {
     _id: {
         type: Number,
@@ -27,6 +32,7 @@ const itemSchema = new mongoose.Schema( {
     }
 })
 
+// Mongo type model that allows interactions with the database. Addresses the collection of the database.
 const LostItems = mongoose.model("lost_items", itemSchema);
 
 module.exports = LostItems;

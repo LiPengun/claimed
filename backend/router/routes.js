@@ -6,16 +6,21 @@
  */
 
 const express = require("express");
-const controllers = require("../controllers/controllers");
+const serverControllers = require("../controllers/db-controllers");
+const generalControllers = require("../controllers/general-controllers");
 
 // Express router function makes it easy to allocating the routing urls.
 const router = express.Router();
 
-router.route("/").get(controllers.getHome);
-router.route("/item/get").get(controllers.getAllItems);
-router.route("/item/get/:id").get(controllers.getSingleItem);
-router.route("/item/post/:id").post(controllers.postItem);
-router.route("/item/patch/:id").patch(controllers.patchItem);
-router.route("/item/delete/:id").delete(controllers.deleteItem);
+// General controllers.
+router.route("/").get(generalControllers.getHome);
+
+// Server controllers.
+router.route("/item/get").get(serverControllers.getAllItems);
+router.route("/item/get/:id").get(serverControllers.getSingleItem);
+router.route("/item/post/:id").post(serverControllers.postItem);
+router.route("/item/patch/:id").patch(serverControllers.patchItem);
+router.route("/item/delete/:id").delete(serverControllers.deleteItem);
+
 
 module.exports = router;
