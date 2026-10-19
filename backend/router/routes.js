@@ -8,6 +8,9 @@
 const express = require("express");
 const serverControllers = require("../controllers/db-controllers");
 const generalControllers = require("../controllers/general-controllers");
+const authError = require("../controllers/auth-controllers");
+const handleAuth = require("../auth/auth-routes");
+
 
 // Express router function makes it easy to allocating the routing urls.
 const router = express.Router();
@@ -16,6 +19,11 @@ const router = express.Router();
 // We can apply chaining with get/post/patch/delete with route.get(function).post(function)...
 // Will do different things depending on the request despite using the same url.
 router.route("/").get(generalControllers.getHome);
+
+// For routing authentication controllers
+// TODO: Handling the auths.
+router.route("/api/").get(authError.handleAuth);
+router.route("/api/auth/login").post(handleAuth.handleAuthRequest);
 
 // For routing database controllers.
 router.route("/item/get").get(serverControllers.getAllItems);
