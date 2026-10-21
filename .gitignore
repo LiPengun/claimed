@@ -1,0 +1,7 @@
+# Secrets - never commit
+config.env
+*.env
+.env
+
+# Dependencies
+node_modules/
