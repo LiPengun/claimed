@@ -21,13 +21,19 @@ dotenv
 I cannot expose my mongo server string that contains my information, and ideally no one should hard code personal information.
 It's better for the project to use environment variables. Therefore,
 You need to have make your own environment variables to access mongodb.
-The easiest way is the make a config.env file in project root, and apply these variables.
+The easiest way is the make a config.env file in project root "/" or "Group19/".
 
+Apply these variables.
 Necessary variables are:
 PORT=8000 // or whatever number you want.
 DB_URL="url string" // mongodb string. eg "mongodb:<user_name>:<password>.mongodb.net/" This is needed for the project to connect to the mongodb server.
 DB_NAME="database name" // The db I set up is named "Claimed"
 
-The code in /backend/server.js on line 17 that injects the config should automatically pick up the environmental variables in project route.
+DO NOT PUSH YOUR config.env FILE ONTO GITLAB. Keep your config.env file local.
+These hold your credentials for your access to the database and other personal stuff needed for the project to work.
+Pushing this file onto gitlab would expose your information.
+
+The function call in /backend/server.js dotenv.config() should automatically pick up the environmental variables in your config.env in project root.
+It then injects the information into the build.
 If you have problems trying to run from /, move into /backend/ so the project would work when the server.js is executed.
 
