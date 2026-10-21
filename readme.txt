@@ -30,7 +30,7 @@ DB_URL="url string" // mongodb string. eg "mongodb:<user_name>:<password>.mongod
 DB_NAME="database name" // The db I set up is named "Claimed"
 
 DO NOT PUSH YOUR config.env FILE ONTO GITLAB. Keep your config.env file local.
-These hold your credentials for your access to the database and other personal stuff needed for the project to work.
+This file holds your credentials for your access to the database and other personal stuff needed for the project to work.
 Pushing this file onto gitlab would expose your information.
 
 The function call in /backend/server.js dotenv.config() should automatically pick up the environmental variables in your config.env in project root.
