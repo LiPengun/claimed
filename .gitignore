@@ -1,0 +1,7 @@
+# Files and folders Git should NOT track or push to GitLab
+
+# Installed packages. Everyone gets their own copy by running "npm install".
+node_modules/
+
+# Your own database login details. Never push this (see readme.txt).
+config.env

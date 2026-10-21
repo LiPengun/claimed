@@ -1,20 +1,27 @@
 <!--
     HOME PAGE  (home.html)
     The first page people see. It explains what Claimed is and links to
-    the other pages.
+    the other pages. Laid out to match the Figma wireframes.
 
-    - Styles come from style.css (section 5 is the home page part).
-    - Every link is just the file name (e.g. track.html), so the links work
+    - Styles come from style.css (section 5 is the home page part,
+      section 6 is the footer).
+    - Almost everything is plain HTML + CSS. The only JavaScript is a few
+      lines at the bottom for the contact form.
+    - The About and Contact popups open and close with plain links
+      (see the POPUPS section near the bottom for how that works).
+    - Every link is just the file name (e.g. report.html), so the links work
       both when you double-click the file and when the site runs on the server.
+    - Icons are small inline SVG drawings (the <svg> tags). You don't need to
+      understand them: just copy one if you want the same icon somewhere else.
 
     WHERE EACH BUTTON / LINK GOES
       logo                          -> home.html         (this page)
       "How it works"                -> #how              (jumps down this page)
-      "Track my report"             -> track.html        (coming soon)
       "Venue login"                 -> staff-login.html  (venue staff/admin login)
       "Report a lost item"          -> report.html       (What did you lose?)
-      "Found something? Hand it in" -> hand-in.html      (coming soon)
       "Register your venue"         -> register.html     (venue sign-up)
+      footer "About"                -> #about            (opens the About popup)
+      footer "Contact"              -> #contact          (opens the Contact popup)
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -26,14 +33,15 @@
     <!-- Text shown on the browser tab -->
     <title>Claimed</title>
 
-    <!-- Inter font from Google Fonts (400 = normal, 600 = semi-bold, 700 = bold) -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Inter font from Google Fonts (400 = normal, 500 = medium, 600 = semi-bold, 700 = bold) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Our one stylesheet for the whole site -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- ===== HEADER: logo on the left, links on the right ===== -->
+    <!-- ===== HEADER: logo on the left, links on the right =====
+         Same header as the other pages, so the site looks the same everywhere. -->
     <header class="header">
         <!-- Clicking the logo always goes back to the home page -->
         <a href="home.html" class="logo">claimed</a>
@@ -41,79 +49,302 @@
         <nav class="nav">
             <!-- "#how" jumps down to the section with id="how" on this same page -->
             <a href="#how">How it works</a>
-            <!-- track.html is a "coming soon" page for now -->
-            <a href="track.html">Track my report</a>
-            <a href="staff-login.html" class="btn btn-outline">Venue login</a>
+            <!-- Orange button. "nav-btn" gives it the hover effect (style.css section 4) -->
+            <a href="staff-login.html" class="btn btn-orange nav-btn">Venue login</a>
         </nav>
     </header>
 
     <main>
-        <!-- ===== HERO: the main message and the two main buttons ===== -->
+
+        <!-- ===== HERO: the main message on the left, example match card on the right =====
+             style.css puts the two halves side by side (stacked on phones). -->
         <section class="hero">
-            <p class="small-title">Lost property, made simple</p>
-            <h1>Lost something? Let's help you find it.</h1>
-            <p class="intro">
-                Tell us what went missing and where. We'll compare your answers
-                with items handed in at participating venues.
-            </p>
 
-            <!-- The two main actions. "btn btn-orange" makes the first one stand out more. -->
-            <div class="buttons">
-                <!-- report.html is the "What did you lose?" page -->
-                <a href="report.html" class="btn btn-orange">Report a lost item</a>
-                <!-- hand-in.html is a "coming soon" page for now -->
-                <a href="hand-in.html" class="btn btn-outline">Found something? Hand it in</a>
+            <!-- ---------- Left half: the text and the main button ---------- -->
+            <div class="hero-text">
+                <!-- Small orange pill above the heading -->
+                <p class="pill">
+                    <!-- Tick icon -->
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>
+                    Lost property, made simple
+                </p>
+
+                <!-- <br> forces the second sentence onto its own line -->
+                <h1>Lost something?<br>Let's help you find it.</h1>
+
+                <p class="intro">
+                    Tell us what went missing and where. We'll compare your answers
+                    with items handed in at participating venues.
+                </p>
+
+                <!-- The main action. "btn-orange" makes it stand out.
+                     "btn-big" just makes it a bit larger than a normal button. -->
+                <div class="buttons">
+                    <!-- report.html is the "What did you lose?" page -->
+                    <a href="report.html" class="btn btn-orange btn-big">Report a lost item</a>
+                </div>
+
+                <!-- Two small reassurances under the button, each with an icon -->
+                <div class="trust">
+                    <span>
+                        <!-- Padlock icon -->
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                        No account needed
+                    </span>
+                    <span>
+                        <!-- Clock icon -->
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                        Takes about 2 minutes
+                    </span>
+                </div>
             </div>
 
-            <p class="note">No account needed · Takes about 2 minutes</p>
+            <!-- ---------- Right half: the "smart matching" example card ----------
+                 This is only a picture of the idea, with made-up example data.
+                 It isn't connected to the database. Hidden on phones to save space. -->
+            <div class="match-card">
+
+                <!-- Top row: title on the left, match score on the right -->
+                <div class="match-top">
+                    <div>
+                        <p class="match-label">Smart matching</p>
+                        <p class="match-title">We compare the details</p>
+                    </div>
+                    <span class="badge">92% match</span>
+                </div>
+
+                <!-- What the owner reported (grey icon = lost) -->
+                <div class="match-item">
+                    <span class="match-icon grey">
+                        <!-- Phone icon -->
+                        <svg class="icon" width="26" height="26" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                    </span>
+                    <div>
+                        <p class="match-label">You reported</p>
+                        <p class="match-name">Black iPhone 14</p>
+                        <p class="match-meta">Gate B · Sat 14 Oct</p>
+                    </div>
+                </div>
+
+                <!-- The orange line with a tick that joins the two items.
+                     It's 3 pieces stacked top to bottom: a short line, the tick
+                     circle, then another short line, so they never overlap. -->
+                <div class="match-line">
+                    <span class="match-line-bit"></span>
+                    <span class="match-tick">
+                        <svg class="icon" width="12" height="12" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>
+                    </span>
+                    <span class="match-line-bit"></span>
+                </div>
+
+                <!-- What the staff found ("found" makes it orange) -->
+                <div class="match-item found">
+                    <span class="match-icon">
+                        <!-- Phone icon -->
+                        <svg class="icon" width="26" height="26" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                    </span>
+                    <div>
+                        <p class="match-label">Staff found</p>
+                        <p class="match-name">Black smartphone</p>
+                        <p class="match-meta">Gate B · Sat 14 Oct, 14:30</p>
+                    </div>
+                </div>
+
+                <!-- The details that matched, shown as small orange tags -->
+                <div class="match-tags">
+                    <span>Brand</span>
+                    <span>Colour</span>
+                    <span>Location</span>
+                    <span>Time</span>
+                </div>
+
+                <p class="match-note">Photos and secret details stay hidden until ownership is verified.</p>
+            </div>
         </section>
 
-        <!-- ===== HOW IT WORKS: three steps ===== -->
-        <!-- id="how" is what the "How it works" link in the header jumps to -->
+
+        <!-- ===== HOW IT WORKS: three steps =====
+             id="how" is what the "How it works" link in the header jumps to.
+             Heading on the left, the 3 steps on the right (stacked on phones). -->
         <section class="how" id="how">
-            <p class="small-title">How Claimed works</p>
-            <h2>Three simple steps</h2>
-
-            <!-- Each .step is one box. style.css puts them side by side,
-                 or stacked on phones. -->
-            <div class="steps">
-                <div class="step">
-                    <span class="number">1</span>
-                    <h3>Tell us what you lost</h3>
-                    <p>Answer a few quick questions about the item.</p>
-                </div>
-                <div class="step">
-                    <span class="number">2</span>
-                    <h3>We look for a match</h3>
-                    <p>We compare your answers with found items.</p>
-                </div>
-                <div class="step">
-                    <span class="number">3</span>
-                    <h3>Verify and collect</h3>
-                    <p>Prove it's yours, then book a time to pick it up.</p>
-                </div>
+            <div>
+                <p class="small-title">How Claimed works</p>
+                <h2>Three simple steps, no account required</h2>
             </div>
+
+            <!-- <ol> = numbered list. style.css hides the normal numbers
+                 and we draw our own orange circles instead. -->
+            <ol class="steps">
+                <li>
+                    <span class="number">1</span>
+                    <div>
+                        <h3>Tell us what you lost</h3>
+                        <p>Answer a few quick questions about the item.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="number">2</span>
+                    <div>
+                        <h3>We look for a match</h3>
+                        <p>We compare your answers with found items.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="number">3</span>
+                    <div>
+                        <h3>Verify and collect</h3>
+                        <p>Prove it's yours, then book a time to pick it up.</p>
+                    </div>
+                </li>
+            </ol>
         </section>
+
 
         <!-- ===== FOR VENUES: link to the venue sign-up page ===== -->
         <section class="venues">
             <div class="venues-box">
-                <!-- Text on the left -->
-                <div>
+                <!-- Pin icon in a white square on the left -->
+                <span class="venues-icon">
+                    <svg class="icon" width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+                </span>
+
+                <!-- Text in the middle -->
+                <div class="venues-text">
                     <h2>Manage lost property at your venue?</h2>
-                    <p>Log found items in seconds and let Claimed do the matching.</p>
+                    <p>
+                        Log found items in seconds, let Claimed do the matching, and get
+                        your own QR code to put up around the venue.
+                    </p>
                 </div>
+
                 <!-- Button on the right. Goes to the venue sign-up page -->
-                <a href="register.html" class="btn btn-orange">Register your venue</a>
+                <a href="register.html" class="btn btn-orange btn-big">Register your venue</a>
             </div>
         </section>
     </main>
 
-    <!-- ===== FOOTER ===== -->
+    <!-- ===== FOOTER: logo, tagline, and the About / Contact links ===== -->
     <footer class="footer">
         <span class="logo">claimed</span>
-        <p>Helping lost things find their way home. A CS353 project by Group 19.</p>
+
+
+        <!-- Links on the right (underneath on phones).
+             "#about" and "#contact" open the popups below. -->
+        <nav class="footer-links">
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+        </nav>
     </footer>
+
+
+    <!-- ===== POPUPS: About and Contact =====
+         HOW THEY OPEN AND CLOSE (no JavaScript needed):
+         - Each popup is hidden until the web address ends in its id.
+           e.g. clicking <a href="#about"> changes the address to ...home.html#about,
+           and style.css (section 6) shows the element with id="about".
+         - The "x" button and the dark background are links to "#close".
+           Nothing has id="close", so no popup matches and it hides again.
+           (We don't use plain "#" because that jumps you back to the top of the page.)
+    -->
+
+    <!-- ---------- ABOUT popup ---------- -->
+    <div class="popup" id="about">
+        <!-- The dark see-through background. Clicking it closes the popup. -->
+        <a href="#close" class="popup-background" aria-label="Close"></a>
+
+        <!-- The white box in the middle -->
+        <div class="popup-box">
+            <!-- Title and the close button on one row -->
+            <div class="popup-top">
+                <h2>About Claimed</h2>
+                <a href="#close" class="popup-close" aria-label="Close">&times;</a>
+            </div>
+
+            <p>
+                Stadiums, festivals, gyms and colleges collect lost phones, keys and
+                jackets every week, but most of it never makes it back to the owner.
+                Claimed is here to fix that.
+            </p>
+            <p>
+                Venue staff log what they find, and you report what you lost by
+                answering a few quick questions. We compare the two and show the
+                best matches.
+            </p>
+            <p>
+                To claim an item you answer a secret question only the real owner
+                would know, then book a time to collect it. No account needed.
+            </p>
+            <!-- Smaller grey text at the bottom -->
+            <p class="popup-note">Claimed is a student project by Group 19 for CS353 at Maynooth University.</p>
+        </div>
+    </div>
+
+    <!-- ---------- CONTACT popup ---------- -->
+    <div class="popup" id="contact">
+        <!-- The dark see-through background. Clicking it closes the popup. -->
+        <a href="#close" class="popup-background" aria-label="Close"></a>
+
+        <div class="popup-box">
+            <div class="popup-top">
+                <h2>Contact us</h2>
+                <a href="#close" class="popup-close" aria-label="Close">&times;</a>
+            </div>
+
+            <!-- Pale orange tip box: points people who lost something to the report page -->
+            <p class="popup-tip">
+                Lost something? We don't hold any items ourselves, so the fastest way
+                to get it back is to <a href="report.html">report a lost item</a>.
+            </p>
+
+            <!-- The contact form. class="auth-form" reuses the same input styles
+                 as the register and login pages (style.css section 9).
+                 "required" means the browser won't let you send it with that box empty.
+                 BACKEND TODO: this doesn't send anywhere yet. When there's a route
+                 for it (e.g. POST /api/contact), the script at the bottom can send it there. -->
+            <form class="auth-form" id="contactForm">
+                <label>
+                    Your name
+                    <input type="text" name="name" required>
+                </label>
+                <label>
+                    Email
+                    <!-- type="email" makes the browser check it looks like an email -->
+                    <input type="email" name="email" placeholder="you@example.com" required>
+                </label>
+                <label>
+                    Message
+                    <!-- rows="4" = the box starts 4 lines tall -->
+                    <textarea name="message" rows="4" required></textarea>
+                </label>
+                <button type="submit" class="btn btn-orange full">Send message</button>
+            </form>
+
+            <!-- Green thank-you box. "hidden" keeps it invisible until the form is sent. -->
+            <p class="form-message success" id="contactThanks" hidden>
+                Thanks! We'll get back to you by email.
+            </p>
+        </div>
+    </div>
+
+
+    <!-- ===== CONTACT FORM SCRIPT =====
+         When the form is sent: stop the page reloading, hide the form,
+         and show the thank-you message instead. -->
+    <script>
+        // Find the form and the thank-you message on the page
+        const contactForm = document.getElementById("contactForm");
+        const contactThanks = document.getElementById("contactThanks");
+
+        // Runs when someone clicks "Send message" (only if every box is filled in)
+        contactForm.addEventListener("submit", function (event) {
+            // Stop the browser's normal behaviour, which would reload the page
+            event.preventDefault();
+
+            // Swap the form for the thank-you message
+            contactForm.hidden = true;
+            contactThanks.hidden = false;
+        });
+    </script>
 
 </body>
 </html>
