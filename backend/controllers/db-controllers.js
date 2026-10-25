@@ -76,7 +76,7 @@ const postItem = async (request, response) => {
             data: {
                 lost_item: item
             }
-        })
+        });
     }
     catch (error) {
         response.status(404).json({
