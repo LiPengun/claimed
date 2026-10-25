@@ -9,7 +9,7 @@ const itemSchema = new mongoose.Schema( {
     _id: {
         type: Number,
     },
-    name: {
+    item_type: {
         type: String,
         required: [true, "This is a required field! "], // Validator for required fields.
     },
@@ -18,7 +18,7 @@ const itemSchema = new mongoose.Schema( {
         default: "None"
     },
     brand: {
-        type: Number,
+        type: String,
         require: [true, "This is a required field! "]
     },
     is_damaged: {

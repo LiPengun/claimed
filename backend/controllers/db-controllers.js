@@ -10,45 +10,63 @@
  */
 
 const LostItems = require("../database/schema/item-schema");
+const generalControllers = require("./general-controllers");
 
 // CRUD functionality.
 const getAllItems = async (request, response)=>{
-
     try {
-        // const itemsArray = await LostItems.find();
-        const itemsJsonArray = await LostItems.find();
-        response.status(200).json({
-            status: "success",
-            data: {
-                lost_items: itemsJsonArray
-            }
-        });
+        const itemsDocumentArray = await LostItems.find(); // document in bson.
+        if (!itemsDocumentArray) {
+            console.log("Documents are not found! ");
+            response.end("No documents found!");
+        }
+        else {
+            const htmlString = generalControllers.documentArrayToHtml(itemsDocumentArray);
 
+            // Sends the html.
+            response.status(200);
+            response.setHeader("Content-Type", "text/html; charset=utf-8");
+            response.send(htmlString);
+        }
     }
     catch (error) {
         response.status(404).json({
             message: error.message
         });
     }
-
 }
 
 const getSingleItem = async (request, response) => {
-    const item = await LostItems.findById(request.params.id);
-
+    const itemDocument = await LostItems.findById(request.params.id);
     try {
-        response.status(200).json({
-            data: {
-                lost_item: item
-            }
-        });
+        if (!itemDocument) {
+            console.log("Document is not found. ");
+            response.end("No document found!");
+        }
+        else {
+            console.log(itemDocument);
+            console.log("Document has been shown to the front page! ");
+            // for replacing a single placeholder html with object elements.
+            const htmlString = generalControllers.documentToHtml(itemDocument);
+
+            // Sends the html.
+            response.status(200);
+            response.setHeader("Content-Type", "text/html; charset=utf-8");
+            response.end(htmlString);
+
+            // Sends json.
+            // response.status(200).json({
+            //     data: {
+            //         lost_item: item
+            //     }
+            // });
+        }
     }
     catch (error) {
         response.status(404).json({
             message: error.message
         });
     }
-
 }
 
 const postItem = async (request, response) => {
