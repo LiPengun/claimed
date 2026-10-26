@@ -5,12 +5,10 @@
  */
 
 const ClientForm = require("../database/schema/client-form-schema");
-const generalControllers = require("../controllers/general-controllers");
 
-
+// Posting a client submission form to the dabatase using the ClientForm schema object.
 const clientPostItem = async (request, response) => {
     try {
-        console.log(request.body);
         // Gets the id of the first document.
         const mostRecentDocument = await ClientForm.findOne().sort({"_id": -1});
         const requestedBody = {

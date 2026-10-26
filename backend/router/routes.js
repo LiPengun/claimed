@@ -35,7 +35,7 @@ router.route("/staff/item/delete/:id").delete(staffFormControllers.staffDeleteIt
 
 // TODO: Routing Client Forms.
 router.route("/client/item/post").post(clientFormControllers.clientPostItem);
-router.route("/report.html").post(clientFormControllers.clientPostItem);
+router.route("/report.html").post(clientFormControllers.clientPostItem) // This is where the report.html form goes through.
 
 module.exports = router;
 
