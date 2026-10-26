@@ -6,10 +6,11 @@
  */
 
 const express = require("express");
-const serverControllers = require("../controllers/db-controllers");
-const generalControllers = require("../controllers/general-controllers");
 const authError = require("../controllers/auth-controllers");
 const handleAuth = require("../auth/auth-routes");
+const staffFormControllers = require("../controllers/staff-form-controllers");
+const generalControllers = require("../controllers/general-controllers");
+const clientFormControllers = require("../controllers/client-form-controllers");
 
 
 // Express router function makes it easy to allocating the routing urls.
@@ -25,12 +26,17 @@ router.route("/").get(generalControllers.getHome);
 router.route("/api/").get(authError.handleAuth);
 router.route("/api/auth/login").post(handleAuth.handleAuthRequest);
 
-// For routing database controllers.
-router.route("/item/get").get(serverControllers.getAllItems);
-router.route("/item/get/:id").get(serverControllers.getSingleItem);
-router.route("/item/post/:id").post(serverControllers.postItem);
-router.route("/item/patch/:id").patch(serverControllers.patchItem);
-router.route("/item/delete/:id").delete(serverControllers.deleteItem);
+// For routing staff forms
+router.route("/staff/item/get").get(staffFormControllers.staffGetAllItems);
+router.route("/staff/item/get/:id").get(staffFormControllers.staffGetSingleItem);
+router.route("/staff/item/post/").post(staffFormControllers.staffPostItem);
+router.route("/staff/item/patch/:id").patch(staffFormControllers.staffPatchItem);
+router.route("/staff/item/delete/:id").delete(staffFormControllers.staffDeleteItem);
 
+// TODO: Routing Client Forms.
+router.route("/client/item/post").post(clientFormControllers.clientPostItem);
+router.route("/report.html").post(clientFormControllers.clientPostItem);
 
 module.exports = router;
+
+

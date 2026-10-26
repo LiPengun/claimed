@@ -777,7 +777,7 @@
         showChosenCategory();   // run once when the page loads
     </script>
 
-    <p id="form-error" style="color:#b91c1c" hidden></p>
+    <!-- <p id="form-error" style="color:#b91c1c" hidden></p> -->
 
     <script>
         const form = document.querySelector("form");
@@ -792,9 +792,8 @@
 
             const button = form.querySelector("button[type=submit]");
             button.disabled = true;   // stops double clicks
-
             try {
-                const response = await fetch("/report", {
+                const response = await fetch("/report.html", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(data)
