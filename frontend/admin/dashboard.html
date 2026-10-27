@@ -1,0 +1,154 @@
+<!--
+    ADMIN DASHBOARD  (admin/dashboard.html)
+    The first page a venue admin sees after logging in.
+    Based on the "Stats dashboard" wireframe in Figma Make: a sidebar on
+    the left, and on the right stat cards, the venue's details and its staff.
+    (Recently logged items, matches to review and the venue QR code
+    will be added later, once more of the project is done.)
+
+    HOW IT WORKS
+    - The script at the bottom (js/admin-dashboard.js) asks the backend:
+        GET /api/auth/me  -> who is logged in (must be an "admin")
+        GET /api/venue    -> the venue's name and the "Venue details" card
+        GET /item/get     -> the found items. Used for the "Items logged", "Good condition"
+                             and "Damaged" cards
+        GET /api/staff    -> the venue's staff, for the "Staff accounts" card and the "Staff" card
+    - If nobody is logged in, it sends you back to staff-login.html.
+    - TODO: once items have a status (found / matched / returned) and a date,
+      add cards for "Items returned" and "Matches to review".
+
+    NOTE: open this page through the server (localhost:8000/admin/dashboard.html),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from css/style.css (shared) and css/admin.css (all admin pages).
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin dashboard - Claimed</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body class="admin-page">
+
+    <!-- ================= SIDEBAR (same on every admin page) ================= -->
+    <aside class="sidebar">
+        <a href="dashboard.html" class="logo">claimed</a>
+
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <small>Venue admin</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html" class="active">Dashboard</a>
+            <a href="staff.html">Staff</a>
+            <a href="venue-settings.html">Venue settings</a>
+            <a href="locations.html">Locations</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">A</span>
+            <span>
+                <strong id="user-email">admin@venue.ie</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <!-- Top bar with the page title. (No "Log found item" button: logging items is for staff only.) -->
+        <header class="admin-top">
+            <div>
+                <span class="breadcrumb" id="breadcrumb">Your venue /</span>
+                <h1>Dashboard</h1>
+            </div>
+        </header>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <h2>Welcome back</h2>
+                <p class="hint">Here's a summary of lost property at your venue.</p>
+            </div>
+
+            <!-- ---------- Stat cards ----------
+                 The script counts these from the real data. "–" shows until it loads
+                 (or stays if the backend can't be reached). -->
+            <section class="stat-grid">
+                <div class="stat-card">
+                    <span class="stat-icon">&#128269;</span>   <!-- magnifying glass -->
+                    <small>Items logged</small>
+                    <strong id="stat-items">–</strong>
+                    <span>Found items in the database</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon green">&#10003;</span>   <!-- tick -->
+                    <small>Good condition</small>
+                    <strong id="stat-good">–</strong>
+                    <span>Not marked as damaged</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon red">!</span>
+                    <small>Damaged</small>
+                    <strong id="stat-damaged">–</strong>
+                    <span>Marked as damaged</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon blue">&#128100;</span>   <!-- person -->
+                    <small>Staff accounts</small>
+                    <strong id="stat-staff">–</strong>
+                    <span>Active staff logins</span>
+                </div>
+            </section>
+
+            <!-- ---------- Venue details + staff, side by side ---------- -->
+            <section class="two-col">
+
+                <!-- Venue details. The script fills in each value from GET /api/venue. -->
+                <div class="panel">
+                    <div class="panel-title">
+                        <h3>Venue details</h3>
+                        <a href="venue-settings.html" class="orange-link">Edit</a>
+                    </div>
+                    <dl class="details">
+                        <dt>Name</dt>     <dd id="venue-detail-name">–</dd>
+                        <dt>Type</dt>     <dd id="venue-detail-type">–</dd>
+                        <dt>Address</dt>  <dd id="venue-detail-address">–</dd>
+                        <dt>City</dt>     <dd id="venue-detail-city">–</dd>
+                        <dt>Eircode</dt>  <dd id="venue-detail-eircode">–</dd>
+                        <dt>Phone</dt>    <dd id="venue-detail-phone">–</dd>
+                    </dl>
+                </div>
+
+                <!-- Staff list. The script fills this in from GET /api/staff. -->
+                <div class="panel">
+                    <div class="panel-title">
+                        <h3>Staff</h3>
+                    </div>
+                    <ul class="staff-list" id="staff-list">
+                        <li class="muted">Staff will show here once they load.</li>
+                    </ul>
+                    <a href="staff.html" class="orange-link">Manage staff</a>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script src="../js/admin-dashboard.js"></script>
+</body>
+</html>

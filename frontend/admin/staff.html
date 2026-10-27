@@ -1,0 +1,40 @@
+<!--
+    STAFF ACCOUNTS  (admin/staff.html)
+    PLACEHOLDER PAGE - not built yet.
+
+    WHAT GOES HERE
+    Shows every staff member at the venue (email, role, active or
+    deactivated). The admin can add a new staff login with an email and
+    password, and deactivate anyone who leaves.
+
+    BACKEND
+    Backend already written: GET and POST /api/staff, PATCH
+    /api/staff/:id/disable (needs adding to routes.js).
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Staff accounts - Claimed</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <a href="dashboard.html" class="logo">claimed</a>
+    </header>
+
+    <!-- Simple placeholder text until the real page is built -->
+    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
+        <span class="small-title">ADMIN</span>
+        <h1>Staff accounts</h1>
+        <p class="hint">Shows every staff member at the venue (email, role, active or deactivated). The admin can add a new staff login with an email and password, and deactivate anyone who leaves.</p>
+        <p class="note">Coming soon. Backend already written: GET and POST /api/staff, PATCH /api/staff/:id/disable (needs adding to routes.js).</p>
+    </main>
+
+</body>
+</html>
