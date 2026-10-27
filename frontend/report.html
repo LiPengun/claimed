@@ -1,16 +1,52 @@
 <!--
-    REPORT A LOST ITEM - STEP 1 OF 2  (report.html)
-    The "What did you lose?" page. It shows one link per category.
+    how it currrently works:
+    - The person picks a category and script at the bottom shows only
+      that category's questions and hides the others. Without it every section is visible 
+      but it still works.
+     - When they press "Submit report", the second script sends the answers to the backend
+      as JSON using fetch():
+          POST /report
+          Content-Type: application/json
+      (the route is the URL in the fetch() call at the bottom. Change it to match the backend.)
+    - If the backend replies with a 2xx status (e.g. 201), the person is sent to
+      report-sent.html. Any other reply (or no reply) shows an error message under the form.
 
-    HOW IT WORKS
-    - This file is a TEMPLATE. The server (backend/report-routes.js) reads it,
-      swaps the CATEGORIES placeholder for a list of links, then sends it.
-    - The categories come from backend/database/questions.json, so a new
-      category only needs adding there, not here.
-    - Each link goes to report.html?category=phone (etc.), which opens report-form.html.
-    - Styles come from style.css, section 7.
-
-    
+    FOR THE BACKEND GUYS:  WHAT YOU RECEIVE
+    - It's one flat JSON object. The keys are the "name" of each form field, and the
+      values are what the person chose or typed. Example for a wallet:
+          {
+            "category": "wallet",
+            "wallet_type": "Wallet",
+            "wallet_type_other": "",
+            "wallet_colour": "Black",
+            "wallet_colour_other": "",
+            "venue": "Aviva Stadium",
+            "venue_location": "Gate A",
+            "venue_location_other": "",
+            "date": "2026-10-19",
+            "time": "",
+            "time_period": "Evening",
+            "extra_details": "",
+            "email": "a@b.ie"
+          }
+    - Always sent (every report): category, venue, venue_location, venue_location_other,
+      date, time, time_period, extra_details, email.
+    - Item questions are named  category_question,  e.g. phone_brand, wallet_colour,
+      keys_count. Only the chosen category's fields are sent. The other categories are
+      disabled by the script, so you won't get phone_ fields on a wallet report.
+    - "category" is one of: phone, wallet, keys, bag, clothing, headphones, jewellery,
+      id, other.
+    - Dropdowns send the visible text, e.g. "Apple" or "I don't know".
+    - Unanswered questions are sent as an empty string "", not left out, so you may
+      want to ignore empty values before saving.
+    - Where a question has "If other...", there is a second field with the same name
+      + "_other" (e.g. phone_brand_other). Only use it when the dropdown value is "Other",
+      because it can contain text even if the person then picked something else.
+    - date is YYYY-MM-DD. time is HH:MM (24 hour) or "". time_period is Morning,
+      Afternoon, Evening, "I don't know" or "".
+    - The browser won't submit unless these are filled in: category, venue, date, email.
+    - The venue list is sample data (Aviva Stadium, Maynooth University, Dublin Airport).
+      It should eventually come from the registered venues.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -20,28 +56,703 @@
     <title>Report a lost item - Claimed</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <!-- Shared styles for every page, then this page's own styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/report.css">
+
 </head>
 <body>
 
-    <!-- ===== HEADER: logo, and a way to back out ===== -->
     <header class="header">
         <a href="home.html" class="logo">claimed</a>
         <a href="home.html">Cancel</a>
     </header>
 
-    <!-- class="report" = the narrow centred column used on all report pages -->
     <main class="report">
-        <p class="small-title">Step 1 of 2</p>
-        <h1>What did you lose?</h1>
-        <p class="hint">Choose the closest category.</p>
+        <h1>Report a lost item</h1>
+        <p class="hint">Leave a question blank if you're not sure.</p>
 
-        <!-- The server puts the category links in here.
-             Each one looks like: <a href="report.html?category=phone">Phone</a> -->
-        <div class="category-list">
-            {{%%CATEGORIES%%}}
-        </div>
+        <form method="POST" action="report.html">
+
+            <!--SECTION A: Q1 - what did you lose?-->
+            <h2>What did you lose?</h2>
+
+            <label>
+                What type of item did you lose?
+                <select name="category" id="category" required>
+                    <option value="">Choose a category</option>
+                    <option value="phone">Phone / electronic device</option>
+                    <option value="wallet">Wallet / purse</option>
+                    <option value="keys">Keys</option>
+                    <option value="bag">Bag / backpack</option>
+                    <option value="clothing">Jacket / clothing</option>
+                    <option value="headphones">Headphones / earbuds</option>
+                    <option value="jewellery">Jewellery / watch</option>
+                    <option value="id">ID / cards</option>
+                    <option value="other">Other</option>
+                </select>
+            </label>
+
+
+            <!--SECTION B: item-specific questions.-->
+
+            <!--Branch 1: Phone / electronic device (Q2-Q7)-->
+            <fieldset data-category="phone">
+                <h2>About your device</h2>
+
+                <label>What type of device was it?
+                    <select name="phone_device_type">
+                        <option value="">Choose...</option>
+                        <option>Phone</option>
+                        <option>Tablet</option>
+                        <option>Laptop</option>
+                        <option>Smartwatch</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <label class="other">If other, what type?
+                    <input type="text" name="phone_device_type_other">
+                </label>
+
+                <label>What brand was it?
+                    <select name="phone_brand">
+                        <option value="">Choose...</option>
+                        <option>Apple</option>
+                        <option>Samsung</option>
+                        <option>Google</option>
+                        <option>Huawei</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what brand?
+                    <input type="text" name="phone_brand_other">
+                </label>
+
+                <!-- Q4: the questionnaire draft wants models to depend on the brand but a plain text box keeps this simple for now-->
+                <label>What model was it?
+                    <input type="text" name="phone_model" placeholder="e.g. iPhone 13, or leave blank if you don't know">
+                </label>
+
+                <label>What was its main colour?
+                    <select name="phone_colour">
+                        <option value="">Choose...</option>
+                        <option>Black</option>
+                        <option>White</option>
+                        <option>Silver / grey</option>
+                        <option>Gold</option>
+                        <option>Blue</option>
+                        <option>Green</option>
+                        <option>Pink / purple</option>
+                        <option>Red</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what colour?
+                    <input type="text" name="phone_colour_other">
+                </label>
+
+                <label>Did it have a case?
+                    <select name="phone_has_case">
+                        <option value="">Choose...</option>
+                        <option>Yes</option>
+                        <option>No</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <!-- Q6a: only matters if the answer above is yes -->
+                <label class="other">If yes, what colour was the case?
+                    <input type="text" name="phone_case_colour" placeholder="e.g. clear, black">
+                </label>
+
+                <label>Do you remember the lock-screen appearance?
+                    <select name="phone_lock_screen">
+                        <option value="">Choose...</option>
+                        <option>Photo / picture</option>
+                        <option>Plain colour</option>
+                        <option>Pattern / design</option>
+                        <option>Other</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="phone_lock_screen_other">
+                </label>
+            </fieldset>
+
+            <!--Branch 2: Wallet / purse (Q8-Q11)-->
+            <fieldset data-category="wallet">
+                <h2>About your wallet or purse</h2>
+
+                <label>What type was it?
+                    <select name="wallet_type">
+                        <option value="">Choose...</option>
+                        <option>Wallet</option>
+                        <option>Purse</option>
+                        <option>Cardholder</option>
+                        <option>Coin purse</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <label class="other">If other, what type?
+                    <input type="text" name="wallet_type_other">
+                </label>
+
+                <label>What colour was it?
+                    <select name="wallet_colour">
+                        <option value="">Choose...</option>
+                        <option>Black</option>
+                        <option>Brown</option>
+                        <option>Tan / beige</option>
+                        <option>White / cream</option>
+                        <option>Red</option>
+                        <option>Blue</option>
+                        <option>Pink / purple</option>
+                        <option>Green</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what colour?
+                    <input type="text" name="wallet_colour_other">
+                </label>
+
+                <label>What material was it?
+                    <select name="wallet_material">
+                        <option value="">Choose...</option>
+                        <option>Leather</option>
+                        <option>Fabric</option>
+                        <option>Plastic</option>
+                        <option>Metal</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what material?
+                    <input type="text" name="wallet_material_other">
+                </label>
+
+                <label>What design did it have?
+                    <select name="wallet_design">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Patterned</option>
+                        <option>Logo / brand name</option>
+                        <option>Multiple colours</option>
+                        <option>Other</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="wallet_design_other">
+                </label>
+            </fieldset>
+
+            <!--Branch 3: Keys (Q12-Q14)-->
+            <fieldset data-category="keys">
+                <h2>About your keys</h2>
+
+                <label>Approximately how many keys were there?
+                    <select name="keys_count">
+                        <option value="">Choose...</option>
+                        <option>1</option>
+                        <option>2–3</option>
+                        <option>4–5</option>
+                        <option>6 or more</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+
+                <label>Was there a keyring or lanyard?
+                    <select name="keys_keyring">
+                        <option value="">Choose...</option>
+                        <option>Keyring</option>
+                        <option>Lanyard</option>
+                        <option>Both</option>
+                        <option>Neither</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+
+                <label>What did the keyring or lanyard look like?
+                    <select name="keys_keyring_look">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Coloured</option>
+                        <option>Character / figure</option>
+                        <option>Logo / brand</option>
+                        <option>Other</option>
+                        <option>Not applicable / I don't remember</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="keys_keyring_look_other">
+                </label>
+            </fieldset>
+
+            <!--Branch 4: Bag / backpack (Q15-Q19)-->
+            <fieldset data-category="bag">
+                <h2>About your bag</h2>
+
+                <label>What type of bag was it?
+                    <select name="bag_type">
+                        <option value="">Choose...</option>
+                        <option>Handbag</option>
+                        <option>Backpack</option>
+                        <option>Tote bag</option>
+                        <option>School / laptop bag</option>
+                        <option>Suitcase</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <label class="other">If other, what type?
+                    <input type="text" name="bag_type_other">
+                </label>
+
+                <label>What was its main colour?
+                    <select name="bag_colour">
+                        <option value="">Choose...</option>
+                        <option>Black</option>
+                        <option>Brown / tan</option>
+                        <option>White / cream</option>
+                        <option>Grey / silver</option>
+                        <option>Blue</option>
+                        <option>Red</option>
+                        <option>Green</option>
+                        <option>Pink / purple</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what colour?
+                    <input type="text" name="bag_colour_other">
+                </label>
+
+                <label>What size was it?
+                    <select name="bag_size">
+                        <option value="">Choose...</option>
+                        <option>Small</option>
+                        <option>Medium</option>
+                        <option>Large</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+
+                <label>What design did it have?
+                    <select name="bag_design">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Patterned</option>
+                        <option>Logo / brand name</option>
+                        <option>Multiple colours</option>
+                        <option>Other</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="bag_design_other">
+                </label>
+
+                <label>Do you know the brand?
+                    <select name="bag_brand">
+                        <option value="">Choose...</option>
+                        <option>Nike</option>
+                        <option>Adidas</option>
+                        <option>The North Face</option>
+                        <option>Under Armour</option>
+                        <option>Eastpak</option>
+                        <option>Jansport</option>
+                        <option>Michael Kors</option>
+                        <option>Samsonite</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what brand?
+                    <input type="text" name="bag_brand_other">
+                </label>
+            </fieldset>
+
+            <!--Branch 5: Jacket / clothing (Q20-Q24)-->
+            <fieldset data-category="clothing">
+                <h2>About your clothing</h2>
+
+                <label>What type of clothing was it?
+                    <select name="clothing_type">
+                        <option value="">Choose...</option>
+                        <option>Jacket</option>
+                        <option>Coat</option>
+                        <option>Hoodie</option>
+                        <option>Jumper</option>
+                        <option>T-shirt</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <label class="other">If other, what type?
+                    <input type="text" name="clothing_type_other">
+                </label>
+
+                <label>What was its main colour?
+                    <select name="clothing_colour">
+                        <option value="">Choose...</option>
+                        <option>Black</option>
+                        <option>White / cream</option>
+                        <option>Grey</option>
+                        <option>Blue</option>
+                        <option>Red</option>
+                        <option>Green</option>
+                        <option>Brown / tan</option>
+                        <option>Pink / purple</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what colour?
+                    <input type="text" name="clothing_colour_other">
+                </label>
+
+                <label>What size was it?
+                    <select name="clothing_size">
+                        <option value="">Choose...</option>
+                        <option>XS</option>
+                        <option>S</option>
+                        <option>M</option>
+                        <option>L</option>
+                        <option>XL or larger</option>
+                        <option>Children's size</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+
+                <label>What design did it have?
+                    <select name="clothing_design">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Patterned</option>
+                        <option>Logo / writing</option>
+                        <option>Multiple colours</option>
+                        <option>Other</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="clothing_design_other">
+                </label>
+
+                <label>Do you know the brand?
+                    <select name="clothing_brand">
+                        <option value="">Choose...</option>
+                        <option>Nike</option>
+                        <option>Adidas</option>
+                        <option>Zara</option>
+                        <option>H&amp;M</option>
+                        <option>Penneys / Primark</option>
+                        <option>The North Face</option>
+                        <option>Columbia</option>
+                        <option>Levi's</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what brand?
+                    <input type="text" name="clothing_brand_other">
+                </label>
+            </fieldset>
+
+            <!--Branch 6: Headphones / earbuds (Q25-Q28)-->
+            <fieldset data-category="headphones">
+                <h2>About your headphones</h2>
+
+                <label>What type were they?
+                    <select name="headphones_type">
+                        <option value="">Choose...</option>
+                        <option>Over-ear headphones</option>
+                        <option>On-ear headphones</option>
+                        <option>Wireless earbuds</option>
+                        <option>Wired earphones</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <label class="other">If other, what type?
+                    <input type="text" name="headphones_type_other">
+                </label>
+
+                <label>What brand were they?
+                    <select name="headphones_brand">
+                        <option value="">Choose...</option>
+                        <option>Apple</option>
+                        <option>Samsung</option>
+                        <option>Sony</option>
+                        <option>Bose</option>
+                        <option>JBL</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what brand?
+                    <input type="text" name="headphones_brand_other">
+                </label>
+
+                <label>What colour were they?
+                    <select name="headphones_colour">
+                        <option value="">Choose...</option>
+                        <option>Black</option>
+                        <option>White</option>
+                        <option>Silver / grey</option>
+                        <option>Blue</option>
+                        <option>Pink</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what colour?
+                    <input type="text" name="headphones_colour_other">
+                </label>
+
+                <label>Did they have a case or charging case?
+                    <select name="headphones_has_case">
+                        <option value="">Choose...</option>
+                        <option>Yes</option>
+                        <option>No</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <!-- Only matters if the answer above is yes -->
+                <label class="other">If yes, what colour was the case?
+                    <input type="text" name="headphones_case_colour">
+                </label>
+            </fieldset>
+
+            <!--Branch 7: Jewellery / watch (Q29-Q31)-->
+            <fieldset data-category="jewellery">
+                <h2>About your jewellery or watch</h2>
+
+                <label>What type was it?
+                    <select name="jewellery_type">
+                        <option value="">Choose...</option>
+                        <option>Ring</option>
+                        <option>Necklace</option>
+                        <option>Bracelet</option>
+                        <option>Earrings</option>
+                        <option>Watch</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <label class="other">If other, what type?
+                    <input type="text" name="jewellery_type_other">
+                </label>
+
+                <label>What colour or metal was it?
+                    <select name="jewellery_colour">
+                        <option value="">Choose...</option>
+                        <option>Gold</option>
+                        <option>Silver</option>
+                        <option>Rose gold</option>
+                        <option>Black</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what colour or material?
+                    <input type="text" name="jewellery_colour_other">
+                </label>
+
+                <label>What style did it have?
+                    <select name="jewellery_style">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Stones / gems</option>
+                        <option>Charms</option>
+                        <option>Engraving</option>
+                        <option>Patterned</option>
+                        <option>Other</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="jewellery_style_other">
+                </label>
+            </fieldset>
+
+            <!--Branch 8: ID / cards (Q32-Q34)-->
+            <fieldset data-category="id">
+                <h2>About your card or ID</h2>
+
+                <label>What type of card or ID was it?
+                    <select name="id_type">
+                        <option value="">Choose...</option>
+                        <option>Student ID</option>
+                        <option>Driving licence</option>
+                        <option>Bank card</option>
+                        <option>Travel card</option>
+                        <option>Membership card</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <label class="other">If other, what type?
+                    <input type="text" name="id_type_other">
+                </label>
+
+                <!-- Q33: the draft says "select from relevant options where possible" but a
+                     a text box keeps it simple (e.g. Maynooth University, AIB, Leap). -->
+                <label>What organisation issued it?
+                    <input type="text" name="id_issuer" placeholder="e.g. Maynooth University, AIB, or leave blank">
+                </label>
+
+                <label>Was it in a cardholder or wallet?
+                    <select name="id_in_holder">
+                        <option value="">Choose...</option>
+                        <option>Yes</option>
+                        <option>No</option>
+                        <option>I don't remember</option>
+                    </select>
+                </label>
+                <!-- Only matters if the answer above is yes -->
+                <label class="other">If yes, what colour and design was it?
+                    <input type="text" name="id_holder_description" placeholder="e.g. black leather, plain">
+                </label>
+            </fieldset>
+
+            <!--Branch 9: Other item (Q35-Q39)-->
+            <fieldset data-category="other">
+                <h2>About your item</h2>
+
+                <label>What item did you lose?
+                    <input type="text" name="other_item_name" placeholder="e.g. umbrella, water bottle">
+                </label>
+
+                <label>What colour was it?
+                    <select name="other_colour">
+                        <option value="">Choose...</option>
+                        <option>Black</option>
+                        <option>White</option>
+                        <option>Grey / silver</option>
+                        <option>Brown</option>
+                        <option>Blue</option>
+                        <option>Red</option>
+                        <option>Green</option>
+                        <option>Yellow</option>
+                        <option>Pink / purple</option>
+                        <option>Orange</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what colour?
+                    <input type="text" name="other_colour_other">
+                </label>
+
+                <label>What size was it?
+                    <select name="other_size">
+                        <option value="">Choose...</option>
+                        <option>Small</option>
+                        <option>Medium</option>
+                        <option>Large</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what approximate size?
+                    <input type="text" name="other_size_other">
+                </label>
+
+                <label>What material was it made from?
+                    <select name="other_material">
+                        <option value="">Choose...</option>
+                        <option>Plastic</option>
+                        <option>Metal</option>
+                        <option>Fabric</option>
+                        <option>Leather</option>
+                        <option>Wood</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, what material?
+                    <input type="text" name="other_material_other">
+                </label>
+
+                <label class="other">Anything else distinctive? Describe it
+                    <input type="text" name="other_features_other">
+                </label>
+            </fieldset>
+
+
+            <!-- SECTION C: where and when (Q40-Q44). Same for every item-->
+            <h2>Where and when?</h2>
+
+            <!-- Q40: SAMPLE venues. The backend should supply the real list of registered venues. -->
+            <label>At which venue did you lose the item?
+                <select name="venue" required>
+                    <option value="">Choose a venue</option>
+                    <option>Aviva Stadium</option>
+                    <option>Maynooth University</option>
+                    <option>Dublin Airport</option>
+                </select>
+            </label>
+
+            <!-- Q41: the draft says options should change per venue if possible. Left as one list for now. -->
+            <label>Where in the venue did you last see it?
+                <select name="venue_location">
+                    <option value="">Choose...</option>
+                    <option>Reception / entrance</option>
+                    <option>Café / restaurant</option>
+                    <option>Seating area</option>
+                    <option>Bathroom</option>
+                    <option>Hallway / corridor</option>
+                    <option>Outdoor area</option>
+                    <option>Other</option>
+                    <option>I don't remember</option>
+                </select>
+            </label>
+            <label class="other">If other, where?
+                <input type="text" name="venue_location_other" placeholder="e.g. Gate B">
+            </label>
+
+            <label>What date did you lose it?
+                <input type="date" name="date" required>
+            </label>
+
+            <!-- Q43: an exact time, or a rough part of the day if they don't know the time -->
+            <label>Approximately what time did you lose it?
+                <input type="time" name="time">
+            </label>
+            <label class="other">Or, if you're not sure of the time:
+                <select name="time_period">
+                    <option value="">Choose...</option>
+                    <option>Morning</option>
+                    <option>Afternoon</option>
+                    <option>Evening</option>
+                    <option>I don't know</option>
+                </select>
+            </label>
+
+            <label>Do you remember anything else that could help identify the item?
+                <input type="text" name="extra_details" placeholder="Optional">
+            </label>
+
+
+            <!--SECTION D: email and submit (Q46-Q47), the browser form is the review page for now-->
+            <h2>Your email</h2>
+
+            <label>Where should we send updates?
+                <input type="email" name="email" placeholder="you@example.com" required>
+            </label>
+
+             <p id="form-error" style="color:#b91c1c" hidden></p>
+
+            <div class="buttons">
+                <a href="home.html" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-orange">Submit report</button>
+            </div>
+        </form>
     </main>
 
+
+    <p id="form-error" style="color:#b91c1c" hidden></p>
+
+    <!-- This page's JavaScript (moved out of the HTML to keep it tidy) -->
+    <script src="js/report.js"></script>
 </body>
 </html>

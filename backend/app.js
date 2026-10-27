@@ -8,6 +8,7 @@
  */
 
 const express = require("express");
+const path = require("path");
 const routes = require("../backend/router/routes");
 
 const app = express();
@@ -15,6 +16,8 @@ const app = express();
 // Middleware calls.
 // app.use(express.json()) should be used first, unless there's a need for more json technicality.
 app.use(express.json());
+// Serves the frontend files (html pages, style.css) so links between pages work.
+app.use(express.static(path.join(__dirname, "../frontend")));
 app.use("/", routes);
 
 

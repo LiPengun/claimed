@@ -5,34 +5,34 @@
 const mongoose = require("mongoose");
 
 // Schema for the lost items. Consider it a blueprint. 
-const itemSchema = new mongoose.Schema( {
-    _id: {
+const staffFormSchema = new mongoose.Schema( {
+    "_id": {
         type: Number,
     },
-    name: {
+    "item_type": {
         type: String,
         required: [true, "This is a required field! "], // Validator for required fields.
     },
-    description: {
+    "description": {
         type: String,
         default: "None"
     },
-    brand: {
-        type: Number,
+    "brand": {
+        type: String,
         require: [true, "This is a required field! "]
     },
-    is_damaged: {
+    "is_damaged": {
         type: Boolean
     },
-    condition: {
+    "condition": {
         type: String
     },
-    image: {
+    "image": {
         type: String
     }
 })
 
 // Mongo type model that allows interactions with the database. Addresses the collection of the database.
-const LostItems = mongoose.model("lost_items", itemSchema);
+const StaffForm = mongoose.model("staff_submitted_forms", staffFormSchema);
 
-module.exports = LostItems;
+module.exports = StaffForm;

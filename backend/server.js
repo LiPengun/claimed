@@ -14,7 +14,7 @@ const dotenv = require("dotenv");
 const mongoose = require("mongoose");
 
 // Requiring project modules.
-const app = require("../backend/app");
+const app = require("../backend/app"); 
 
 dotenv.config({path:"../config.env"});
 

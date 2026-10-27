@@ -17,7 +17,8 @@
     NOTE: this page has to be opened through the server (localhost:8000/register),
     not by double-clicking the file, or it can't reach the backend.
 
-    Styles come from style.css (section 9 is the venue pages part).
+    Styles come from css/style.css (shared) and css/venue.css.
+    The JavaScript is in js/register.js.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -27,7 +28,9 @@
     <title>Register your venue - Claimed</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <!-- Shared styles for every page, then this page's own styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/venue.css">
 </head>
 <body class="grey-page">
 
@@ -118,49 +121,8 @@
         </div>
     </main>
 
-    <script>
-        // Find the form and the message box on the page
-        const form = document.getElementById("register-form");
-        const message = document.getElementById("form-message");
-
-        // Runs when "Create venue" is clicked (only if the browser's checks pass)
-        form.addEventListener("submit", async (event) => {
-            // Stop the browser reloading the page, we send the data ourselves
-            event.preventDefault();
-            message.hidden = true;
-
-            // Turn the form into an object like { venueName: "...", email: "..." }
-            // (each key is the "name" of an input above)
-            const data = Object.fromEntries(new FormData(form));
-
-            try {
-                // Send it to the backend as JSON
-                const response = await fetch("/api/venues/register", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data)
-                });
-                const result = await response.json();
-
-                if (response.ok) {
-                    // Worked: go to the login page. "?registered=1" tells it to show a success note.
-                    window.location.href = "staff-login.html?registered=1";
-                } else {
-                    // Didn't work: show the backend's reason, e.g. "Email is already registered"
-                    showError(result.message || "Something went wrong. Please try again.");
-                }
-            } catch (error) {
-                // The server isn't running, or the page was opened as a file
-                showError("Can't reach the server. Make sure it's running and open localhost:8000/register.");
-            }
-        });
-
-        // Shows a message in the red box
-        function showError(text) {
-            message.textContent = text;
-            message.hidden = false;
-        }
-    </script>
+    <!-- This page's JavaScript (moved out of the HTML to keep it tidy) -->
+    <script src="js/register.js"></script>
 
 </body>
 </html>

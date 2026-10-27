@@ -12,22 +12,12 @@
  */
 
 const fs = require("fs");
-
-// Home page.
+const jsonControllers = require("./json-controllers");
 const homePage = fs.readFileSync("../frontend/home.html", "utf-8");
-
-// JSON DATA.
 const lostItemsArray = JSON.parse(fs.readFileSync("../backend/database/lost-items.json", "utf-8")); // Parse json to js object array. lostItemsArray is an array of multiple json data.
-
-// THIS PAGE IS ONLY A TEMP PAGE FOR SHOWING DATA.
-// I will insert moduldated code into there.
-const tempPage = fs.readFileSync("../frontend/dummy-data-page.html", "utf-8");
-
-// These pages are modulated html code for inputting into actual pages. They cannot be run on their own.
-const itemsListHtml = fs.readFileSync("../frontend/items_code/items-list.html", "utf-8"); // Modulated html code. All Items Detail showcase.
-const itemDetailsHtml = fs.readFileSync("../frontend/items_code/item-details.html", "utf-8"); // Modulated html code. Single Item Detail showcase.
-
-const replacePlaceholders = require("./json-controllers");
+const dummyPage = fs.readFileSync("../frontend/dummy-data-page.html", "utf-8"); // THIS PAGE IS ONLY A PROTOTYPE PAGE FOR SHOWING DATA.
+const prototypeItemsArrayHtml = fs.readFileSync("../frontend/items_code/items-list.html", "utf-8"); // Modulated html code. All Items Detail showcase.
+const prototypeItemHtml = fs.readFileSync("../frontend/items_code/item-details.html", "utf-8"); // Modulated html code. Single Item Detail showcase.
 
 // Sending homepage functionality.
 const getHome = (request, response) =>{
@@ -35,7 +25,6 @@ const getHome = (request, response) =>{
     response.setHeader("Content-Type", "text/html");
     response.end(homePage);
 }
-
 
 // // Folder that holds the html pages.
 // // const FRONTEND = path.join(__dirname, "../frontend");
@@ -56,51 +45,35 @@ const getHome = (request, response) =>{
 //     });
 // }
 
+/*
+    lost js object array maps all (json) objects inside it, replaces the modulated code string with the json data.
+    The variable is a string of all modulated code strings mapped together, each replaced with a json object from the jsob array.
+*/
+function documentArrayToHtml(jsObjectArray) {
+    try {
+        // mapping of json objects.
+        const completedItemsArrayHtml = jsObjectArray.map((jsonObject) => {
+            // replace modulated code string placeholder with json object, one per json array.
+            return jsonControllers.replacePlaceholders(prototypeItemsArrayHtml, jsonObject);
+        });
+        // Uses the prototype page, and inputs the updated modulated page over the "{{%%PLACEHOLDER%%}}
+        return dummyPage.replace("{{%%PLACEHOLDER%%}}", completedItemsArrayHtml);
+    }
+    catch (error) {
+        console.log(error);
+    }
+}
 
-
-// TODO: Combine json to html. For handling all json data during get all.
-// /*
-//     lost items array maps all (json) objects inside it, replaces the modulated code string with the json data.
-//     The variable is a string of all modulated code strings mapped together, each replaced with a json object from the jsob array.
-// */
-// const newItemsListHtml = lostItemsArray.map((jsonObject)=>{
-//     // replace modulated code string placeholder with json object, one per json array.
-//     return replacePlaceholders(itemsListHtml, jsonObject);
-// });
-// // Uses a page, and inputs the updated modulated page over the "{{%%PLACEHOLDER%%}}
-// const newDataPage = tempPage.replace("{{%%PLACEHOLDER%%}}", newItemsListHtml);
-// response.status(200).end(newDataPage);
-
-
-
-
-// TODO: Combine json to html. For handling a single json data during get single item request.
-// // Params property is nothing but an objcet.
-// // All the route parameters are stored as the property of the params object, and the params object is the property of the request object.
-// const id = parseInt(request.params.id);
-// console.log(request.params);
-//
-// // Finds the object by going through them, and looks for the matching id.
-// let itemById = lostItemsArray.find((jsonObject) =>{
-//     return jsonObject._id === id;
-// });
-//
-// // If json data from the id is null.
-// if (!itemById) {
-//     response.status(404).end("Item not found! ");
-// }
-// else {
-//     // Gets one html string with the id inside the object array.
-//     const htmlStringWithId = lostItemsArray[id];
-//     // replaces the product details template with one with replaced placeholders.
-//     const newStringWithId = replacePlaceholders(itemDetailsHtml, htmlStringWithId);
-//     // Uses a page, and inputs the updated modulated page over the "{{%%PLACEHOLDER%%}}
-//     const newDataPage = tempPage.replace("{{%%PLACEHOLDER%%}}", newStringWithId);
-//     response.status(200).end(newDataPage);
-// }
-
+// Replaces all the placeholders in a prototype html with object elements.
+function documentToHtml (jsObject) {
+    const completeItemString = jsonControllers.replacePlaceholders(prototypeItemHtml, jsObject);
+    // Uses the prototype page, and inputs object elements over the "{{%%PLACEHOLDER%%}}"
+    return dummyPage.replace("{{%%PLACEHOLDER%%}}", completeItemString);
+}
 
 module.exports = {
-    getHome
+    getHome,
+    documentArrayToHtml,
+    documentToHtml
 }
 

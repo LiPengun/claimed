@@ -1,4 +1,11 @@
-config.env
+# Files and folders Git should NOT track or push to GitLab
+
+# Installed packages
 node_modules/
+
+# Database login details
+config.env
+
+# Generated QR code images
 venue-V*.png
 venue-test.png
