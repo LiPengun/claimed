@@ -6,7 +6,7 @@
     - The server (backend/report-routes.js) sends this page once it has
       saved the report to backend/database/lost-reports.json.
     - It's a plain page with no placeholders.
-    - Styles come from style.css, section 7.
+    - Styles come from css/style.css (shared) and css/report.css.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -16,7 +16,9 @@
     <title>Report sent - Claimed</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <!-- Shared styles for every page, then this page's own styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/report.css">
 </head>
 <body>
 
