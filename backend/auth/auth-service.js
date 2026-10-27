@@ -1,12 +1,10 @@
 
 const crypto = require("node:crypto");
+const Venue = require("../database/schema/venue-schema");
+const Account = require("../database/schema/account-schema");
 
-// Temporary storage until we connect a database
-const venues = [];
-const accounts = [];
 const sessions = new Map();
 
-// Check that registration details are valid
 function validateRegistration(venueDetails, email, password) {
     if (!venueDetails || typeof venueDetails !== "object" ||
         Array.isArray(venueDetails) ||
@@ -70,18 +68,16 @@ function validateRegistration(venueDetails, email, password) {
     };
 }
 
-// Hash a password so we never store the original password
 function hashPassword(password) {
     const salt = crypto.randomBytes(16).toString("hex");
-
     const hash = crypto.scryptSync(password, salt, 64).toString("hex");
 
     return salt + ":" + hash;
 }
 
-// Check whether a password matches its stored hash
 function verifyPassword(password, storedHash) {
-    if (typeof password !== "string" || typeof storedHash !== "string") {
+    if (typeof password !== "string" ||
+        typeof storedHash !== "string") {
         return false;
     }
 
@@ -107,11 +103,9 @@ function verifyPassword(password, storedHash) {
     }
 }
 
-// Register a venue and create its administrator account
-function registerVenue(venueDetails, email, password) {
-    const validation = validateRegistration(
-        venueDetails, email, password
-    );
+// Register a venue and its administrator
+async function registerVenue(venueDetails, email, password) {
+    const validation = validateRegistration(venueDetails, email, password);
 
     if (!validation.success) {
         return validation;
@@ -119,10 +113,9 @@ function registerVenue(venueDetails, email, password) {
 
     const normalEmail = email.trim().toLowerCase();
 
-    // Prevent two accounts from using the same email
-    const existingAccount = accounts.find(
-        account => account.email === normalEmail
-    );
+    const existingAccount = await Account.findOne({
+        email: normalEmail
+    });
 
     if (existingAccount) {
         return {
@@ -150,8 +143,22 @@ function registerVenue(venueDetails, email, password) {
         active: true
     };
 
-    venues.push(venue);
-    accounts.push(admin);
+    await Venue.create(venue);
+
+    try {
+        await Account.create(admin);
+    } catch (error) {
+        await Venue.deleteOne({ id: venue.id });
+
+        if (error.code === 11000) {
+            return {
+                success: false,
+                message: "Email is already registered"
+            };
+        }
+
+        throw error;
+    }
 
     return {
         success: true,
@@ -165,9 +172,10 @@ function registerVenue(venueDetails, email, password) {
     };
 }
 
-// Check an administrator or staff member's login details
-function login(email, password) {
-    if (typeof email !== "string" || typeof password !== "string") {
+// Log in using an email and password
+async function login(email, password) {
+    if (typeof email !== "string" ||
+        typeof password !== "string") {
         return {
             success: false,
             message: "Invalid email or password"
@@ -176,18 +184,12 @@ function login(email, password) {
 
     const normalEmail = email.trim().toLowerCase();
 
-    const account = accounts.find(
-        account => account.email === normalEmail
-    );
+    const account = await Account.findOne({
+        email: normalEmail
+    });
 
-    if (!account || !account.active) {
-        return {
-            success: false,
-            message: "Invalid email or password"
-        };
-    }
-
-    if (!verifyPassword(password, account.passwordHash)) {
+    if (!account || !account.active ||
+        !verifyPassword(password, account.passwordHash)) {
         return {
             success: false,
             message: "Invalid email or password"
@@ -209,9 +211,9 @@ function login(email, password) {
     };
 }
 
-// Allow administrators to create staff accounts
-function createStaff(adminId, email, password) {
-    const admin = accounts.find(account => account.id === adminId);
+// Create a staff account
+async function createStaff(adminId, email, password) {
+    const admin = await Account.findOne({ id: adminId });
 
     if (!admin || !admin.active || admin.role !== "admin") {
         return {
@@ -220,7 +222,8 @@ function createStaff(adminId, email, password) {
         };
     }
 
-    if (typeof email !== "string" || typeof password !== "string") {
+    if (typeof email !== "string" ||
+        typeof password !== "string") {
         return {
             success: false,
             message: "Invalid staff details"
@@ -243,9 +246,9 @@ function createStaff(adminId, email, password) {
         };
     }
 
-    const existingAccount = accounts.find(
-        account => account.email === normalEmail
-    );
+    const existingAccount = await Account.findOne({
+        email: normalEmail
+    });
 
     if (existingAccount) {
         return {
@@ -263,7 +266,18 @@ function createStaff(adminId, email, password) {
         active: true
     };
 
-    accounts.push(staff);
+    try {
+        await Account.create(staff);
+    } catch (error) {
+        if (error.code === 11000) {
+            return {
+                success: false,
+                message: "Email is already registered"
+            };
+        }
+
+        throw error;
+    }
 
     return {
         success: true,
@@ -277,9 +291,9 @@ function createStaff(adminId, email, password) {
     };
 }
 
-// Get staff accounts belonging to an administrator's venue
-function getStaff(adminId) {
-    const admin = accounts.find(account => account.id === adminId);
+// View staff belonging to an administrator's venue
+async function getStaff(adminId) {
+    const admin = await Account.findOne({ id: adminId });
 
     if (!admin || !admin.active || admin.role !== "admin") {
         return {
@@ -288,27 +302,20 @@ function getStaff(adminId) {
         };
     }
 
-    const staffList = accounts
-        .filter(account =>
-            account.venueId === admin.venueId &&
-            account.role === "staff"
-        )
-        .map(account => ({
-            id: account.id,
-            email: account.email,
-            role: account.role,
-            active: account.active
-        }));
+    const staff = await Account.find({
+        venueId: admin.venueId,
+        role: "staff"
+    }).select("id email role active -_id").lean();
 
     return {
         success: true,
-        staff: staffList
+        staff: staff
     };
 }
 
 // Disable a staff account
-function disableStaff(adminId, staffId) {
-    const admin = accounts.find(account => account.id === adminId);
+async function disableStaff(adminId, staffId) {
+    const admin = await Account.findOne({ id: adminId });
 
     if (!admin || !admin.active || admin.role !== "admin") {
         return {
@@ -317,10 +324,13 @@ function disableStaff(adminId, staffId) {
         };
     }
 
-    const staff = accounts.find(account =>
-        account.id === staffId &&
-        account.venueId === admin.venueId &&
-        account.role === "staff"
+    const staff = await Account.findOneAndUpdate(
+        {
+            id: staffId,
+            venueId: admin.venueId,
+            role: "staff"
+        },
+        { active: false }
     );
 
     if (!staff) {
@@ -330,34 +340,29 @@ function disableStaff(adminId, staffId) {
         };
     }
 
-    staff.active = false;
-
     return {
         success: true,
         message: "Staff account disabled successfully"
     };
 }
 
-// Create a session after a successful login
+// Sessions are kept in memory for now
 function createSession(accountId) {
-    const account = accounts.find(account => account.id === accountId);
-
-    if (!account || !account.active) {
-        return null;
-    }
-
     const token = crypto.randomBytes(32).toString("hex");
 
     sessions.set(token, {
-        accountId: account.id,
+        accountId: accountId,
         expiresAt: Date.now() + 60 * 60 * 1000
     });
 
     return token;
 }
 
-// Check whether a session belongs to an active account
-function getLoggedInUser(token) {
+async function getLoggedInUser(token) {
+    if (!token) {
+        return null;
+    }
+
     const session = sessions.get(token);
 
     if (!session) {
@@ -369,11 +374,12 @@ function getLoggedInUser(token) {
         return null;
     }
 
-    const account = accounts.find(
-        account => account.id === session.accountId
-    );
+    const account = await Account.findOne({
+        id: session.accountId,
+        active: true
+    });
 
-    if (!account || !account.active) {
+    if (!account) {
         sessions.delete(token);
         return null;
     }
@@ -386,19 +392,24 @@ function getLoggedInUser(token) {
     };
 }
 
+// View the administrator's venue
+async function getVenue(adminId) {
+    const admin = await Account.findOne({
+        id: adminId,
+        active: true,
+        role: "admin"
+    });
 
- // Get the venue belonging to the logged-in administrator
-function getVenue(adminId) {
-    const admin = accounts.find(account => account.id === adminId);
-
-    if (!admin || !admin.active || admin.role !== "admin") {
+    if (!admin) {
         return {
             success: false,
             message: "Administrator access required"
         };
     }
 
-    const venue = venues.find(venue => venue.id === admin.venueId);
+    const venue = await Venue.findOne({
+        id: admin.venueId
+    }).select("-_id -__v").lean();
 
     if (!venue) {
         return {
@@ -413,23 +424,18 @@ function getVenue(adminId) {
     };
 }
 
-// Allow an administrator to update their own venue details
-function updateVenue(adminId, details) {
-    const admin = accounts.find(account => account.id === adminId);
+// Update venue details
+async function updateVenue(adminId, details) {
+    const admin = await Account.findOne({
+        id: adminId,
+        active: true,
+        role: "admin"
+    });
 
-    if (!admin || !admin.active || admin.role !== "admin") {
+    if (!admin) {
         return {
             success: false,
             message: "Administrator access required"
-        };
-    }
-
-    const venue = venues.find(venue => venue.id === admin.venueId);
-
-    if (!venue) {
-        return {
-            success: false,
-            message: "Venue not found"
         };
     }
 
@@ -442,6 +448,7 @@ function updateVenue(adminId, details) {
     }
 
     const fields = ["name", "type", "address", "city", "eircode", "phone"];
+    const changes = {};
 
     for (const field of Object.keys(details)) {
         if (!fields.includes(field)) {
@@ -465,11 +472,21 @@ function updateVenue(adminId, details) {
                 message: field + " cannot be empty"
             };
         }
+
+        changes[field] = details[field].trim();
     }
 
-    // Only update fields that the administrator provided
-    for (const field of Object.keys(details)) {
-        venue[field] = details[field].trim();
+    const venue = await Venue.findOneAndUpdate(
+        { id: admin.venueId },
+        { $set: changes },
+        { new: true, runValidators: true }
+    ).select("-_id -__v").lean();
+
+    if (!venue) {
+        return {
+            success: false,
+            message: "Venue not found"
+        };
     }
 
     return {
@@ -479,13 +496,9 @@ function updateVenue(adminId, details) {
     };
 }
 
-
-// Log out by deleting the session
 function logout(token) {
     return sessions.delete(token);
 }
-
-// Make these functions available to other backend files
 
 module.exports = {
     validateRegistration,
