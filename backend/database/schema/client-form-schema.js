@@ -22,7 +22,7 @@ const clientFormSchema = new mongoose.Schema( {
     },
 
     // WALLETS TYPE
-    "wallet_device_type": {
+    "wallet_type": {
         type: String
     },
     "wallet_type_other": {
