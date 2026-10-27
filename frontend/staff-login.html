@@ -21,7 +21,8 @@
     NOTE: this page has to be opened through the server (localhost:8000),
     not by double-clicking the file, or it can't reach the backend.
 
-    Styles come from style.css (section 9 is the venue pages part).
+    Styles come from css/style.css (shared) and css/venue.css.
+    The JavaScript is in js/staff-login.js.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -31,7 +32,9 @@
     <title>Venue login - Claimed</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <!-- Shared styles for every page, then this page's own styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/venue.css">
 </head>
 <body>
 
@@ -48,7 +51,7 @@
     <main class="login-layout">
 
         <!-- ===== LEFT: orange panel with a simple "lost property shelf" drawing ===== -->
-        <!-- It's just decoration, so it's hidden on phones (style.css section 9) -->
+        <!-- It's just decoration, so it's hidden on phones (css/venue.css) -->
         <section class="login-brand">
             <div class="shelf">
                 <!-- Each card has a small icon drawn with SVG (phone, key, wallet) -->
@@ -116,89 +119,8 @@
         </section>
     </main>
 
-    <script>
-        // Find the parts of the page we need to change
-        const form = document.getElementById("login-form");
-        const message = document.getElementById("form-message");
-        const loggedInBox = document.getElementById("logged-in");
-
-        // If we came from register.html (URL ends in ?registered=1), show the green note
-        if (window.location.search.includes("registered=1")) {
-            document.getElementById("registered-note").hidden = false;
-        }
-
-        // When the page opens, ask the backend if someone is already logged in
-        checkLoggedIn();
-
-        async function checkLoggedIn() {
-            try {
-                const response = await fetch("/api/auth/me");
-                if (response.ok) {
-                    const result = await response.json();
-                    showLoggedIn(result.account);
-                }
-                // If it isn't ok (401), nobody is logged in, so we just leave the form showing
-            } catch (error) {
-                // Server not reachable. The form still shows; the error appears if they try to log in.
-            }
-        }
-
-        // Runs when "Log in" is clicked
-        form.addEventListener("submit", async (event) => {
-            // Stop the browser reloading the page, we send the data ourselves
-            event.preventDefault();
-            message.hidden = true;
-
-            // Turn the form into { email: "...", password: "..." }
-            const data = Object.fromEntries(new FormData(form));
-
-            try {
-                const response = await fetch("/api/auth/login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data)
-                });
-                const result = await response.json();
-
-                if (response.ok) {
-                    // The backend has set the session cookie. result.account has the email and role.
-                    showLoggedIn(result.account);
-                } else {
-                    // Usually "Invalid email or password"
-                    showError(result.message || "Something went wrong. Please try again.");
-                }
-            } catch (error) {
-                showError("Can't reach the server. Make sure it's running and open the page through localhost:8000.");
-            }
-        });
-
-        // Runs when "Log out" is clicked
-        document.getElementById("logout-button").addEventListener("click", async () => {
-            try {
-                await fetch("/api/auth/logout", { method: "POST" });
-            } catch (error) {
-                // Even if this fails, show the form again
-            }
-            loggedInBox.hidden = true;
-            form.hidden = false;
-            form.reset();   // clears the email and password boxes
-        });
-
-        // Hides the form and shows who is logged in
-        function showLoggedIn(account) {
-            document.getElementById("user-email").textContent = account.email;
-            document.getElementById("user-role").textContent = account.role;  // "staff" or "admin"
-            document.getElementById("registered-note").hidden = true;
-            form.hidden = true;
-            loggedInBox.hidden = false;
-        }
-
-        // Shows a message in the red box
-        function showError(text) {
-            message.textContent = text;
-            message.hidden = false;
-        }
-    </script>
+    <!-- This page's JavaScript (moved out of the HTML to keep it tidy) -->
+    <script src="js/staff-login.js"></script>
 
 </body>
 </html>

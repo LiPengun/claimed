@@ -3,8 +3,9 @@
     The first page people see. It explains what Claimed is and links to
     the other pages. Laid out to match the Figma wireframes.
 
-    - Styles come from style.css (section 5 is the home page part,
-      section 6 is the footer).
+    - Styles come from css/style.css (shared by every page) and
+      css/home.css (just this page).
+    - The contact form's JavaScript is in js/home.js.
     - Almost everything is plain HTML + CSS. The only JavaScript is a few
       lines at the bottom for the contact form.
     - The About and Contact popups open and close with plain links
@@ -36,7 +37,9 @@
     <!-- Inter font from Google Fonts (400 = normal, 500 = medium, 600 = semi-bold, 700 = bold) -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Our one stylesheet for the whole site -->
-    <link rel="stylesheet" href="style.css">
+    <!-- Shared styles for every page, then this page's own styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/home.css">
 </head>
 <body>
 
@@ -49,7 +52,7 @@
         <nav class="nav">
             <!-- "#how" jumps down to the section with id="how" on this same page -->
             <a href="#how">How it works</a>
-            <!-- Orange button. "nav-btn" gives it the hover effect (style.css section 4) -->
+            <!-- Orange button. "nav-btn" gives it the hover effect (css/style.css section 4) -->
             <a href="staff-login.html" class="btn btn-orange nav-btn">Venue login</a>
         </nav>
     </header>
@@ -57,7 +60,7 @@
     <main>
 
         <!-- ===== HERO: the main message on the left, example match card on the right =====
-             style.css puts the two halves side by side (stacked on phones). -->
+             css/home.css puts the two halves side by side (stacked on phones). -->
         <section class="hero">
 
             <!-- ---------- Left half: the text and the main button ---------- -->
@@ -172,7 +175,7 @@
                 <h2>Three simple steps, no account required</h2>
             </div>
 
-            <!-- <ol> = numbered list. style.css hides the normal numbers
+            <!-- <ol> = numbered list. css/home.css hides the normal numbers
                  and we draw our own orange circles instead. -->
             <ol class="steps">
                 <li>
@@ -241,7 +244,7 @@
          HOW THEY OPEN AND CLOSE (no JavaScript needed):
          - Each popup is hidden until the web address ends in its id.
            e.g. clicking <a href="#about"> changes the address to ...home.html#about,
-           and style.css (section 6) shows the element with id="about".
+           and css/home.css (section 3) shows the element with id="about".
          - The "x" button and the dark background are links to "#close".
            Nothing has id="close", so no popup matches and it hides again.
            (We don't use plain "#" because that jumps you back to the top of the page.)
@@ -297,7 +300,7 @@
             </p>
 
             <!-- The contact form. class="auth-form" reuses the same input styles
-                 as the register and login pages (style.css section 9).
+                 as the register and login pages (css/style.css section 5).
                  "required" means the browser won't let you send it with that box empty.
                  BACKEND TODO: this doesn't send anywhere yet. When there's a route
                  for it (e.g. POST /api/contact), the script at the bottom can send it there. -->
@@ -327,24 +330,8 @@
     </div>
 
 
-    <!-- ===== CONTACT FORM SCRIPT =====
-         When the form is sent: stop the page reloading, hide the form,
-         and show the thank-you message instead. -->
-    <script>
-        // Find the form and the thank-you message on the page
-        const contactForm = document.getElementById("contactForm");
-        const contactThanks = document.getElementById("contactThanks");
-
-        // Runs when someone clicks "Send message" (only if every box is filled in)
-        contactForm.addEventListener("submit", function (event) {
-            // Stop the browser's normal behaviour, which would reload the page
-            event.preventDefault();
-
-            // Swap the form for the thank-you message
-            contactForm.hidden = true;
-            contactThanks.hidden = false;
-        });
-    </script>
+    <!-- This page's JavaScript (moved out of the HTML to keep it tidy) -->
+    <script src="js/home.js"></script>
 
 </body>
 </html>

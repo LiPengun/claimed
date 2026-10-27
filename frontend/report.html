@@ -56,21 +56,10 @@
     <title>Report a lost item - Claimed</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <!-- Shared styles for every page, then this page's own styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/report.css">
 
-    <style>
-        /*other categories get hidden by the script */
-        fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
-        fieldset[hidden] { display: none; }
-
-        /*tick boxes */
-        .checks label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 8px; }
-        .checks input { width: auto; margin: 0; }
-        .checks p { margin: 16px 0 0; font-size: 14px; font-weight: 600; }
-
-        /*small if other boxes*/
-        .other { font-weight: 400; }
-    </style>
 </head>
 <body>
 
@@ -760,52 +749,10 @@
         </form>
     </main>
 
-    <!--script to show just chosen category's questions-->
-    <script>
-        const categorySelect = document.getElementById("category");
-        const sections = document.querySelectorAll("fieldset[data-category]");
 
-        function showChosenCategory() {
-            sections.forEach(function (section) {
-                const isChosen = section.dataset.category === categorySelect.value;
-                section.hidden = !isChosen;     // hide the ones that aren't chosen
-                section.disabled = !isChosen;   // a disabled fieldset's fields are not submitted
-            });
-        }
+    <p id="form-error" style="color:#b91c1c" hidden></p>
 
-        categorySelect.addEventListener("change", showChosenCategory);
-        showChosenCategory();   // run once when the page loads
-    </script>
-
-    <!-- <p id="form-error" style="color:#b91c1c" hidden></p> -->
-
-    <script>
-        const form = document.querySelector("form");
-        const errorBox = document.getElementById("form-error");
-
-        form.addEventListener("submit", async function (event) {
-            event.preventDefault();   // stop the normal page-reload submit
-            errorBox.hidden = true;
-
-            // Turns every field into { name: value }. Disabled sections are skipped automatically
-            const data = Object.fromEntries(new FormData(form));
-
-            const button = form.querySelector("button[type=submit]");
-            button.disabled = true;   // stops double clicks
-            try {
-                const response = await fetch("/report.html", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data)
-                });
-                if (!response.ok) throw new Error("Server said " + response.status);
-                window.location.href = "report-sent.html";
-            } catch (error) {
-                errorBox.textContent = "Sorry, we couldn't send your report. Please try again.";
-                errorBox.hidden = false;
-                button.disabled = false;
-            }
-        });
-    </script>
+    <!-- This page's JavaScript (moved out of the HTML to keep it tidy) -->
+    <script src="js/report.js"></script>
 </body>
 </html>

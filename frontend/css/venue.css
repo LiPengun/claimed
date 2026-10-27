@@ -1,0 +1,188 @@
+/* ==========================================================
+   Claimed - css/venue.css  (VENUE PAGES)
+   register.html (sign up a venue) and staff-login.html (log in)
+   link to this file, AFTER css/style.css.
+   The form styles they use (.auth-form) are shared, in css/style.css.
+   ========================================================== */
+
+
+/* ==========================================================
+   1. SMALL BITS
+   ========================================================== */
+
+/* ---------- Small bits used on both pages ---------- */
+
+/* Light grey page background (register page), like the wireframe */
+.grey-page {
+    background: #f7f8fa;
+}
+
+/* Keeps the header white on the grey page */
+.white-header {
+    background: white;
+}
+
+.muted {
+    color: var(--grey);
+}
+
+.orange-link {
+    color: var(--orange);
+    font-weight: 700;
+}
+
+.centred {
+    text-align: center;
+}
+
+/* "(optional)" next to a question */
+.optional {
+    color: var(--grey);
+    font-weight: 400;
+}
+
+/* Two questions side by side */
+.field-row {
+    display: flex;
+    gap: 12px;
+}
+
+.field-row label {
+    flex: 1;                 /* each one takes half */
+}
+
+/* ==========================================================
+   2. REGISTER AND LOGIN LAYOUTS
+   ========================================================== */
+
+/* ---------- register.html: the white box in the middle ---------- */
+.form-card {
+    max-width: 480px;
+    margin: 40px auto;       /* auto left and right centres it */
+    padding: 34px 38px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.form-card h1 {
+    margin: 8px 0;
+}
+
+/* ---------- staff-login.html: two columns ---------- */
+.login-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;      /* two equal columns */
+    min-height: calc(100vh - 77px);      /* fill the screen under the header */
+}
+
+/* Left: the orange picture panel */
+.login-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 50px 60px;
+    background: var(--orange-light);
+}
+
+.login-brand h2 {
+    font-size: 26px;
+    margin-bottom: 0;
+}
+
+.login-brand p {
+    color: var(--grey);
+}
+
+/* The "shelf" the three cards sit on */
+.shelf {
+    position: relative;      /* lets the cards be placed inside it */
+    height: 220px;
+    margin-bottom: 30px;
+    border-bottom: 2px solid #fdba74;
+}
+
+/* Each white card with an icon. "position: absolute" places it exactly. */
+.lost-card {
+    position: absolute;
+    bottom: 10px;
+    width: 90px;
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    color: var(--orange);
+}
+
+/* Spread the cards out and tilt them a little */
+.lost-card.one   { left: 8%;  transform: rotate(-5deg); }
+
+.lost-card.two   { left: 38%; bottom: 30px; transform: rotate(3deg); }
+
+.lost-card.three { right: 8%; transform: rotate(7deg); }
+
+/* Right: the form, centred in its column */
+.login-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 20px;
+}
+
+.login-box {
+    width: 100%;
+    max-width: 360px;
+}
+
+.login-box h1 {
+    margin: 16px 0 8px;
+}
+
+/* The box shown once someone is logged in */
+.logged-in {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.logged-in p {
+    margin: 0 0 8px;
+}
+
+.logged-in button {
+    margin-top: 12px;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 700px) {
+
+    /* One column, and hide the orange picture panel to save space */
+    .login-layout {
+        grid-template-columns: 1fr;
+        min-height: 0;
+    }
+
+    .login-brand {
+        display: none;
+    }
+
+    .login-panel {
+        padding: 30px 20px;
+    }
+
+    /* The register box fills the screen with less padding */
+    .form-card {
+        margin: 20px 16px;
+        padding: 24px 20px;
+    }
+
+    /* City and Eircode stack on top of each other */
+    .field-row {
+        flex-direction: column;
+        gap: 0;
+    }
+}
