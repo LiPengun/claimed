@@ -16,9 +16,13 @@ const clientFormSchema = new mongoose.Schema( {
     },
 
     //TODO: OTHER TYPES
+    // PHONE TYPE
+    "phone_device_type": {
+        type: String
+    },
 
     // WALLETS TYPE
-    "wallet_type": {
+    "wallet_device_type": {
         type: String
     },
     "wallet_type_other": {

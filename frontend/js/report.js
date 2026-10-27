@@ -42,7 +42,7 @@ form.addEventListener("submit", async function (event) {
     button.disabled = true;   // stops double clicks
 
     try {
-        const response = await fetch("/report", {
+        const response = await fetch("/report.html", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data)
