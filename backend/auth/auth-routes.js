@@ -17,28 +17,7 @@ function sendResponse(res, status, data, cookie) {
 
 // Read JSON data sent by the browser
 function readBody(req) {
-    return new Promise((resolve, reject) => {
-        let body = "";
-
-        req.on("data", chunk => {
-            body += chunk;
-
-            if (body.length > 10000) {
-                req.destroy();
-                reject(new Error("Request too large"));
-            }
-        });
-
-        req.on("end", () => {
-            try {
-                resolve(JSON.parse(body));
-            } catch {
-                reject(new Error("Invalid JSON"));
-            }
-        });
-
-        req.on("error", reject);
-    });
+    return Promise.resolve(req.body || {});
 }
 
 // Get the session token from the browser's cookie

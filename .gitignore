@@ -1,0 +1,4 @@
+config.env
+node_modules/
+venue-V*.png
+venue-test.png
