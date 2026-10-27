@@ -1,0 +1,41 @@
+<!--
+    VENUE SETTINGS  (admin/venue-settings.html)
+    PLACEHOLDER PAGE - not built yet.
+
+    WHAT GOES HERE
+    A form with the venue's details from registration (name, type,
+    address, city, Eircode, phone) and a Save button. Also has a box with
+    the venue's QR code, which links to the public report page, with
+    Download and Print buttons.
+
+    BACKEND
+    Backend already written: GET and PATCH /api/venue (needs adding to
+    routes.js). The QR code can be made in the browser.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Venue settings - Claimed</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <a href="dashboard.html" class="logo">claimed</a>
+    </header>
+
+    <!-- Simple placeholder text until the real page is built -->
+    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
+        <span class="small-title">ADMIN</span>
+        <h1>Venue settings</h1>
+        <p class="hint">A form with the venue's details from registration (name, type, address, city, Eircode, phone) and a Save button. Also has a box with the venue's QR code, which links to the public report page, with Download and Print buttons.</p>
+        <p class="note">Coming soon. Backend already written: GET and PATCH /api/venue (needs adding to routes.js). The QR code can be made in the browser.</p>
+    </main>
+
+</body>
+</html>

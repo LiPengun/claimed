@@ -81,7 +81,7 @@
                 What type of item did you lose?
                 <select name="category" id="category" required>
                     <option value="">Choose a category</option>
-                    <option value="phone">Phone / electronic device</option>
+                    <option value="device">Phone / electronic device</option>
                     <option value="wallet">Wallet / purse</option>
                     <option value="keys">Keys</option>
                     <option value="bag">Bag / backpack</option>
@@ -97,11 +97,11 @@
             <!--SECTION B: item-specific questions.-->
 
             <!--Branch 1: Phone / electronic device (Q2-Q7)-->
-            <fieldset data-category="phone">
+            <fieldset data-category="device">
                 <h2>About your device</h2>
 
                 <label>What type of device was it?
-                    <select name="phone_device_type">
+                    <select name="device_type">
                         <option value="">Choose...</option>
                         <option>Phone</option>
                         <option>Tablet</option>
@@ -111,11 +111,11 @@
                     </select>
                 </label>
                 <label class="other">If other, what type?
-                    <input type="text" name="phone_device_type_other">
+                    <input type="text" name="device_type_other">
                 </label>
 
                 <label>What brand was it?
-                    <select name="phone_brand">
+                    <select name="device_brand">
                         <option value="">Choose...</option>
                         <option>Apple</option>
                         <option>Samsung</option>
@@ -126,16 +126,16 @@
                     </select>
                 </label>
                 <label class="other">If other, what brand?
-                    <input type="text" name="phone_brand_other">
+                    <input type="text" name="device_brand_other">
                 </label>
 
                 <!-- Q4: the questionnaire draft wants models to depend on the brand but a plain text box keeps this simple for now-->
                 <label>What model was it?
-                    <input type="text" name="phone_model" placeholder="e.g. iPhone 13, or leave blank if you don't know">
+                    <input type="text" name="device_model" placeholder="e.g. iPhone 13, or leave blank if you don't know">
                 </label>
 
                 <label>What was its main colour?
-                    <select name="phone_colour">
+                    <select name="device_colour">
                         <option value="">Choose...</option>
                         <option>Black</option>
                         <option>White</option>
@@ -150,11 +150,11 @@
                     </select>
                 </label>
                 <label class="other">If other, what colour?
-                    <input type="text" name="phone_colour_other">
+                    <input type="text" name="device_colour_other">
                 </label>
 
                 <label>Did it have a case?
-                    <select name="phone_has_case">
+                    <select name="device_has_case">
                         <option value="">Choose...</option>
                         <option>Yes</option>
                         <option>No</option>
@@ -163,11 +163,11 @@
                 </label>
                 <!-- Q6a: only matters if the answer above is yes -->
                 <label class="other">If yes, what colour was the case?
-                    <input type="text" name="phone_case_colour" placeholder="e.g. clear, black">
+                    <input type="text" name="device_case_colour" placeholder="e.g. clear, black">
                 </label>
 
                 <label>Do you remember the lock-screen appearance?
-                    <select name="phone_lock_screen">
+                    <select name="device_lock_screen">
                         <option value="">Choose...</option>
                         <option>Photo / picture</option>
                         <option>Plain colour</option>
@@ -177,7 +177,7 @@
                     </select>
                 </label>
                 <label class="other">If other, describe it
-                    <input type="text" name="phone_lock_screen_other">
+                    <input type="text" name="device_lock_screen_other">
                 </label>
             </fieldset>
 

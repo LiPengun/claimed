@@ -9,7 +9,7 @@ const ClientForm = require("../database/schema/client-form-schema");
 // Posting a client submission form to the dabatase using the ClientForm schema object.
 const clientPostItem = async (request, response) => {
     try {
-        // Gets the id of the first document.
+        // Gets the id of the latest/highest document.
         const mostRecentDocument = await ClientForm.findOne().sort({"_id": -1});
         const requestedBody = {
             "_id": 0,

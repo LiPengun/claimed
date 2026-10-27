@@ -1,0 +1,407 @@
+/* ==========================================================
+   Claimed - css/admin.css  (ADMIN PAGES)
+   Every page inside the admin/ folder links to this file,
+   AFTER css/style.css. It holds the sidebar layout, stat cards
+   and panels used on the admin pages.
+
+   Sections in this file (in order):
+     1. Page layout (sidebar on the left, main area on the right)
+     2. Sidebar
+     3. Top bar and page intro
+     4. Stat cards
+     5. Panels (venue details and staff cards)
+     6. Smaller screens
+   ========================================================== */
+
+
+/* ==========================================================
+   1. PAGE LAYOUT
+   ========================================================== */
+
+/* Sidebar and main area sit side by side */
+.admin-page {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ==========================================================
+   2. SIDEBAR
+   ========================================================== */
+
+.sidebar {
+    width: 240px;
+    flex-shrink: 0;                   /* stops the sidebar getting squashed */
+    background: #fafafa;
+    border-right: 1px solid var(--border);
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;           /* stack everything top to bottom */
+    position: sticky;                 /* sidebar stays put when you scroll */
+    top: 0;
+    height: 100vh;
+}
+
+.sidebar .logo {
+    padding: 0 8px 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* Venue name block under the logo */
+.venue-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 8px;
+}
+
+.venue-initial,
+.avatar {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--orange-light);
+    color: var(--orange);
+    font-weight: 700;
+    display: flex;                    /* these 3 lines centre the letter */
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar {
+    border-radius: 50%;               /* round instead of square */
+    font-size: 12px;
+}
+
+/* The name and the small text under it */
+.venue-block span:last-child,
+.side-user span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;                     /* lets long emails get cut off with ... */
+}
+
+.venue-block strong,
+.side-user strong {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.venue-block small {
+    color: var(--grey);
+    font-size: 12px;
+}
+
+/* The links */
+.side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.side-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--grey);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Little circle in front of each link (made with CSS, no image needed) */
+.side-nav a::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: 1px solid #9ca3af;
+    border-radius: 50%;
+}
+
+.side-nav a:hover {
+    background: #f3f4f6;
+}
+
+/* The page we're on */
+.side-nav a.active {
+    background: var(--orange-light);
+    color: var(--orange);
+}
+
+.side-nav a.active::before {
+    background: var(--orange);
+    border-color: var(--orange);
+}
+
+/* Logged-in user at the bottom */
+.side-user {
+    margin-top: auto;                 /* pushes this to the bottom of the sidebar */
+    padding: 16px 6px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* "Log out" is a button but looks like a small orange link */
+.side-user button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--orange);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+
+/* ==========================================================
+   3. TOP BAR AND PAGE INTRO
+   ========================================================== */
+
+.admin-main {
+    flex: 1;                          /* takes up all the space left over */
+    min-width: 0;
+}
+
+.admin-top {
+    height: 88px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;   /* title left, button right */
+    border-bottom: 1px solid var(--border);
+}
+
+.breadcrumb {
+    color: var(--grey);
+    font-size: 12px;
+}
+
+.admin-top h1 {
+    margin: 3px 0 0;
+    font-size: 24px;
+}
+
+.admin-content {
+    padding: 28px 32px 40px;
+}
+
+.page-intro {
+    margin-bottom: 20px;
+}
+
+.page-intro h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+}
+
+.page-intro p {
+    margin: 0;
+}
+
+
+/* ==========================================================
+   4. STAT CARDS
+   ========================================================== */
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);   /* 4 equal columns */
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.stat-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+/* Coloured square with the symbol in it. Orange unless another colour is added. */
+.stat-icon {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    background: var(--orange-light);
+    color: var(--orange);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.stat-icon.green { background: #f0fdf4; color: #15803d; }
+.stat-icon.blue  { background: #eff6ff; color: #2563eb; }
+.stat-icon.red   { background: #fef2f2; color: #dc2626; }
+
+.stat-card small {
+    color: var(--grey);
+    font-size: 13px;
+}
+
+.stat-card strong {
+    font-size: 28px;
+}
+
+/* The small line at the bottom of each card */
+.stat-card span:last-child {
+    color: var(--grey);
+    font-size: 12px;
+}
+
+/* ==========================================================
+   5. PANELS (the white boxes with a thin border)
+   ========================================================== */
+
+/* Two panels side by side, the same width */
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+.panel {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+}
+
+/* Heading on the left, link or button on the right */
+.panel-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.panel-title h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+/* Orange text link, e.g. "Edit" */
+.orange-link {
+    color: var(--orange);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+/* Grey text, e.g. "No staff yet" */
+.muted {
+    color: var(--grey);
+}
+
+/* ---------- Venue details: label on the left, value on the right ---------- */
+.details {
+    display: grid;
+    grid-template-columns: 90px 1fr;   /* 90px for the label, the rest for the value */
+    margin: 0;
+    font-size: 14px;
+}
+
+.details dt,
+.details dd {
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+}
+
+.details dt {
+    color: var(--grey);
+}
+
+/* ---------- Staff list ---------- */
+.staff-list {
+    list-style: none;        /* removes the bullet points */
+    margin: 0 0 14px;
+    padding: 0;
+    font-size: 14px;
+}
+
+.staff-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+}
+
+.staff-list .avatar {
+    width: 30px;
+    height: 30px;
+}
+
+/* The email takes up the space in the middle and gets cut off with ... if it's too long */
+.staff-email {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Rounded label, e.g. "Active". Not called .badge because style.css already uses that. */
+.status {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid;
+}
+
+.status.green { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+.status.grey  { background: #f7f8fa; color: var(--grey); border-color: var(--border); }
+
+
+/* ==========================================================
+   6. SMALLER SCREENS
+   ========================================================== */
+
+/* Laptops: 2 stat cards per row, and the two panels go on top of each other */
+@media (max-width: 1100px) {
+    .stat-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Phones: sidebar goes on top instead of on the left */
+@media (max-width: 700px) {
+    .admin-page {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .admin-top,
+    .admin-content {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .stat-grid {
+        grid-template-columns: 1fr;
+    }
+}
