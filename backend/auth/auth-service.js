@@ -496,6 +496,147 @@ async function updateVenue(adminId, details) {
     };
 }
 
+
+
+ // Ask for a password reset using the account's email
+async function requestPasswordReset(email) {
+    const message = "If this email is registered, a password reset link has been created.";
+
+    // Check that the user entered a valid email
+    if (typeof email !== "string" ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return {
+            success: false,
+            message: "Please enter a valid email address"
+        };
+    }
+
+    // Find the account using the email address
+    const account = await Account.findOne({
+        email: email.trim().toLowerCase(),
+        active: true
+    });
+
+    // Give the same message even if the account does not exist
+    // This avoids telling people which emails are registered
+    if (!account) {
+        return {
+            success: true,
+            message: message
+        };
+    }
+
+    // Create a random token for the reset link
+    const token = crypto.randomBytes(32).toString("hex");
+
+    // Hash the token before saving it in MongoDB
+    const tokenHash = crypto
+        .createHash("sha256")
+        .update(token)
+        .digest("hex");
+
+    // The reset link will expire after 15 minutes
+    account.resetPasswordToken = tokenHash;
+    account.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+
+    await account.save();
+
+    // For local testing only, show the reset link in the terminal
+    // Real email delivery will be added later
+    if (process.env.NODE_ENV === "development") {
+        console.log(
+            "DEV PASSWORD RESET LINK: http://localhost:8000/reset-password.html?token=" +
+            encodeURIComponent(token)
+        );
+    }
+
+    return {
+        success: true,
+        message: message
+    };
+}
+
+
+// Change the password using a valid reset token
+async function resetPassword(token, newPassword) {
+
+    // Check that the token and new password were provided
+    if (typeof token !== "string" ||
+        !/^[a-f0-9]{64}$/.test(token) ||
+        typeof newPassword !== "string") {
+        return {
+            success: false,
+            message: "Invalid password reset request"
+        };
+    }
+
+    // Use the same minimum password length as registration
+    if (newPassword.length < 12) {
+        return {
+            success: false,
+            message: "Password must be at least 12 characters"
+        };
+    }
+
+    // Hash the token so we can compare it with MongoDB
+    const tokenHash = crypto
+        .createHash("sha256")
+        .update(token)
+        .digest("hex");
+
+    // Find an active account with a matching, unexpired token
+    const account = await Account.findOne({
+        resetPasswordToken: tokenHash,
+        resetPasswordExpires: { $gt: new Date() },
+        active: true
+    });
+
+    if (!account) {
+        return {
+            success: false,
+            message: "Reset link is invalid or has expired"
+        };
+    }
+
+    // Save the new password using our existing hashing function
+    // Also remove the token so the link cannot be used again
+    const updated = await Account.updateOne(
+        {
+            _id: account._id,
+            resetPasswordToken: tokenHash,
+            resetPasswordExpires: { $gt: new Date() },
+            active: true
+        },
+        {
+            $set: {
+                passwordHash: hashPassword(newPassword),
+                resetPasswordToken: null,
+                resetPasswordExpires: null
+            }
+        }
+    );
+
+    if (updated.modifiedCount !== 1) {
+        return {
+            success: false,
+            message: "Reset link is invalid or has expired"
+        };
+    }
+
+    // Remove any existing login sessions for this account
+    for (const [sessionToken, session] of sessions) {
+        if (session.accountId === account.id) {
+            sessions.delete(sessionToken);
+        }
+    }
+
+    return {
+        success: true,
+        message: "Password updated successfully. You can now log in."
+    };
+}
+
+
 function logout(token) {
     return sessions.delete(token);
 }
@@ -513,5 +654,7 @@ module.exports = {
     getLoggedInUser,
     getVenue,
     updateVenue,
+    requestPasswordReset,
+    resetPassword,
     logout
 };
