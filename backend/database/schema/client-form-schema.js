@@ -1,12 +1,13 @@
-/*
-    STAFF FORM SCHEMA
 
-    This schema is for forms that staff would submit into the database.
- */
+/*
+    CLIENT FORM SCHEMA
+
+    This schema is for lost item reports submitted by customers.
+*/
 
 const mongoose = require("mongoose");
 
-const clientFormSchema = new mongoose.Schema( {
+const clientFormSchema = new mongoose.Schema({
     "_id": {
         type: Number
     },
@@ -14,7 +15,6 @@ const clientFormSchema = new mongoose.Schema( {
         type: String,
         required: [true, "This is a required field"]
     },
-
 
     // DEVICE TYPE
     "device_type": {
@@ -32,7 +32,7 @@ const clientFormSchema = new mongoose.Schema( {
     "device_model": {
         type: String
     },
-    "device_colour":{
+    "device_colour": {
         type: String
     },
     "device_colour_other": {
@@ -77,7 +77,6 @@ const clientFormSchema = new mongoose.Schema( {
         type: String
     },
 
-
     // KEYS TYPE
     "keys": {
         type: String
@@ -94,7 +93,6 @@ const clientFormSchema = new mongoose.Schema( {
     "keys_keyring_look_other": {
         type: String
     },
-
 
     // BAG TYPE
     "bag_type": {
@@ -125,7 +123,6 @@ const clientFormSchema = new mongoose.Schema( {
         type: String
     },
 
-
     // CLOTHING TYPE
     "clothing_type": {
         type: String
@@ -155,7 +152,6 @@ const clientFormSchema = new mongoose.Schema( {
         type: String
     },
 
-
     // HEADPHONES TYPE
     "headphones_type": {
         type: String
@@ -182,7 +178,6 @@ const clientFormSchema = new mongoose.Schema( {
         type: String
     },
 
-
     // JEWELLERY TYPE
     "jewellery_type": {
         type: String
@@ -203,8 +198,7 @@ const clientFormSchema = new mongoose.Schema( {
         type: String
     },
 
-
-    //ID TYPE
+    // ID TYPE
     "id_type": {
         type: String
     },
@@ -220,7 +214,6 @@ const clientFormSchema = new mongoose.Schema( {
     "id_holder_description": {
         type: String
     },
-
 
     // OTHER ITEM TYPE
     "other_item_name": {
@@ -248,11 +241,13 @@ const clientFormSchema = new mongoose.Schema( {
         type: String
     },
 
-
-
+    // VENUE INFORMATION
     "venue": {
         type: String,
         required: [true, "This is a required field. "]
+    },
+    "venueId": {
+        type: String
     },
     "venue_location": {
         type: String
@@ -260,6 +255,8 @@ const clientFormSchema = new mongoose.Schema( {
     "venue_location_other": {
         type: String
     },
+
+    // DATE AND TIME
     "date": {
         type: Date,
         required: [true, "This is a required field. "]
@@ -270,6 +267,8 @@ const clientFormSchema = new mongoose.Schema( {
     "time_period": {
         type: String
     },
+
+    // ADDITIONAL INFORMATION
     "extra_details": {
         type: String
     },
@@ -279,8 +278,9 @@ const clientFormSchema = new mongoose.Schema( {
     }
 });
 
-const ClientForm = mongoose.model("client_submitted_forms", clientFormSchema);
+const ClientForm = mongoose.model(
+    "client_submitted_forms",
+    clientFormSchema
+);
 
 module.exports = ClientForm;
-
-

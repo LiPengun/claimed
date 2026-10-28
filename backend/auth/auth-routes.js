@@ -1,7 +1,7 @@
 
 const auth = require("./auth-service");
 
-// Send a JSON response to the browser
+// Send a JSON response
 function sendResponse(res, status, data, cookie) {
     const headers = {
         "Content-Type": "application/json"
@@ -15,33 +15,12 @@ function sendResponse(res, status, data, cookie) {
     res.end(JSON.stringify(data));
 }
 
-// Read JSON data sent by the browser
+// Get JSON data from the request
 function readBody(req) {
-    return new Promise((resolve, reject) => {
-        let body = "";
-
-        req.on("data", chunk => {
-            body += chunk;
-
-            if (body.length > 10000) {
-                req.destroy();
-                reject(new Error("Request too large"));
-            }
-        });
-
-        req.on("end", () => {
-            try {
-                resolve(JSON.parse(body));
-            } catch {
-                reject(new Error("Invalid JSON"));
-            }
-        });
-
-        req.on("error", reject);
-    });
+    return Promise.resolve(req.body || {});
 }
 
-// Get the session token from the browser's cookie
+// Get the session token from the cookie
 function getToken(req) {
     const cookies = req.headers.cookie || "";
 
@@ -56,13 +35,12 @@ function getToken(req) {
     return sessionCookie.trim().substring(8);
 }
 
-// Handle account-related requests
 async function handleAuthRequest(req, res) {
     const url = new URL(req.url, "http://localhost");
     const path = url.pathname;
     const method = req.method;
 
-    // Register a venue and its administrator
+    // Register a venue
     if (path === "/api/venues/register" && method === "POST") {
         try {
             const data = await readBody(req);
@@ -76,16 +54,18 @@ async function handleAuthRequest(req, res) {
                 phone: data.phone
             };
 
-            const result = auth.registerVenue(
+            const result = await auth.registerVenue(
                 venueDetails,
                 data.email,
                 data.password
             );
 
             sendResponse(res, result.success ? 201 : 400, result);
-        } catch {
-            sendResponse(res, 400, {
-                message: "Invalid request"
+        } catch (error) {
+            console.error(error);
+            sendResponse(res, 500, {
+                success: false,
+                message: "Could not register venue"
             });
         }
 
@@ -96,7 +76,7 @@ async function handleAuthRequest(req, res) {
     if (path === "/api/auth/login" && method === "POST") {
         try {
             const data = await readBody(req);
-            const result = auth.login(data.email, data.password);
+            const result = await auth.login(data.email, data.password);
 
             if (!result.success) {
                 sendResponse(res, 401, result);
@@ -111,9 +91,11 @@ async function handleAuthRequest(req, res) {
                 message: result.message,
                 account: result.account
             }, cookie);
-        } catch {
-            sendResponse(res, 400, {
-                message: "Invalid request"
+        } catch (error) {
+            console.error(error);
+            sendResponse(res, 500, {
+                success: false,
+                message: "Could not log in"
             });
         }
 
@@ -136,128 +118,128 @@ async function handleAuthRequest(req, res) {
         return true;
     }
 
-    // Check who is currently logged in
+    // Get the currently logged-in user
     if (path === "/api/auth/me" && method === "GET") {
-        const user = auth.getLoggedInUser(getToken(req));
-
-        if (!user) {
-            sendResponse(res, 401, {
-                message: "Not logged in"
-            });
-        } else {
-            sendResponse(res, 200, {
-                success: true,
-                account: user
-            });
-        }
-
-        return true;
-    }
-
-
-    
-// View or update the logged-in administrator's venue
-if (path === "/api/venue" &&
-    (method === "GET" || method === "PATCH")) {
-
-    const user = auth.getLoggedInUser(getToken(req));
-
-    if (!user || user.role !== "admin") {
-        sendResponse(res, 403, {
-            message: "Administrator access required"
-        });
-        return true;
-    }
-
-    // View venue details
-    if (method === "GET") {
-        const result = auth.getVenue(user.id);
-
-        sendResponse(res, result.success ? 200 : 404, result);
-        return true;
-    }
-
-    // Update venue details
-    if (method === "PATCH") {
         try {
-            const details = await readBody(req);
+            const user = await auth.getLoggedInUser(getToken(req));
 
-            const result = auth.updateVenue(user.id, details);
-
-            sendResponse(res, result.success ? 200 : 400, result);
-        } catch {
-            sendResponse(res, 400, {
-                message: "Invalid request"
+            if (!user) {
+                sendResponse(res, 401, {
+                    message: "Not logged in"
+                });
+            } else {
+                sendResponse(res, 200, {
+                    success: true,
+                    account: user
+                });
+            }
+        } catch (error) {
+            console.error(error);
+            sendResponse(res, 500, {
+                message: "Could not check login"
             });
         }
 
         return true;
     }
-}
 
+    // View or update venue details
+    if (path === "/api/venue" &&
+        (method === "GET" || method === "PATCH")) {
 
-    // Staff routes require an administrator
+        try {
+            const user = await auth.getLoggedInUser(getToken(req));
+
+            if (!user || user.role !== "admin") {
+                sendResponse(res, 403, {
+                    message: "Administrator access required"
+                });
+                return true;
+            }
+
+            if (method === "GET") {
+                const result = await auth.getVenue(user.id);
+
+                sendResponse(res, result.success ? 200 : 404, result);
+                return true;
+            }
+
+            if (method === "PATCH") {
+                const details = await readBody(req);
+                const result = await auth.updateVenue(user.id, details);
+
+                sendResponse(res, result.success ? 200 : 400, result);
+                return true;
+            }
+        } catch (error) {
+            console.error(error);
+            sendResponse(res, 500, {
+                message: "Could not process venue request"
+            });
+        }
+    }
+
+    // Staff routes
     if (path === "/api/staff" ||
         path.startsWith("/api/staff/")) {
 
-        const user = auth.getLoggedInUser(getToken(req));
+        try {
+            const user = await auth.getLoggedInUser(getToken(req));
 
-        if (!user || user.role !== "admin") {
-            sendResponse(res, 403, {
-                message: "Administrator access required"
-            });
-            return true;
-        }
+            if (!user || user.role !== "admin") {
+                sendResponse(res, 403, {
+                    message: "Administrator access required"
+                });
+                return true;
+            }
 
-        // Create staff
-        if (path === "/api/staff" && method === "POST") {
-            try {
+            // Create a staff account
+            if (path === "/api/staff" && method === "POST") {
                 const data = await readBody(req);
 
-                const result = auth.createStaff(
+                const result = await auth.createStaff(
                     user.id,
                     data.email,
                     data.password
                 );
 
                 sendResponse(res, result.success ? 201 : 400, result);
-            } catch {
-                sendResponse(res, 400, {
-                    message: "Invalid request"
-                });
+                return true;
             }
 
-            return true;
+            // View staff accounts
+            if (path === "/api/staff" && method === "GET") {
+                const result = await auth.getStaff(user.id);
+
+                sendResponse(res, result.success ? 200 : 403, result);
+                return true;
+            }
+
+            // Disable a staff account
+            const match = path.match(/^\/api\/staff\/([^/]+)\/disable$/);
+
+            if (match && method === "PATCH") {
+                const staffId = match[1];
+
+                const result = await auth.disableStaff(user.id, staffId);
+
+                sendResponse(res, result.success ? 200 : 404, result);
+                return true;
+            }
+
+            sendResponse(res, 404, {
+                message: "Staff route not found"
+            });
+        } catch (error) {
+            console.error(error);
+            sendResponse(res, 500, {
+                message: "Could not process staff request"
+            });
         }
-
-        // View staff
-        if (path === "/api/staff" && method === "GET") {
-            const result = auth.getStaff(user.id);
-
-            sendResponse(res, result.success ? 200 : 403, result);
-            return true;
-        }
-
-        // Disable staff
-        const match = path.match(/^\/api\/staff\/([^/]+)\/disable$/);
-
-        if (match && method === "PATCH") {
-            const staffId = match[1];
-
-            const result = auth.disableStaff(user.id, staffId);
-
-            sendResponse(res, result.success ? 200 : 404, result);
-            return true;
-        }
-
-        sendResponse(res, 404, {
-            message: "Staff route not found"
-        });
 
         return true;
     }
 
-    // This request does not belong to the account system
     return false;
 }
 

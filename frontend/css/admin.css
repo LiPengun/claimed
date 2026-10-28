@@ -405,3 +405,273 @@
         grid-template-columns: 1fr;
     }
 }
+
+
+
+/* ==========================================================
+   7. VENUE SETTINGS PAGE
+
+   These styles are only for the Venue Settings page.
+
+   We use the ID #venue-form for the form and the existing
+   QR code element IDs for the QR section.
+
+   This means the styles will not affect the dashboard,
+   staff page or other parts of the Claimed website.
+
+   The aim is to:
+   1. Make form fields larger and easier to use.
+   2. Give inputs consistent spacing and borders.
+   3. Make the Save button match Claimed's orange theme.
+   4. Improve the Download and Print buttons.
+   5. Keep the form usable on smaller screens.
+   ========================================================== */
+
+
+/* ==========================================================
+   VENUE FORM LABELS
+
+   Each label contains the field name and its input.
+
+   display: flex places the label text and input vertically.
+
+   gap adds space between the label and input.
+   ========================================================== */
+
+#venue-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+
+/* ==========================================================
+   VENUE FORM INPUT FIELDS
+
+   These rules apply to all input elements inside
+   the venue details form.
+
+   width: 100% makes the input fill its available space.
+
+   padding makes the text easier to read and click.
+
+   border-radius rounds the corners.
+
+   box-sizing: border-box ensures padding does not make
+   the input wider than its container.
+   ========================================================== */
+
+#venue-form input {
+    width: 100%;
+    padding: 12px 14px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: #ffffff;
+    color: var(--navy);
+
+    font-family: inherit;
+    font-size: 14px;
+
+    box-sizing: border-box;
+
+    transition: border-color 0.2s ease;
+}
+
+
+/* ==========================================================
+   INPUT FOCUS
+
+   When an admin clicks into an input field,
+   its border changes to orange.
+
+   This makes it clear which field they are editing.
+   ========================================================== */
+
+#venue-form input:focus {
+    outline: none;
+    border-color: var(--orange);
+
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+
+/* ==========================================================
+   SAVE CHANGES BUTTON
+
+   Uses Claimed's existing orange colour.
+
+   cursor: pointer shows the hand cursor on hover.
+
+   The hover effect makes the button slightly darker.
+   ========================================================== */
+
+#save-button {
+    width: fit-content;
+    min-width: 150px;
+
+    padding: 12px 20px;
+
+    background: var(--orange);
+    color: #ffffff;
+
+    border: none;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: opacity 0.2s ease;
+}
+
+#save-button:hover {
+    opacity: 0.9;
+}
+
+
+/* ==========================================================
+   DISABLED SAVE BUTTON
+
+   JavaScript disables the Save button while the
+   updated venue details are being sent to MongoDB.
+
+   This prevents repeated submissions.
+   ========================================================== */
+
+#save-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   SAVE RESULT MESSAGE
+
+   This message appears below the Save button.
+
+   JavaScript controls whether the text is green
+   for success or red for an error.
+   ========================================================== */
+
+#save-message {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+
+/* ==========================================================
+   QR CODE IMAGE
+
+   Keeps the generated QR code clearly visible.
+
+   object-fit: contain prevents the image being stretched.
+   ========================================================== */
+
+#venue-qr {
+    width: 220px;
+    height: 220px;
+    max-width: 100%;
+
+    object-fit: contain;
+}
+
+
+/* ==========================================================
+   DOWNLOAD AND PRINT BUTTONS
+
+   Both buttons share the same basic styling.
+
+   Download uses orange to make it the primary action.
+
+   Print uses a white background with an orange border.
+   ========================================================== */
+
+#download-qr,
+#print-qr {
+    padding: 11px 18px;
+    margin: 5px;
+
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: opacity 0.2s ease;
+}
+
+
+/* Primary button: Download QR code */
+
+#download-qr {
+    background: var(--orange);
+    color: #ffffff;
+
+    border: 1px solid var(--orange);
+}
+
+
+/* Secondary button: Print QR code */
+
+#print-qr {
+    background: #ffffff;
+    color: var(--orange);
+
+    border: 1px solid var(--orange);
+}
+
+
+/* Slight hover effect for both QR buttons */
+
+#download-qr:hover,
+#print-qr:hover {
+    opacity: 0.85;
+}
+
+
+/* ==========================================================
+   DISABLED QR BUTTONS
+
+   The buttons start disabled until JavaScript has
+   successfully loaded the QR code.
+   ========================================================== */
+
+#download-qr:disabled,
+#print-qr:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   SMALL SCREENS
+
+   On phones, make the Save button fill the available
+   width so it is easier to tap.
+
+   The QR buttons can also fill the width.
+   ========================================================== */
+
+@media (max-width: 700px) {
+
+    #save-button {
+        width: 100%;
+    }
+
+    #download-qr,
+    #print-qr {
+        width: 100%;
+        margin: 5px 0;
+    }
+}

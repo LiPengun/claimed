@@ -681,16 +681,28 @@
 
             <!-- SECTION C: where and when (Q40-Q44). Same for every item-->
             <h2>Where and when?</h2>
+            
+            <!-- Q40: VENUE SELECTION -->
 
-            <!-- Q40: SAMPLE venues. The backend should supply the real list of registered venues. -->
-            <label>At which venue did you lose the item?
-                <select name="venue" required>
+            <!--
+                When the customer opens this form normally,
+                they can select a venue from the dropdown.
+
+                When the customer scans a registered venue's QR code,
+                report.js retrieves the venue from MongoDB,
+                automatically displays its name and locks the dropdown.
+            -->
+            <label>
+                At which venue did you lose the item?
+
+                <select name="venue" id="venue" required>
                     <option value="">Choose a venue</option>
-                    <option>Aviva Stadium</option>
-                    <option>Maynooth University</option>
-                    <option>Dublin Airport</option>
+                    <option value="Aviva Stadium">Aviva Stadium</option>
+                    <option value="Maynooth University">Maynooth University</option>
+                    <option value="Dublin Airport">Dublin Airport</option>
                 </select>
             </label>
+
 
             <!-- Q41: the draft says options should change per venue if possible. Left as one list for now. -->
             <label>Where in the venue did you last see it?
@@ -748,9 +760,6 @@
             </div>
         </form>
     </main>
-
-
-    <p id="form-error" style="color:#b91c1c" hidden></p>
 
     <!-- This page's JavaScript (moved out of the HTML to keep it tidy) -->
     <script src="js/report.js"></script>
