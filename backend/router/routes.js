@@ -1,87 +1,295 @@
+
 /*
     URL ROUTING
 
-    This page handles all the ways that routing is done.
-    Controllers and operations will be called as per the routing process.
- */
+    This file handles the different URLs used by Claimed.
+
+    Each route connects a URL to the correct controller
+    or function in the backend.
+*/
 
 const express = require("express");
-const authError = require("../controllers/auth-controllers");
+
+// Import authentication controllers and routes.
 const handleAuth = require("../auth/auth-routes");
+
+// Import the QR code generator.
 const venueQR = require("../qr/venue-qr");
+
+// Import the Venue model to find venues in MongoDB.
+const Venue = require("../database/schema/venue-schema");
+
+// Import controllers for staff, customers and general pages.
 const staffFormControllers = require("../controllers/staff-form-controllers");
 const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
 
-
-// Express router function makes it easy to allocating the routing urls.
+// Create the Express router.
 const router = express.Router();
 
-// For routing general controllers.
-// We can apply chaining with get/post/patch/delete with route.get(function).post(function)...
-// Will do different things depending on the request despite using the same url.
+
+// ==========================================================
+// 1. GENERAL ROUTES
+// ==========================================================
+
+// Display the homepage.
 router.route("/").get(generalControllers.getHome);
 
-// For routing authentication controllers
-// TODO: Handling the auths.
+
+// ==========================================================
+// 2. AUTHENTICATION ROUTES
+// ==========================================================
+
+// Register a new venue and its admin account.
 router.post("/api/venues/register", handleAuth.handleAuthRequest);
+
+// Log in to an existing account.
 router.post("/api/auth/login", handleAuth.handleAuthRequest);
+
+// Log out of the current account.
 router.post("/api/auth/logout", handleAuth.handleAuthRequest);
+
+// Get information about the currently logged-in user.
 router.get("/api/auth/me", handleAuth.handleAuthRequest);
 
+
+// ==========================================================
+// 3. VENUE ACCOUNT ROUTES
+// ==========================================================
+
+// Get the logged-in venue's information.
 router.get("/api/venue", handleAuth.handleAuthRequest);
+
+// Update the logged-in venue's information.
 router.patch("/api/venue", handleAuth.handleAuthRequest);
 
+
+// ==========================================================
+// 4. STAFF ACCOUNT ROUTES
+// ==========================================================
+
+// Create a new staff account.
 router.post("/api/staff", handleAuth.handleAuthRequest);
+
+// Get the venue's staff accounts.
 router.get("/api/staff", handleAuth.handleAuthRequest);
+
+// Disable a staff account.
 router.patch("/api/staff/:id/disable", handleAuth.handleAuthRequest);
 
 
- // Generate QR code for a venue
+// ==========================================================
+// 5. PUBLIC VENUE LOOKUP
+// ==========================================================
+
+
+
+/*
+    GET /api/venues
+
+    Retrieves all registered venues from MongoDB.
+
+    The customer reporting form will use this endpoint
+    to display real registered venues instead of
+    the three hardcoded sample venues.
+*/
+
+router.get("/api/venues", async (req, res) => {
+    try {
+
+        // Find all registered venues in MongoDB.
+        // Only retrieve their application IDs and names.
+        const venues = await Venue.find(
+            {},
+            { _id: 0, id: 1, name: 1 }
+        ).sort({ name: 1 });
+
+        // Send the list of venues to the frontend.
+        return res.status(200).json({
+            venues: venues
+        });
+
+    } catch (error) {
+
+        // Log the error for debugging.
+        console.error("Error retrieving venues:", error);
+
+        // Return an error if MongoDB cannot retrieve the venues.
+        return res.status(500).json({
+            message: "Could not retrieve venues"
+        });
+    }
+});
+
+
+/*
+    GET /api/venues/:id
+
+    Finds a registered venue using its unique ID.
+
+    This is useful when a customer scans a venue QR code.
+    The reporting form can request the venue's name
+    and automatically display the correct venue.
+*/
+
+router.get("/api/venues/:id", async (req, res) => {
+    try {
+        // Get the venue ID from the URL.
+        const venueId = req.params.id;
+
+        // Find the venue using our application's ID.
+        // This is different from MongoDB's automatic _id.
+        const venue = await Venue.findOne({
+            id: venueId
+        });
+
+        // If the venue does not exist, return an error.
+        if (!venue) {
+            return res.status(404).json({
+                message: "Venue not found"
+            });
+        }
+
+        // Return only the public information needed by the form.
+        // We do not send account details or passwords.
+        return res.status(200).json({
+            id: venue.id,
+            name: venue.name
+        });
+
+    } catch (error) {
+        // Log the error to help with debugging.
+        console.error("Error finding venue:", error);
+
+        return res.status(500).json({
+            message: "Could not retrieve venue"
+        });
+    }
+});
+
+
+// ==========================================================
+// 6. VENUE QR CODE GENERATION
+// ==========================================================
+
+/*
+    GET /api/venues/:id/qr
+
+    Generates a QR code for a particular venue.
+
+    The QR code contains a link to the customer
+    reporting form with the venue's unique ID.
+*/
+
 router.get("/api/venues/:id/qr", async (req, res) => {
     try {
+        // Get the venue ID from the URL.
         const venueId = req.params.id;
+
+        // Generate the QR code.
         const qrCode = await venueQR.generateVenueQR(venueId);
 
-        res.json({ venueId: venueId, qrCode: qrCode });
+        // Return the QR code and venue ID as JSON.
+        return res.json({
+            venueId: venueId,
+            qrCode: qrCode
+        });
+
     } catch (error) {
-        res.status(500).json({ error: "Could not generate QR code" });
+        console.error("Error generating QR code:", error);
+
+        return res.status(500).json({
+            error: "Could not generate QR code"
+        });
     }
 });
 
 
+// ==========================================================
+// 7. DOWNLOAD VENUE QR CODE
+// ==========================================================
 
-// Download QR code as an image
+/*
+    GET /api/venues/:id/qr/download
+
+    Generates the venue QR code and downloads
+    it as a PNG image.
+*/
+
 router.get("/api/venues/:id/qr/download", async (req, res) => {
     try {
+        // Get the venue ID from the URL.
         const venueId = req.params.id;
+
+        // Generate the QR code image.
         const qrCode = await venueQR.generateVenueQR(venueId);
 
-        // Remove the image header and convert it to a PNG
-        const image = Buffer.from(qrCode.split(",")[1], "base64");
+        // Remove the data URL header and convert
+        // the Base64 image into a PNG buffer.
+        const image = Buffer.from(
+            qrCode.split(",")[1],
+            "base64"
+        );
 
+        // Tell the browser that the file is a PNG image.
         res.setHeader("Content-Type", "image/png");
-        res.setHeader("Content-Disposition", "attachment; filename=venue-qr.png");
-        res.send(image);
+
+        // Tell the browser to download the image.
+        res.setHeader(
+            "Content-Disposition",
+            "attachment; filename=venue-qr.png"
+        );
+
+        // Send the PNG image to the browser.
+        return res.send(image);
+
     } catch (error) {
-        res.status(500).json({ error: "Could not download QR code" });
+        console.error("Error downloading QR code:", error);
+
+        return res.status(500).json({
+            error: "Could not download QR code"
+        });
     }
 });
 
 
+// ==========================================================
+// 8. STAFF ITEM ROUTES
+// ==========================================================
 
-// For routing staff forms
-router.route("/staff/item/get").get(staffFormControllers.staffGetAllItems);
-router.route("/staff/item/get/:id").get(staffFormControllers.staffGetSingleItem);
-router.route("/staff/item/post/").post(staffFormControllers.staffPostItem);
-router.route("/staff/item/patch/:id").patch(staffFormControllers.staffPatchItem);
-router.route("/staff/item/delete/:id").delete(staffFormControllers.staffDeleteItem);
+// Get all items registered by staff.
+router.route("/staff/item/get")
+    .get(staffFormControllers.staffGetAllItems);
 
-// TODO: Routing Client Forms.
-router.route("/client/item/post").post(clientFormControllers.clientPostItem);
-router.route("/report.html").post(clientFormControllers.clientPostItem) // This is where the report.html form goes through.
+// Get one item using its ID.
+router.route("/staff/item/get/:id")
+    .get(staffFormControllers.staffGetSingleItem);
 
+// Add a newly found item.
+router.route("/staff/item/post/")
+    .post(staffFormControllers.staffPostItem);
+
+// Update an existing item.
+router.route("/staff/item/patch/:id")
+    .patch(staffFormControllers.staffPatchItem);
+
+// Delete an item.
+router.route("/staff/item/delete/:id")
+    .delete(staffFormControllers.staffDeleteItem);
+
+
+// ==========================================================
+// 9. CUSTOMER LOST ITEM REPORT ROUTES
+// ==========================================================
+
+// Submit a customer's lost item report through the API.
+router.route("/client/item/post")
+    .post(clientFormControllers.clientPostItem);
+
+// Submit a report from the report.html page.
+router.route("/report.html")
+    .post(clientFormControllers.clientPostItem);
+
+
+// Export the router so server.js can use these routes.
 module.exports = router;
-
-
-

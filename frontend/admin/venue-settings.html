@@ -1,41 +1,493 @@
-<!--
-    VENUE SETTINGS  (admin/venue-settings.html)
-    PLACEHOLDER PAGE - not built yet.
 
-    WHAT GOES HERE
-    A form with the venue's details from registration (name, type,
-    address, city, Eircode, phone) and a Save button. Also has a box with
-    the venue's QR code, which links to the public report page, with
-    Download and Print buttons.
-
-    BACKEND
-    Backend already written: GET and PATCH /api/venue (needs adding to
-    routes.js). The QR code can be made in the browser.
--->
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+    <!--
+        VENUE SETTINGS PAGE
+
+        This page is for venue administrators.
+
+        It allows an admin to:
+        1. View the details of their registered venue.
+        2. Update those details and save the changes.
+        3. View the QR code belonging to their venue.
+        4. Download or print the QR code.
+
+        The venue information comes from our MongoDB database.
+
+        The JavaScript file venue-settings.js will handle:
+        - Checking that the user is logged in as an admin.
+        - Getting the venue details from the backend.
+        - Displaying the venue's QR code.
+        - Sending updated venue details to the backend.
+        - Downloading and printing the QR code.
+
+        We use the same CSS files as the existing admin dashboard
+        so that both pages have a consistent design.
+    -->
+
     <meta charset="UTF-8">
+
+    <!-- Makes the page work properly on different screen sizes -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>Venue settings - Claimed</title>
 
+    <!-- Google font used throughout the Claimed website -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
+
+    <!--
+        Shared website styling.
+
+        ../ means go back one folder because this HTML file
+        is inside the admin folder.
+    -->
     <link rel="stylesheet" href="../css/style.css">
+
+    <!-- Styling shared by the admin pages -->
+    <link rel="stylesheet" href="../css/admin.css">
 </head>
-<body>
 
-    <header class="header">
+<body class="admin-page">
+
+    <!-- =====================================================
+         SIDEBAR
+
+         This is the same sidebar used on admin/dashboard.html.
+
+         It contains:
+         - The Claimed logo.
+         - The name of the logged-in admin's venue.
+         - Links to the different admin pages.
+         - The logged-in admin's email.
+         - A logout button.
+
+         Some of the text below is temporary.
+
+         JavaScript will replace it with the actual account
+         and venue information from the backend.
+         ===================================================== -->
+
+    <aside class="sidebar">
+
+        <!-- Clicking the logo returns to the admin dashboard -->
         <a href="dashboard.html" class="logo">claimed</a>
-    </header>
 
-    <!-- Simple placeholder text until the real page is built -->
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-        <span class="small-title">ADMIN</span>
-        <h1>Venue settings</h1>
-        <p class="hint">A form with the venue's details from registration (name, type, address, city, Eircode, phone) and a Save button. Also has a box with the venue's QR code, which links to the public report page, with Download and Print buttons.</p>
-        <p class="note">Coming soon. Backend already written: GET and PATCH /api/venue (needs adding to routes.js). The QR code can be made in the browser.</p>
+        <!-- Displays the venue's name and first letter -->
+        <div class="venue-block">
+
+            <!--
+                JavaScript will replace V with the first letter
+                of the venue name.
+            -->
+            <span class="venue-initial" id="venue-initial">V</span>
+
+            <span>
+                <!-- Actual venue name will be loaded from MongoDB -->
+                <strong id="venue-name">Your venue</strong>
+
+                <small>Venue admin</small>
+            </span>
+        </div>
+
+        <!-- Navigation links to the admin pages -->
+        <nav class="side-nav">
+
+            <a href="dashboard.html">Dashboard</a>
+
+            <a href="staff.html">Staff</a>
+
+            <!--
+                The active class highlights the page currently open.
+                Here, Venue settings is highlighted.
+            -->
+            <a href="venue-settings.html" class="active">
+                Venue settings
+            </a>
+
+            <a href="locations.html">Locations</a>
+
+        </nav>
+
+        <!-- Logged-in admin information at the bottom -->
+        <div class="side-user">
+
+            <!-- First letter of the admin's email -->
+            <span class="avatar" id="user-initials">A</span>
+
+            <span>
+
+                <!-- JavaScript replaces this with the real email -->
+                <strong id="user-email">Loading...</strong>
+
+                <!-- JavaScript will connect this to the logout API -->
+                <button type="button" id="logout-button">
+                    Log out
+                </button>
+
+            </span>
+        </div>
+
+    </aside>
+
+
+    <!-- =====================================================
+         MAIN CONTENT AREA
+
+         This is everything displayed to the right
+         of the admin sidebar.
+         ===================================================== -->
+
+    <main class="admin-main">
+
+        <!-- Top heading of the page -->
+        <header class="admin-top">
+
+            <div>
+
+                <!-- Shows which venue the admin is managing -->
+                <span class="breadcrumb" id="breadcrumb">
+                    Your venue /
+                </span>
+
+                <h1>Venue settings</h1>
+
+            </div>
+
+        </header>
+
+
+        <div class="admin-content">
+
+            <!-- Introduction explaining the purpose of the page -->
+            <div class="page-intro">
+
+                <h2>Manage your venue</h2>
+
+                <p class="hint">
+                    Update your venue details and download your QR code.
+                </p>
+
+            </div>
+
+
+            <!-- =================================================
+                 VENUE DETAILS FORM
+
+                 This form displays the venue information stored
+                 in MongoDB.
+
+                 When the page loads, JavaScript will call:
+
+                     GET /api/venue
+
+                 The backend identifies the venue belonging to
+                 the logged-in admin.
+
+                 JavaScript will then put the returned information
+                 into the input fields below.
+
+                 When the admin clicks Save changes, JavaScript
+                 will send the updated information using:
+
+                     PATCH /api/venue
+
+                 The backend will update the venue in MongoDB.
+
+                 The venue ID itself is not editable because it
+                 uniquely identifies the registered venue.
+                 ================================================= -->
+
+            <section class="panel">
+
+                <div class="panel-title">
+                    <h3>Venue details</h3>
+                </div>
+
+                <!--
+                    The form has an ID so JavaScript can find it.
+
+                    JavaScript will listen for the submit event
+                    and send the details to the backend.
+                -->
+                <form id="venue-form">
+
+                    <!--
+                        CSS grid arranges the fields vertically.
+
+                        gap adds space between the fields.
+                        max-width prevents the form becoming too wide.
+                    -->
+                    <div style="display:grid; gap:16px; max-width:550px;">
+
+                        <!-- VENUE NAME -->
+                        <label>
+                            Venue name
+
+                            <!--
+                                This will be filled with the venue's
+                                registered name from MongoDB.
+
+                                required means it cannot be left empty.
+                            -->
+                            <input
+                                type="text"
+                                id="venue-name-input"
+                                required
+                            >
+                        </label>
+
+
+                        <!-- VENUE TYPE -->
+                        <label>
+                            Venue type
+
+                            <!--
+                                Examples:
+                                Stadium, Restaurant, Nightclub,
+                                University, Hotel, etc.
+                            -->
+                            <input
+                                type="text"
+                                id="venue-type"
+                                required
+                            >
+                        </label>
+
+
+                        <!-- VENUE ADDRESS -->
+                        <label>
+                            Address
+
+                            <!-- Street address of the venue -->
+                            <input
+                                type="text"
+                                id="venue-address"
+                                required
+                            >
+                        </label>
+
+
+                        <!-- CITY -->
+                        <label>
+                            City
+
+                            <input
+                                type="text"
+                                id="venue-city"
+                                required
+                            >
+                        </label>
+
+
+                        <!-- EIRCODE -->
+                        <label>
+                            Eircode
+
+                            <!--
+                                Eircode is optional because the backend
+                                allows it to be an empty string.
+                            -->
+                            <input
+                                type="text"
+                                id="venue-eircode"
+                            >
+                        </label>
+
+
+                        <!-- PHONE NUMBER -->
+                        <label>
+                            Phone
+
+                            <!--
+                                type="tel" is suitable for phone numbers.
+
+                                It does not force the user to enter
+                                a particular phone number format.
+                            -->
+                            <input
+                                type="tel"
+                                id="venue-phone"
+                            >
+                        </label>
+
+
+                        <!-- SAVE BUTTON -->
+                        <!--
+                            Clicking this button submits the form.
+
+                            In Step 6, JavaScript will prevent the
+                            normal page reload and send the updated
+                            details to the backend instead.
+                        -->
+                        <button type="submit" id="save-button">
+                            Save changes
+                        </button>
+
+
+                        <!-- SAVE RESULT MESSAGE -->
+                        <!--
+                            JavaScript will display a message here.
+
+                            For example:
+                            "Venue details updated successfully."
+
+                            Or an error message if saving fails.
+
+                            role="status" helps screen readers
+                            announce the result.
+                        -->
+                        <p id="save-message" role="status"></p>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+
+            <!-- =================================================
+                 VENUE QR CODE SECTION
+
+                 Every registered venue has a unique venue ID.
+
+                 Our backend already has a working endpoint:
+
+                     GET /api/venues/:id/qr
+
+                 This endpoint returns a QR code image.
+
+                 The QR code contains a URL similar to:
+
+                     /report.html?venueId=VENUE_ID
+
+                 When a customer scans the code, the reporting
+                 form opens with the correct venue selected.
+
+                 The admin does not need to enter a venue ID.
+
+                 JavaScript will retrieve the venue ID from
+                 GET /api/venue and use it to request the QR code.
+                 ================================================= -->
+
+            <section class="panel" style="margin-top:24px;">
+
+                <div class="panel-title">
+                    <h3>Venue QR code</h3>
+                </div>
+
+                <!-- Explain what the QR code is used for -->
+                <p class="hint">
+                    Customers can scan this QR code to report an item
+                    lost at your venue.
+                </p>
+
+
+                <!-- QR code display area -->
+                <div style="text-align:center; padding:24px;">
+
+                    <!--
+                        This message is displayed while the QR code
+                        is being retrieved from the backend.
+
+                        JavaScript will hide or update this message
+                        when the request finishes.
+                    -->
+                    <p id="qr-message">
+                        Loading QR code...
+                    </p>
+
+
+                    <!--
+                        QR CODE IMAGE
+
+                        The src attribute is intentionally empty.
+
+                        In Step 6, JavaScript will:
+                        1. Get the venue ID.
+                        2. Request the QR code from the backend.
+                        3. Receive the QR image as a data URL.
+                        4. Set this image's src to that data URL.
+                        5. Make the image visible.
+
+                        display:none prevents an empty image
+                        appearing before the QR code loads.
+                    -->
+                    <img
+                        id="venue-qr"
+                        alt="QR code for reporting lost items"
+                        style="width:220px; max-width:100%; display:none;"
+                    >
+
+
+                    <!-- QR code action buttons -->
+                    <div style="margin-top:20px;">
+
+                        <!--
+                            DOWNLOAD BUTTON
+
+                            JavaScript will use the existing backend
+                            endpoint to download the QR code as a PNG.
+
+                            The button starts disabled because the
+                            QR code must load successfully first.
+                        -->
+                        <button
+                            type="button"
+                            id="download-qr"
+                            disabled
+                        >
+                            Download QR code
+                        </button>
+
+
+                        <!--
+                            PRINT BUTTON
+
+                            JavaScript will open a print-friendly
+                            view of the venue QR code.
+
+                            This allows the admin to print the code
+                            and display it at their venue.
+
+                            It also starts disabled until the
+                            QR code has loaded.
+                        -->
+                        <button
+                            type="button"
+                            id="print-qr"
+                            disabled
+                        >
+                            Print QR code
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
     </main>
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+
+         This script will be created in Step 6.
+
+         It will connect this page to the backend APIs.
+
+         We keep the JavaScript in a separate file so the HTML
+         remains easier to read and maintain.
+
+         The script is loaded at the bottom so the HTML elements
+         already exist when JavaScript starts running.
+         ===================================================== -->
+
+    <script src="../js/venue-settings.js"></script>
 
 </body>
 </html>
