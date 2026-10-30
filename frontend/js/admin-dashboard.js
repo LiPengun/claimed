@@ -63,7 +63,7 @@ function showUser(account) {
     document.getElementById("user-initials").textContent = account.email[0].toUpperCase();
 }
 
-// Gets the venue. Puts its name in the sidebar and top bar,
+// Gets the venue. Puts its name in the sidebar,
 // and fills in the "Venue details" card.
 async function loadVenue() {
     try {
@@ -75,7 +75,6 @@ async function loadVenue() {
 
         document.getElementById("venue-name").textContent = venue.name;
         document.getElementById("venue-initial").textContent = venue.name[0].toUpperCase();
-        document.getElementById("breadcrumb").textContent = venue.name + " /";
 
         // Venue details card. "|| '–'" shows a dash if that detail is empty (e.g. no Eircode).
         document.getElementById("venue-detail-name").textContent = venue.name;
@@ -89,7 +88,7 @@ async function loadVenue() {
     }
 }
 
-// Gets the found items and counts them for the stat cards
+// Gets the found items and counts them for the "Items logged" and "Items returned" cards
 async function loadItems() {
     try {
         const response = await fetch("/item/get");
@@ -98,12 +97,12 @@ async function loadItems() {
         const result = await response.json();
         const items = result.data.lost_items;
 
-        // Count the damaged ones. .filter() keeps only the items where is_damaged is true.
-        const damaged = items.filter(item => item.is_damaged === true).length;
-
         document.getElementById("stat-items").textContent = items.length;
-        document.getElementById("stat-damaged").textContent = damaged;
-        document.getElementById("stat-good").textContent = items.length - damaged;
+
+        // Count the returned ones. .filter() keeps only the items whose status is "returned".
+        // (Items don't have a status yet, so this will be 0 until the backend adds one.)
+        const returned = items.filter(item => item.status === "returned").length;
+        document.getElementById("stat-returned").textContent = returned;
     } catch (error) {
         // Leave the "–"
     }

@@ -1,16 +1,22 @@
 <!--
     LOCATIONS  (admin/locations.html)
-    PLACEHOLDER PAGE - not built yet.
+    The places inside the venue where things get lost, e.g. "Main entrance",
+    "Gate B", "Changing rooms". The admin can add, rename and delete them.
+    Later, these can be the choices for "Where in the venue?" on the report
+    form and when staff log a found item.
 
-    WHAT GOES HERE
-    Lets the admin list the places in the venue, in groups (e.g.
-    "Entrances & gates", "Bar area"), with add, rename and remove buttons.
-    These become the "where" options in the questionnaire and when logging
-    an item.
+    HOW IT WORKS
+    - js/admin-common.js checks the admin is logged in, fills the sidebar and
+      gets the venue (GET /api/venue), which includes its list of locations.
+    - js/admin-locations.js shows the list and saves every change by sending
+      the whole updated list: PATCH /api/venue with { locations: [...] }
+    - "Suggestions" are common places for the venue's type (stadium, gym,
+      campus...). Clicking one adds it, so a new venue can set up in seconds.
 
-    BACKEND
-    Needs a new locations collection in MongoDB. Until then, "where" can
-    be a fixed list or a text box.
+    NOTE: open this page through the server (localhost:8000/admin/locations.html),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from css/style.css (shared) and css/admin.css (all admin pages).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -22,20 +28,102 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
 </head>
-<body>
+<body class="admin-page">
 
-    <header class="header">
+    <!-- ================= SIDEBAR (same on every admin page) ================= -->
+    <aside class="sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
-    </header>
 
-    <!-- Simple placeholder text until the real page is built -->
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-        <span class="small-title">ADMIN · STRETCH GOAL</span>
-        <h1>Locations</h1>
-        <p class="hint">Lets the admin list the places in the venue, in groups (e.g. "Entrances &amp; gates", "Bar area"), with add, rename and remove buttons. These become the "where" options in the questionnaire and when logging an item.</p>
-        <p class="note">Coming soon. Needs a new locations collection in MongoDB. Until then, "where" can be a fixed list or a text box.</p>
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <small>Venue admin</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="staff.html">Staff</a>
+            <a href="settings.html">Settings</a>
+            <a href="locations.html" class="active">Locations</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">A</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <header class="admin-top">
+            <div>
+                <h1>Locations</h1>
+            </div>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <p class="hint">The places in your venue where items get lost and found.</p>
+            </div>
+
+            <div class="settings-stack">
+
+                <!-- ---------- The venue's locations ---------- -->
+                <section class="panel">
+                    <div class="panel-title">
+                        <!-- The number gets filled in by the script, e.g. "Your locations (5)" -->
+                        <h3>Your locations <span id="location-count" class="muted"></span></h3>
+                    </div>
+
+                    <!-- Add a new location: text box + button on one line -->
+                    <form id="add-location-form" class="inline-form">
+                        <input type="text" id="new-location" maxlength="60" placeholder="e.g. Gate B, Changing rooms" required>
+                        <button type="submit" class="btn btn-orange">Add</button>
+                    </form>
+
+                    <!-- Green or red message after a change -->
+                    <p id="location-message" role="status" hidden></p>
+
+                    <!-- The script puts one row per location in here -->
+                    <ul class="location-list" id="location-list">
+                        <li class="muted">Loading locations...</li>
+                    </ul>
+                </section>
+
+                <!-- ---------- Suggestions for this type of venue ---------- -->
+                <section class="panel" id="suggestions-panel">
+                    <div class="panel-title">
+                        <!-- e.g. "Suggestions for a stadium" -->
+                        <h3 id="suggestions-title">Suggestions</h3>
+                    </div>
+
+                    <p class="hint">Common places for your type of venue. Click one to add it.</p>
+
+                    <!-- The script puts one button per suggestion in here -->
+                    <div class="suggestions" id="suggestions"></div>
+                </section>
+
+            </div>
+        </div>
     </main>
 
+    <script src="../js/admin-common.js"></script>
+    <script src="../js/admin-locations.js"></script>
 </body>
 </html>

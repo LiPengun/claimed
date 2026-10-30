@@ -4,7 +4,7 @@
 
 <head>
     <!--
-        VENUE SETTINGS PAGE
+        SETTINGS PAGE
 
         This page is for venue administrators.
 
@@ -16,7 +16,7 @@
 
         The venue information comes from our MongoDB database.
 
-        The JavaScript file venue-settings.js will handle:
+        The JavaScript file settings.js will handle:
         - Checking that the user is logged in as an admin.
         - Getting the venue details from the backend.
         - Displaying the venue's QR code.
@@ -32,7 +32,7 @@
     <!-- Makes the page work properly on different screen sizes -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Venue settings - Claimed</title>
+    <title>Settings - Claimed</title>
 
     <!-- Google font used throughout the Claimed website -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -100,10 +100,10 @@
 
             <!--
                 The active class highlights the page currently open.
-                Here, Venue settings is highlighted.
+                Here, Settings is highlighted.
             -->
-            <a href="venue-settings.html" class="active">
-                Venue settings
+            <a href="settings.html" class="active">
+                Settings
             </a>
 
             <a href="locations.html">Locations</a>
@@ -146,16 +146,15 @@
 
             <div>
 
-                <!-- Shows which venue the admin is managing -->
-                <span class="breadcrumb" id="breadcrumb">
-                    Your venue /
-                </span>
-
-                <h1>Venue settings</h1>
+                <h1>Settings</h1>
 
             </div>
 
         </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up -->
+        <script src="../js/admin-sidebar.js"></script>
 
 
         <div class="admin-content">
@@ -163,14 +162,18 @@
             <!-- Introduction explaining the purpose of the page -->
             <div class="page-intro">
 
-                <h2>Manage your venue</h2>
-
                 <p class="hint">
-                    Update your venue details and download your QR code.
+                    Update your venue details, choose how long items are kept,
+                    and download your QR code.
                 </p>
 
             </div>
 
+
+            <!-- The three cards (Venue details, Item retention, Venue QR code)
+                 stacked top to bottom. "settings-stack" in css/admin.css
+                 spaces them out evenly and stops them getting too wide. -->
+            <div class="settings-stack">
 
             <!-- =================================================
                  VENUE DETAILS FORM
@@ -219,7 +222,7 @@
                         gap adds space between the fields.
                         max-width prevents the form becoming too wide.
                     -->
-                    <div style="display:grid; gap:16px; max-width:550px;">
+                    <div style="display:grid; gap:12px; max-width:550px;">
 
                         <!-- VENUE NAME -->
                         <label>
@@ -348,6 +351,55 @@
 
 
             <!-- =================================================
+                 ITEM RETENTION
+
+                 How long the venue keeps unclaimed found items
+                 before they can be donated or disposed of.
+
+                 JavaScript (js/settings.js) shows the saved value
+                 from GET /api/venue, and saves a new one using
+                 PATCH /api/venue with { retentionDays: 90 } etc.
+
+                 Venues that haven't picked one yet use 90 days.
+                 ================================================= -->
+
+            <section class="panel" id="retention">
+
+                <div class="panel-title">
+                    <h3>Item retention</h3>
+                </div>
+
+                <p class="hint">
+                    How long unclaimed found items are kept before they
+                    can be donated or disposed of.
+                </p>
+
+                <!-- Dropdown and Save button on one line -->
+                <form id="retention-form">
+
+                    <label>
+                        Keep unclaimed items for
+                        <select id="retention-days">
+                            <option value="30">30 days</option>
+                            <option value="60">60 days</option>
+                            <option value="90" selected>90 days</option>
+                            <option value="180">6 months</option>
+                        </select>
+                    </label>
+
+                    <button type="submit" id="retention-button">
+                        Save
+                    </button>
+
+                </form>
+
+                <!-- "Saved" or an error message appears here -->
+                <p id="retention-message" role="status"></p>
+
+            </section>
+
+
+            <!-- =================================================
                  VENUE QR CODE SECTION
 
                  Every registered venue has a unique venue ID.
@@ -369,9 +421,13 @@
 
                  JavaScript will retrieve the venue ID from
                  GET /api/venue and use it to request the QR code.
+
+                 id="qr-code" lets other pages link straight to this
+                 section (settings.html#qr-code). The dashboard's
+                 "View or download" link uses it to scroll down here.
                  ================================================= -->
 
-            <section class="panel" style="margin-top:24px;">
+            <section class="panel" id="qr-code">
 
                 <div class="panel-title">
                     <h3>Venue QR code</h3>
@@ -468,6 +524,8 @@
 
             </section>
 
+            </div>
+
         </div>
 
     </main>
@@ -487,7 +545,7 @@
          already exist when JavaScript starts running.
          ===================================================== -->
 
-    <script src="../js/venue-settings.js"></script>
+    <script src="../js/settings.js"></script>
 
 </body>
 </html>
