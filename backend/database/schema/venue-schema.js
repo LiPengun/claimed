@@ -30,6 +30,18 @@ const venueSchema = new mongoose.Schema({
     phone: {
         type: String,
         default: ""
+    },
+    // Item retention: how many days unclaimed found items are kept
+    // (30, 60, 90 or 180). Set on the admin Settings page.
+    retentionDays: {
+        type: Number,
+        default: 90
+    },
+    // Places inside the venue where things get lost, e.g. "Main entrance", "Gate B".
+    // Managed on the admin Locations page.
+    locations: {
+        type: [String],
+        default: []
     }
 });
 

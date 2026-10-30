@@ -1,7 +1,7 @@
 /* ==========================================================
    Claimed - js/staff-login.js
    Loaded at the bottom of staff-login.html.
-   Handles the login form: logs in (POST /api/auth/login), checks who is
+   Handles the login form: logs in (POST /api/auth/login) and sends them to their dashboard, checks who is
    logged in when the page opens (GET /api/auth/me), and logs out.
    ========================================================== */
 
@@ -50,7 +50,8 @@ form.addEventListener("submit", async (event) => {
 
         if (response.ok) {
             // The backend has set the session cookie. result.account has the email and role.
-            showLoggedIn(result.account);
+            // Send them straight to their dashboard.
+            window.location.href = dashboardFor(result.account.role);
         } else {
             // Usually "Invalid email or password"
             showError(result.message || "Something went wrong. Please try again.");
@@ -76,9 +77,18 @@ document.getElementById("logout-button").addEventListener("click", async () => {
 function showLoggedIn(account) {
     document.getElementById("user-email").textContent = account.email;
     document.getElementById("user-role").textContent = account.role;  // "staff" or "admin"
+    document.getElementById("dashboard-link").href = dashboardFor(account.role);
     document.getElementById("registered-note").hidden = true;
     form.hidden = true;
     loggedInBox.hidden = false;
+}
+
+// Admins go to the admin dashboard, everyone else (staff) to the staff one
+function dashboardFor(role) {
+    if (role === "admin") {
+        return "admin/dashboard.html";
+    }
+    return "staff/dashboard.html";
 }
 
 // Shows a message in the red box

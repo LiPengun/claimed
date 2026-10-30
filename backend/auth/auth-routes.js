@@ -227,6 +227,18 @@ async function handleAuthRequest(req, res) {
                 return true;
             }
 
+            // Delete a staff account: DELETE /api/staff/<id>
+            const deleteMatch = path.match(/^\/api\/staff\/([^/]+)$/);
+
+            if (deleteMatch && method === "DELETE") {
+                const staffId = deleteMatch[1];
+
+                const result = await auth.deleteStaff(user.id, staffId);
+
+                sendResponse(res, result.success ? 200 : 404, result);
+                return true;
+            }
+
             sendResponse(res, 404, {
                 message: "Staff route not found"
             });

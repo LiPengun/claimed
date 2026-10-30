@@ -1,10 +1,10 @@
 
 /* ==========================================================
-   CLAIMED - VENUE SETTINGS
-   File: frontend/js/venue-settings.js
+   CLAIMED - SETTINGS
+   File: frontend/js/settings.js
 
    PURPOSE:
-   This file controls the Venue Settings page for admins.
+   This file controls the Settings page for admins.
 
    It allows an admin to:
    1. View their registered venue's information.
@@ -189,10 +189,6 @@ async function loadVenueDetails() {
         document.getElementById("venue-initial").textContent =
             venue.name.charAt(0).toUpperCase();
 
-        // Update the breadcrumb at the top.
-        document.getElementById("breadcrumb").textContent =
-            venue.name + " /";
-
         // Fill each input field with its MongoDB value.
         document.getElementById("venue-name-input").value =
             venue.name || "";
@@ -211,6 +207,10 @@ async function loadVenueDetails() {
 
         document.getElementById("venue-phone").value =
             venue.phone || "";
+
+        // Item retention dropdown. Venues that haven't chosen one yet use 90 days.
+        document.getElementById("retention-days").value =
+            String(venue.retentionDays || 90);
 
         // Once we know the venue ID, load its QR code.
         await loadQRCode();
@@ -286,7 +286,7 @@ async function loadQRCode() {
         // Save the image for later printing.
         currentQRCode = result.qrCode;
 
-        // Find the image element in venue-settings.html.
+        // Find the image element in settings.html.
         const qrImage = document.getElementById("venue-qr");
 
         // Set the image source to the generated QR code.
@@ -408,6 +408,64 @@ document.getElementById("venue-form").addEventListener(
             // succeeded or failed.
             saveButton.disabled = false;
             saveButton.textContent = "Save changes";
+        }
+    }
+);
+
+
+/* ==========================================================
+   SAVE ITEM RETENTION
+
+   When the admin clicks Save in the Item retention card:
+   1. Read the number of days from the dropdown.
+   2. Send it to PATCH /api/venue as { retentionDays: 90 }.
+   3. Show "Saved" or an error message under the card.
+   ========================================================== */
+
+document.getElementById("retention-form").addEventListener(
+    "submit",
+    async function (event) {
+
+        // Stop the page reloading
+        event.preventDefault();
+
+        const button = document.getElementById("retention-button");
+        const message = document.getElementById("retention-message");
+
+        button.disabled = true;
+        button.textContent = "Saving...";
+
+        // The dropdown value is text ("90"), so turn it into a number
+        const days = Number(document.getElementById("retention-days").value);
+
+        try {
+
+            const response = await fetch("/api/venue", {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ retentionDays: days })
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not save item retention.");
+            }
+
+            message.textContent = "Item retention saved.";
+            message.style.color = "#15803d";   // green
+
+        } catch (error) {
+
+            console.error("Error saving item retention:", error);
+
+            message.textContent = "Could not save item retention. Please try again.";
+            message.style.color = "#b91c1c";   // red
+
+        } finally {
+
+            button.disabled = false;
+            button.textContent = "Save";
         }
     }
 );
@@ -588,3 +646,36 @@ document.getElementById("logout-button").addEventListener(
         window.location.href = "../staff-login.html";
     }
 );
+
+
+/* ==========================================================
+   SCROLL DOWN TO THE QR CODE (only when coming from the dashboard)
+
+   The dashboard's "View or download" link opens this page as
+   settings.html#qr-code.
+   1. If the address ends in #qr-code, scroll to the bottom of the
+      page, then take #qr-code off the address.
+   2. Because it's gone from the address, refreshing the page
+      starts back at the top instead of scrolling down again.
+   ========================================================== */
+
+// Stop the browser remembering where you were on refresh, so a refresh always starts at the top
+history.scrollRestoration = "manual";
+
+if (window.location.hash === "#qr-code") {
+    // Remove "#qr-code" from the address bar (the page doesn't reload)
+    history.replaceState(null, "", window.location.pathname);
+
+    scrollToBottom();
+
+    // The QR picture loads a moment later and makes the page longer,
+    // so scroll down again once it has loaded
+    document.getElementById("venue-qr").addEventListener("load", scrollToBottom);
+} else {
+    window.scrollTo(0, 0);
+}
+
+// Scrolls all the way down to the bottom of the page
+function scrollToBottom() {
+    window.scrollTo(0, document.body.scrollHeight);
+}

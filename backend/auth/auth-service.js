@@ -347,6 +347,36 @@ async function disableStaff(adminId, staffId) {
 }
 
 // Sessions are kept in memory for now
+// Permanently delete a staff account (only staff at the admin's own venue)
+async function deleteStaff(adminId, staffId) {
+    const admin = await Account.findOne({ id: adminId });
+
+    if (!admin || !admin.active || admin.role !== "admin") {
+        return {
+            success: false,
+            message: "Only administrators can delete staff accounts"
+        };
+    }
+
+    const result = await Account.deleteOne({
+        id: staffId,
+        venueId: admin.venueId,
+        role: "staff"
+    });
+
+    if (result.deletedCount === 0) {
+        return {
+            success: false,
+            message: "Staff account not found"
+        };
+    }
+
+    return {
+        success: true,
+        message: "Staff account deleted successfully"
+    };
+}
+
 function createSession(accountId) {
     const token = crypto.randomBytes(32).toString("hex");
 
@@ -447,7 +477,7 @@ async function updateVenue(adminId, details) {
         };
     }
 
-    const fields = ["name", "type", "address", "city", "eircode", "phone"];
+    const fields = ["name", "type", "address", "city", "eircode", "phone", "retentionDays", "locations"];
     const changes = {};
 
     for (const field of Object.keys(details)) {
@@ -456,6 +486,36 @@ async function updateVenue(adminId, details) {
                 success: false,
                 message: "Cannot update field: " + field
             };
+        }
+
+        // Item retention is a number of days, not text, so it's checked on its own
+        if (field === "retentionDays") {
+            if (![30, 60, 90, 180].includes(details[field])) {
+                return {
+                    success: false,
+                    message: "Item retention must be 30, 60, 90 or 180 days"
+                };
+            }
+            changes[field] = details[field];
+            continue;
+        }
+
+        // Locations are a list of place names, e.g. ["Main entrance", "Gate B"]
+        if (field === "locations") {
+            const list = details[field];
+
+            if (!Array.isArray(list) || list.length > 50 ||
+                list.some(place => typeof place !== "string" ||
+                    !place.trim() || place.trim().length > 60)) {
+                return {
+                    success: false,
+                    message: "Locations must be a list of up to 50 names, each up to 60 characters"
+                };
+            }
+
+            // Trim each name and remove any duplicates
+            changes[field] = [...new Set(list.map(place => place.trim()))];
+            continue;
         }
 
         if (typeof details[field] !== "string") {
@@ -509,6 +569,7 @@ module.exports = {
     createStaff,
     getStaff,
     disableStaff,
+    deleteStaff,
     createSession,
     getLoggedInUser,
     getVenue,

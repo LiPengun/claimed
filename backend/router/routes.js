@@ -77,6 +77,9 @@ router.get("/api/staff", handleAuth.handleAuthRequest);
 // Disable a staff account.
 router.patch("/api/staff/:id/disable", handleAuth.handleAuthRequest);
 
+// Delete a staff account.
+router.delete("/api/staff/:id", handleAuth.handleAuthRequest);
+
 
 // ==========================================================
 // 5. PUBLIC VENUE LOOKUP

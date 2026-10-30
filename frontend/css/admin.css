@@ -179,11 +179,6 @@
     border-bottom: 1px solid var(--border);
 }
 
-.breadcrumb {
-    color: var(--grey);
-    font-size: 12px;
-}
-
 .admin-top h1 {
     margin: 3px 0 0;
     font-size: 24px;
@@ -264,12 +259,14 @@
    5. PANELS (the white boxes with a thin border)
    ========================================================== */
 
-/* Two panels side by side, the same width */
+/* Two panels side by side, the same width.
+   "stretch" makes both panels as tall as the taller one,
+   so the Staff card drops down to match Venue details. */
 .two-col {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .panel {
@@ -381,7 +378,10 @@
     }
 }
 
-/* Phones: sidebar goes on top instead of on the left */
+/* Phones: the sidebar turns into a small bar across the top.
+   Row 1: logo on the left, avatar + "Log out" on the right.
+   Row 2: the page links side by side, like tabs (swipe if they don't fit).
+   The venue name and email are hidden to save space. */
 @media (max-width: 700px) {
     .admin-page {
         flex-direction: column;
@@ -391,27 +391,107 @@
         width: 100%;
         height: auto;
         position: static;
+        padding: 14px 16px 10px;
         border-right: none;
         border-bottom: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: 1fr auto;     /* logo takes the space, user sits on the right */
+        grid-template-areas:
+            "logo user"
+            "nav  nav";
+        align-items: center;
+        row-gap: 12px;
     }
 
-    .admin-top,
+    .sidebar .logo {
+        grid-area: logo;
+        padding: 0;
+        border-bottom: none;
+    }
+
+    .venue-block {
+        display: none;
+    }
+
+    .side-user {
+        grid-area: user;
+        margin: 0;
+        padding: 0;
+        border-top: none;
+        gap: 8px;
+    }
+
+    /* Hide the email, keep the round letter and "Log out" */
+    .side-user strong {
+        display: none;
+    }
+
+    .side-user .avatar {
+        width: 28px;
+        height: 28px;
+    }
+
+    .side-nav {
+        grid-area: nav;
+        flex-direction: row;
+        overflow-x: auto;                   /* swipe sideways if the links don't all fit */
+    }
+
+    .side-nav a {
+        padding: 7px 12px;
+        font-size: 13px;
+        white-space: nowrap;                /* keeps "Settings" etc. on one line */
+    }
+
+    /* No little circles in front of the links on phones */
+    .side-nav a::before {
+        display: none;
+    }
+
+    .admin-top {
+        height: auto;
+        padding: 16px;
+    }
+
+    .admin-top h1 {
+        font-size: 20px;
+    }
+
     .admin-content {
-        padding-left: 16px;
-        padding-right: 16px;
+        padding: 16px 16px 32px;
     }
 
+    /* Stat cards: 2 per row, a bit smaller */
     .stat-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 12px;
+    }
+
+    .stat-card strong {
+        font-size: 22px;
+    }
+
+    .stat-icon {
+        width: 28px;
+        height: 28px;
+        margin-bottom: 2px;
+    }
+
+    .panel {
+        padding: 16px;
     }
 }
 
 
 
 /* ==========================================================
-   7. VENUE SETTINGS PAGE
+   7. SETTINGS PAGE
 
-   These styles are only for the Venue Settings page.
+   These styles are only for the Settings page.
 
    We use the ID #venue-form for the form and the existing
    QR code element IDs for the QR section.
@@ -441,7 +521,7 @@
 #venue-form label {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 4px;   /* kept small so the whole form (and Save changes) fits on screen */
 
     font-size: 14px;
     font-weight: 600;
@@ -467,7 +547,7 @@
 
 #venue-form input {
     width: 100%;
-    padding: 12px 14px;
+    padding: 8px 12px;   /* slightly slimmer boxes so Save changes shows without scrolling */
 
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -511,7 +591,8 @@
    The hover effect makes the button slightly darker.
    ========================================================== */
 
-#save-button {
+#save-button,
+#retention-button {
     width: fit-content;
     min-width: 150px;
 
@@ -532,7 +613,8 @@
     transition: opacity 0.2s ease;
 }
 
-#save-button:hover {
+#save-button:hover,
+#retention-button:hover {
     opacity: 0.9;
 }
 
@@ -546,7 +628,8 @@
    This prevents repeated submissions.
    ========================================================== */
 
-#save-button:disabled {
+#save-button:disabled,
+#retention-button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
@@ -561,10 +644,70 @@
    for success or red for an error.
    ========================================================== */
 
-#save-message {
+#save-message,
+#retention-message {
     margin: 0;
     font-size: 13px;
     font-weight: 500;
+}
+
+
+/* ==========================================================
+   CARDS STACKED TOP TO BOTTOM
+   The three settings cards sit in one column with the same
+   gap between each. max-width stops them stretching across
+   very wide screens, which keeps the page looking tidy.
+   ========================================================== */
+
+.settings-stack {
+    display: grid;
+    gap: 20px;
+    max-width: 760px;
+}
+
+
+/* ==========================================================
+   ITEM RETENTION CARD
+   The dropdown and its Save button sit side by side,
+   lined up along the bottom.
+   ========================================================== */
+
+#retention-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+#retention-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+/* Same look as the text boxes in the venue details form */
+#retention-days {
+    min-width: 200px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+#retention-days:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+#retention-message {
+    margin-top: 10px;
 }
 
 
@@ -669,9 +812,182 @@
         width: 100%;
     }
 
+    /* Item retention: dropdown on top, Save button underneath, both full width */
+    #retention-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #retention-button {
+        width: 100%;
+    }
+
     #download-qr,
     #print-qr {
         width: 100%;
         margin: 5px 0;
+    }
+}
+
+
+/* ==========================================================
+   8. STAFF AND LOCATIONS PAGES
+   ========================================================== */
+
+/* ---------- "Add a staff member" form: label above each box ---------- */
+.admin-form {
+    display: grid;
+    gap: 12px;
+    max-width: 420px;
+    margin-top: 14px;
+}
+
+.admin-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Text boxes on these pages look the same as on the Settings page */
+.admin-form input,
+.inline-form input,
+.rename-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.admin-form input:focus,
+.inline-form input:focus,
+.rename-input:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+/* Buttons on these pages: no border, hand cursor, fit their text */
+.admin-form .btn,
+.inline-form .btn {
+    width: fit-content;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.admin-form .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Space around the green/red messages */
+#add-staff-message,
+#staff-message,
+#location-message {
+    margin: 14px 0 0;
+}
+
+/* ---------- Small text buttons: Remove, Rename, Delete, Save, Cancel ---------- */
+.text-button,
+.remove-button {
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--grey);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.text-button:hover {
+    background: #f3f4f6;
+}
+
+/* Remove / Delete go red when you hover, so it's clear they delete something */
+.remove-button:hover {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.save-button {
+    color: var(--orange);
+}
+
+/* ---------- Locations: text box and Add button on one line ---------- */
+.inline-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+/* ---------- The list of locations (same lines as the staff list) ---------- */
+.location-list {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    font-size: 14px;
+}
+
+.location-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+}
+
+/* The name takes up the space, the buttons sit on the right */
+.location-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.location-list .rename-input {
+    flex: 1;
+}
+
+/* ---------- Suggestions: small rounded buttons that wrap onto new lines ---------- */
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.suggestion {
+    padding: 6px 12px;
+    border: 1px dashed var(--orange);
+    border-radius: 999px;
+    background: var(--orange-light);
+    color: var(--orange);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.suggestion:hover {
+    border-style: solid;
+}
+
+/* Phones: Add button under the text box, full width */
+@media (max-width: 700px) {
+    .inline-form {
+        flex-direction: column;
+    }
+
+    .admin-form .btn,
+    .inline-form .btn {
+        width: 100%;
     }
 }

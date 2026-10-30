@@ -1,40 +1,141 @@
 <!--
-    STAFF ACCOUNTS  (admin/staff.html)
-    PLACEHOLDER PAGE - not built yet.
+    STAFF  (admin/staff.html)
+    Where a venue admin sees, adds and removes their staff logins.
+    Same sidebar and look as the dashboard and settings pages.
 
-    WHAT GOES HERE
-    Shows every staff member at the venue (email, role, active or
-    deactivated). The admin can add a new staff login with an email and
-    password, and deactivate anyone who leaves.
+    HOW IT WORKS
+    - js/admin-common.js checks the admin is logged in and fills the sidebar.
+    - js/admin-staff.js does the rest:
+        GET    /api/staff       -> the list of staff at this venue
+        POST   /api/staff       -> add a staff member (email + password)
+        DELETE /api/staff/<id>  -> remove a staff member for good
+    - New staff log in on the normal login page with the email and
+      password the admin gives them here.
 
-    BACKEND
-    Backend already written: GET and POST /api/staff, PATCH
-    /api/staff/:id/disable (needs adding to routes.js).
+    NOTE: open this page through the server (localhost:8000/admin/staff.html),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from css/style.css (shared) and css/admin.css (all admin pages).
 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Staff accounts - Claimed</title>
+    <title>Staff - Claimed</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
 </head>
-<body>
+<body class="admin-page">
 
-    <header class="header">
+    <!-- ================= SIDEBAR (same on every admin page) ================= -->
+    <aside class="sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
-    </header>
 
-    <!-- Simple placeholder text until the real page is built -->
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-        <span class="small-title">ADMIN</span>
-        <h1>Staff accounts</h1>
-        <p class="hint">Shows every staff member at the venue (email, role, active or deactivated). The admin can add a new staff login with an email and password, and deactivate anyone who leaves.</p>
-        <p class="note">Coming soon. Backend already written: GET and POST /api/staff, PATCH /api/staff/:id/disable (needs adding to routes.js).</p>
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <small>Venue admin</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="staff.html" class="active">Staff</a>
+            <a href="settings.html">Settings</a>
+            <a href="locations.html">Locations</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">A</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <header class="admin-top">
+            <div>
+                <h1>Staff</h1>
+            </div>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <p class="hint">Add logins for the people who log found items at your venue.</p>
+            </div>
+
+            <!-- The two cards stacked top to bottom (same layout as Settings) -->
+            <div class="settings-stack">
+
+                <!-- ---------- Add a staff member ---------- -->
+                <section class="panel">
+                    <div class="panel-title">
+                        <h3>Add a staff member</h3>
+                    </div>
+
+                    <p class="hint">
+                        Give them this email and password so they can log in.
+                        Staff can log found items but can't change venue settings.
+                    </p>
+
+                    <!-- id="add-staff-form" is how js/admin-staff.js finds this form -->
+                    <form id="add-staff-form" class="admin-form">
+                        <label>
+                            Email
+                            <input type="email" id="staff-email" placeholder="name@venue.com" autocomplete="off" required>
+                        </label>
+
+                        <label>
+                            Password
+                            <!-- The backend needs at least 12 characters -->
+                            <input type="password" id="staff-password" minlength="12" placeholder="At least 12 characters" autocomplete="new-password" required>
+                        </label>
+
+                        <button type="submit" id="add-staff-button" class="btn btn-orange">Add staff</button>
+                    </form>
+
+                    <!-- Green or red message after adding -->
+                    <p id="add-staff-message" role="status" hidden></p>
+                </section>
+
+                <!-- ---------- Everyone on the staff ---------- -->
+                <section class="panel">
+                    <div class="panel-title">
+                        <!-- The number gets filled in by the script, e.g. "Your staff (3)" -->
+                        <h3>Your staff <span id="staff-count" class="muted"></span></h3>
+                    </div>
+
+                    <!-- Message after removing someone -->
+                    <p id="staff-message" role="status" hidden></p>
+
+                    <!-- The script puts one row per staff member in here -->
+                    <ul class="staff-list" id="staff-list">
+                        <li class="muted">Loading staff...</li>
+                    </ul>
+                </section>
+
+            </div>
+        </div>
     </main>
 
+    <script src="../js/admin-common.js"></script>
+    <script src="../js/admin-staff.js"></script>
 </body>
 </html>

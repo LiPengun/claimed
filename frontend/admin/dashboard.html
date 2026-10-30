@@ -10,12 +10,13 @@
     - The script at the bottom (js/admin-dashboard.js) asks the backend:
         GET /api/auth/me  -> who is logged in (must be an "admin")
         GET /api/venue    -> the venue's name and the "Venue details" card
-        GET /item/get     -> the found items. Used for the "Items logged", "Good condition"
-                             and "Damaged" cards
+        GET /item/get     -> the found items. Used for the "Items logged" and "Items returned" cards
         GET /api/staff    -> the venue's staff, for the "Staff accounts" card and the "Staff" card
     - If nobody is logged in, it sends you back to staff-login.html.
-    - TODO: once items have a status (found / matched / returned) and a date,
-      add cards for "Items returned" and "Matches to review".
+    - TODO: items need a "status" (found / matched / returned) in the database.
+      Once they have one, "Items returned" will count the returned ones by itself.
+      Later, add a "Matches to review" card too.
+    - The "Venue QR code" card is just a link to Settings, where the QR code is shown.
 
     NOTE: open this page through the server (localhost:8000/admin/dashboard.html),
     not by double-clicking the file, or it can't reach the backend.
@@ -53,7 +54,7 @@
         <nav class="side-nav">
             <a href="dashboard.html" class="active">Dashboard</a>
             <a href="staff.html">Staff</a>
-            <a href="venue-settings.html">Venue settings</a>
+            <a href="settings.html">Settings</a>
             <a href="locations.html">Locations</a>
         </nav>
 
@@ -61,7 +62,7 @@
         <div class="side-user">
             <span class="avatar" id="user-initials">A</span>
             <span>
-                <strong id="user-email">admin@venue.ie</strong>
+                <strong id="user-email">Loading...</strong>
                 <button type="button" id="logout-button">Log out</button>
             </span>
         </div>
@@ -73,15 +74,17 @@
         <!-- Top bar with the page title. (No "Log found item" button: logging items is for staff only.) -->
         <header class="admin-top">
             <div>
-                <span class="breadcrumb" id="breadcrumb">Your venue /</span>
                 <h1>Dashboard</h1>
             </div>
         </header>
 
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up -->
+        <script src="../js/admin-sidebar.js"></script>
+
         <div class="admin-content">
 
             <div class="page-intro">
-                <h2>Welcome back</h2>
                 <p class="hint">Here's a summary of lost property at your venue.</p>
             </div>
 
@@ -95,23 +98,29 @@
                     <strong id="stat-items">–</strong>
                     <span>Found items in the database</span>
                 </div>
+                <!-- Items returned. Counts found items whose status is "returned".
+                     Items don't have a status in the database yet, so this shows "–"
+                     until the backend adds one (see the TODO at the top). -->
                 <div class="stat-card">
                     <span class="stat-icon green">&#10003;</span>   <!-- tick -->
-                    <small>Good condition</small>
-                    <strong id="stat-good">–</strong>
-                    <span>Not marked as damaged</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-icon red">!</span>
-                    <small>Damaged</small>
-                    <strong id="stat-damaged">–</strong>
-                    <span>Marked as damaged</span>
+                    <small>Items returned</small>
+                    <strong id="stat-returned">–</strong>
+                    <span>Handed back to their owners</span>
                 </div>
                 <div class="stat-card">
                     <span class="stat-icon blue">&#128100;</span>   <!-- person -->
                     <small>Staff accounts</small>
                     <strong id="stat-staff">–</strong>
                     <span>Active staff logins</span>
+                </div>
+                <!-- Venue QR code. Not a number, just a quick link to where the
+                     QR code is shown and downloaded (Settings).
+                     "#qr-code" makes the page scroll straight down to the QR code section. -->
+                <div class="stat-card">
+                    <span class="stat-icon">&#9638;</span>   <!-- square, like a QR code -->
+                    <small>Venue QR code</small>
+                    <strong>Ready</strong>
+                    <a href="settings.html#qr-code" class="orange-link">View or download</a>
                 </div>
             </section>
 
@@ -122,7 +131,7 @@
                 <div class="panel">
                     <div class="panel-title">
                         <h3>Venue details</h3>
-                        <a href="venue-settings.html" class="orange-link">Edit</a>
+                        <a href="settings.html" class="orange-link">Edit</a>
                     </div>
                     <dl class="details">
                         <dt>Name</dt>     <dd id="venue-detail-name">–</dd>
@@ -138,11 +147,11 @@
                 <div class="panel">
                     <div class="panel-title">
                         <h3>Staff</h3>
+                        <a href="staff.html" class="orange-link">Manage staff</a>
                     </div>
                     <ul class="staff-list" id="staff-list">
                         <li class="muted">Staff will show here once they load.</li>
                     </ul>
-                    <a href="staff.html" class="orange-link">Manage staff</a>
                 </div>
             </section>
 
