@@ -280,18 +280,34 @@ router.route("/staff/item/patch/:id")
 router.route("/staff/item/delete/:id")
     .delete(staffFormControllers.staffDeleteItem);
 
+// Staff VALIDATE report.
+router.route("/staff/item/validate-forms")
+    .patch(staffFormControllers.validateForms);
+
 
 // ==========================================================
 // 9. CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
 
 // Submit a customer's lost item report through the API.
+router.route("/client/item/get")
+    .get(clientFormControllers.clientGetAllItems);
+
+router.route("/client/item/get/:id")
+    .get(clientFormControllers.clientGetSingleItem);
+
 router.route("/client/item/post")
     .post(clientFormControllers.clientPostItem);
 
 // Submit a report from the report.html page.
 router.route("/report.html")
     .post(clientFormControllers.clientPostItem);
+
+router.route("/client/item/patch/:id")
+    .patch(clientFormControllers.clientPatchItem);
+
+router.route("/client/item/delete/:id")
+    .delete(clientFormControllers.clientDeleteItem);
 
 
 // Export the router so server.js can use these routes.

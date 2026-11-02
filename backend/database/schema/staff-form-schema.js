@@ -7,32 +7,319 @@ const mongoose = require("mongoose");
 // Schema for the lost items. Consider it a blueprint. 
 const staffFormSchema = new mongoose.Schema( {
     "_id": {
-        type: Number,
+        type: Number
     },
-    "item_type": {
-        type: String,
-        required: [true, "This is a required field! "], // Validator for required fields.
-    },
-    "description": {
-        type: String,
-        default: "None"
-    },
-    "brand": {
-        type: String,
-        require: [true, "This is a required field! "]
-    },
-    "is_damaged": {
-        type: Boolean
-    },
-    "condition": {
+    "staff_name": {
         type: String
     },
+    "staff_id": {
+        type: String
+    },
+
+    "category": {
+        type: String,
+        required: [true, "This is a required field"]
+    },
+
+    // DEVICE TYPE
+    "device_type": {
+        type: String
+    },
+    "device_type_other": {
+        type: String
+    },
+    "device_brand": {
+        type: String
+    },
+    "device_brand_other": {
+        type: String
+    },
+    "device_model": {
+        type: String
+    },
+    "device_colour": {
+        type: String
+    },
+    "device_colour_other": {
+        type: String
+    },
+    "device_has_case": {
+        type: String
+    },
+    "device_case_other": {
+        type: String
+    },
+    "device_lock_screen": {
+        type: String
+    },
+    "device_lock_screen_other": {
+        type: String
+    },
+
+    // WALLETS TYPE
+    "wallet_type": {
+        type: String
+    },
+    "wallet_type_other": {
+        type: String
+    },
+    "wallet_colour": {
+        type: String
+    },
+    "wallet_colour_other": {
+        type: String
+    },
+    "wallet_material": {
+        type: String
+    },
+    "wallet_material_other": {
+        type: String
+    },
+    "wallet_design": {
+        type: String
+    },
+    "wallet_design_other": {
+        type: String
+    },
+
+    // KEYS TYPE
+    "keys": {
+        type: String
+    },
+    "keys_count": {
+        type: String
+    },
+    "keys_keyring": {
+        type: String
+    },
+    "keys_keyring_look": {
+        type: String
+    },
+    "keys_keyring_look_other": {
+        type: String
+    },
+
+    // BAG TYPE
+    "bag_type": {
+        type: String
+    },
+    "bag_type_other": {
+        type: String
+    },
+    "bag_colour": {
+        type: String
+    },
+    "bag_colour_other": {
+        type: String
+    },
+    "bag_size": {
+        type: String
+    },
+    "bag_design": {
+        type: String
+    },
+    "bag_design_other": {
+        type: String
+    },
+    "bag_brand": {
+        type: String
+    },
+    "bag_brand_other": {
+        type: String
+    },
+
+    // CLOTHING TYPE
+    "clothing_type": {
+        type: String
+    },
+    "clothing_type_other": {
+        type: String
+    },
+    "clothing_colour": {
+        type: String
+    },
+    "clothing_colour_other": {
+        type: String
+    },
+    "clothing_size": {
+        type: String
+    },
+    "clothing_design": {
+        type: String
+    },
+    "clothing_design_other": {
+        type: String
+    },
+    "clothing_brand": {
+        type: String
+    },
+    "clothing_brand_other": {
+        type: String
+    },
+
+    // HEADPHONES TYPE
+    "headphones_type": {
+        type: String
+    },
+    "headphones_type_other": {
+        type: String
+    },
+    "headphones_brand": {
+        type: String
+    },
+    "headphones_brand_other": {
+        type: String
+    },
+    "headphones_colour": {
+        type: String
+    },
+    "headphones_colour_other": {
+        type: String
+    },
+    "headphones_has_case": {
+        type: String
+    },
+    "headphones_case_colour": {
+        type: String
+    },
+
+    // JEWELLERY TYPE
+    "jewellery_type": {
+        type: String
+    },
+    "jewellery_type_other": {
+        type: String
+    },
+    "jewellery_colour": {
+        type: String
+    },
+    "jewellery_colour_other": {
+        type: String
+    },
+    "jewellery_style": {
+        type: String
+    },
+    "jewellery_style_other": {
+        type: String
+    },
+
+    // TODO: We might not need this. Clients need this field for specific venues.
+    // ID TYPE
+    "id_type": {
+        type: String
+    },
+    "id_type_other": {
+        type: String
+    },
+    "id_issuer": {
+        type: String
+    },
+    "id_in_holder": {
+        type: String
+    },
+    "id_holder_description": {
+        type: String
+    },
+
+    // OTHER ITEM TYPE
+    "other_item_name": {
+        type: String
+    },
+    "other_colour": {
+        type: String
+    },
+    "other_colour_other": {
+        type: String
+    },
+    "other_size": {
+        type: String
+    },
+    "other_size_other": {
+        type: String
+    },
+    "other_material": {
+        type: String
+    },
+    "other_material_other": {
+        type: String
+    },
+    "other_features_other": {
+        type: String
+    },
+
+
     "image": {
         type: String
+    },
+
+    // VENUE INFORMATION
+    "venue": {
+        type: String,
+        required: [true, "This is a required field. "]
+    },
+    "venueId": {
+        type: String
+    },
+    "venue_location": {
+        type: String
+    },
+    "venue_location_other": {
+        type: String
+    },
+
+    // DATE AND TIME
+    "date": {
+        type: Date,
+        required: [true, "This is a required field. "]
+    },
+    "time": {
+        type: String
+    },
+    "time_period": {
+        type: String
+    },
+
+    // ADDITIONAL INFORMATION
+    "extra_details": {
+        type: String
+    },
+    "email": {
+        type: String,
+        required: [true, "This is a required field. "]
+    },
+
+    // MATCHING FIELD. When documents are validated.
+    "matched_with_document_id": {
+        type: Number
+    },
+
+    // For entering deletion timer.
+    "to_be_deleted" : {
+        type: Boolean
     }
 })
 
 // Mongo type model that allows interactions with the database. Addresses the collection of the database.
-const StaffForm = mongoose.model("staff_submitted_forms", staffFormSchema);
+const StaffModel = mongoose.model(
+    "Staff_submitted_forms",
+    staffFormSchema,
+    "staff_submitted_forms"
+);
 
-module.exports = StaffForm;
+// Necessary for both schemas to have the same AcceptModel/RejectModel names.
+const AcceptModel = mongoose.model(
+    "Accepted_forms",
+    staffFormSchema,
+    "accepted_forms"
+);
+const RejectModel = mongoose.model(
+    "Rejected_forms",
+    staffFormSchema,
+    "rejected_forms"
+);
+
+module.exports = {
+    StaffModel,
+    AcceptModel,
+    RejectModel
+};
