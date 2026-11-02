@@ -6,7 +6,7 @@
  */
 
 const StaffForm = require("../database/schema/staff-form-schema");
-const generalControllers = require("./general-controllers"); // For html parsing functions. Useless if the frontend does the parsing instead.
+const generalControllers = require("./general-controllers"); // For json to html parsing functions. Useless if the frontend does the parsing instead.
 const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
 
@@ -18,7 +18,7 @@ const staffGetAllItems = async (request, response)=>{
             throw new Error ("No documents found! ");
         }
         else {
-            // For html parsing.
+            // For json to html parsing.
             // const htmlString = generalControllers.documentArrayToHtml(itemsDocumentArray);
             // // Sends the html.
             // response.status(200);
@@ -57,7 +57,7 @@ const staffGetSingleItem = async (request, response) => {
             // Do matching. Opposite model is necessary second parameter.
             const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, ClientForm.ClientModel);
 
-            // html parsing for replacing a single placeholder html with object elements.
+            // json to html parsing for replacing a single placeholder html with object elements.
             // const htmlString = generalControllers.documentToHtml(itemDocument);
             // Sends the html.
             // response.status(200);
@@ -177,7 +177,7 @@ const staffDeleteItem = async (request, response) => {
  */
 const staffValidateReports = async (request, response) => {
     try {
-        // Gets the documents the body array.
+        // Gets the documents from the body array.
         const clientDocument = request.body[0]; // Must be client document.
         const staffDocument = request.body[1]; // Must be staff document.
 
