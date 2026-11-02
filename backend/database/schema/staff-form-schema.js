@@ -312,14 +312,8 @@ const AcceptModel = mongoose.model(
     staffFormSchema,
     "accepted_forms"
 );
-const RejectModel = mongoose.model(
-    "Rejected_forms",
-    staffFormSchema,
-    "rejected_forms"
-);
 
 module.exports = {
     StaffModel,
     AcceptModel,
-    RejectModel
 };

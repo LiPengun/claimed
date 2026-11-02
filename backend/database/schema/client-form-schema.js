@@ -300,14 +300,9 @@ const AcceptModel = mongoose.model(
     clientFormSchema,
     "accepted_forms"
 );
-const RejectModel = mongoose.model(
-    "Client_rejected_forms",
-    clientFormSchema,
-    "rejected_forms"
-);
+
 
 module.exports = {
     ClientModel,
-    AcceptModel,
-    RejectModel
+    AcceptModel
 };
