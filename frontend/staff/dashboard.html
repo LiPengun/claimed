@@ -1,15 +1,27 @@
 <!--
     FOUND ITEMS  (staff/dashboard.html)
-    PLACEHOLDER PAGE - not built yet.
+    The first page staff see after logging in. Admins can use it too.
+    Based on the "Found items" wireframe in Figma Make: the same sidebar
+    as the admin pages, stat cards along the top, then a search box,
+    filters and a table of every found item at the venue.
 
-    WHAT GOES HERE
-    The first page staff see after logging in. A table of every found item
-    at the venue (name, category, where found, date, status) with a search
-    box and filters, and a "+ Log found item" button. Admins use this page
-    too.
+    HOW IT WORKS
+    - The script at the bottom (js/staff-dashboard.js) asks the backend:
+        GET /api/auth/me      -> who is logged in (staff OR admin)
+        GET /api/venues/:id   -> the venue's name for the sidebar, and its
+                                 retention days for the "Need attention" card
+        GET /item/get         -> every found item (as JSON)
+    - If nobody is logged in, it sends you back to staff-login.html.
+    - The search box and dropdowns filter the table straight away in the
+      browser. No extra requests to the backend.
+    - Clicking a row opens item-details.html?id=<the item's id>.
+    - TODO (backend): found items don't have "location", "date_found" or
+      "status" in the schema yet, so those columns show "–" for now.
+      Once they're added to staff-form-schema.js they'll show up by themselves.
 
-    BACKEND
-    Uses GET /item/get (already works).
+
+    Styles come from css/style.css (shared), css/admin.css (sidebar, stat
+    cards, panels) and css/staff.css (the toolbar and table on this page).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -21,20 +33,149 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/staff.css">
 </head>
-<body>
+<!-- "admin-page" gives us the same sidebar layout as the admin pages -->
+<body class="admin-page">
 
-    <header class="header">
+    <!-- ================= SIDEBAR (same on every staff page) ================= -->
+    <aside class="sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
-    </header>
 
-    <!-- Simple placeholder text until the real page is built -->
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-        <span class="small-title">STAFF</span>
-        <h1>Found items</h1>
-        <p class="hint">The first page staff see after logging in. A table of every found item at the venue (name, category, where found, date, status) with a search box and filters, and a "+ Log found item" button. Admins use this page too.</p>
-        <p class="note">Coming soon. Uses GET /item/get (already works).</p>
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <!-- Changes to "Venue admin" if an admin opens this page -->
+                <small id="user-role">Lost property team</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html" class="active">Found items</a>
+            <a href="log-item.html">Log found item</a>
+            <a href="reports.html">Lost reports</a>
+            <a href="matches.html">Matches</a>
+            <!-- Only shown to admins, so they can get back to their own pages -->
+            <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">S</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <!-- Top bar: page title on the left, "Log found item" button on the right -->
+        <header class="admin-top">
+            <div>
+                <h1>Found items</h1>
+            </div>
+            <a href="log-item.html" class="btn btn-orange">+ Log found item</a>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up.
+             (Called admin-sidebar.js but works the same on staff pages.) -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <p class="hint">Everything that's been found at your venue. Click an item to see its details.</p>
+            </div>
+
+            <!-- ---------- Stat cards ----------
+                 The script counts these from the real items. "–" shows until they load. -->
+            <!-- "three" = 3 cards in a row instead of 4 (see css/staff.css) -->
+            <section class="stat-grid three">
+                <div class="stat-card">
+                    <span class="stat-icon">&#128269;</span>   <!-- magnifying glass -->
+                    <small>Items in storage</small>
+                    <strong id="stat-storage">–</strong>
+                    <span>Waiting for their owner</span>
+                </div>
+                <!-- Items whose retention time runs out in 7 days or less (or already has).
+                     Uses the venue's retention days (set by the admin in Settings)
+                     and each item's date_found. -->
+                <div class="stat-card">
+                    <span class="stat-icon red">!</span>
+                    <small>Need attention</small>
+                    <strong id="stat-attention" class="orange-text">–</strong>
+                    <span id="stat-attention-note">Retention ends in 7 days or less</span>
+                </div>
+                <!-- Items matched to a lost report, waiting for staff to approve or reject.
+                     For now this counts items with the status "matched", until the
+                     matching code (controllers/matching-controllers.js) is done. -->
+                <div class="stat-card">
+                    <span class="stat-icon blue">&#8644;</span>   <!-- two arrows -->
+                    <small>Match requests</small>
+                    <strong id="stat-matches">–</strong>
+                    <a href="matches.html" class="orange-link">Review matches</a>
+                </div>
+            </section>
+
+            <!-- ---------- Search box and filters ---------- -->
+            <section class="toolbar">
+                <label class="search-box">
+                    <span aria-hidden="true">&#128269;</span>
+                    <input type="search" id="search" placeholder="Search item, brand, description or location...">
+                </label>
+
+                <!-- The script adds one option per category it finds in the items -->
+                <select id="filter-category" aria-label="Category">
+                    <option value="">All categories</option>
+                </select>
+
+                <select id="filter-status" aria-label="Status">
+                    <option value="">All statuses</option>
+                    <option value="found">Found</option>
+                    <option value="matched">Matched</option>
+                    <option value="returned">Returned</option>
+                </select>
+            </section>
+
+            <!-- ---------- The table of found items ---------- -->
+            <section class="table-card">
+                <!-- table-scroll lets you swipe the table sideways on phones -->
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Category</th>
+                                <th>Found at</th>
+                                <th>Date found</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <!-- The script puts one row per item in here -->
+                        <tbody id="items-table">
+                            <tr><td colspan="6" class="table-message">Loading found items...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- e.g. "Showing 5 of 12 items" -->
+                <div class="table-footer">
+                    <span id="items-count"></span>
+                </div>
+            </section>
+
+        </div>
     </main>
 
+    <script src="../js/staff-dashboard.js"></script>
 </body>
 </html>

@@ -1,0 +1,268 @@
+/* ==========================================================
+   Claimed - css/staff.css  (STAFF PAGES)
+   Pages inside the staff/ folder link to this file LAST, after
+   css/style.css and css/admin.css. admin.css already gives us the
+   sidebar, top bar, stat cards and panels, so staff pages look the
+   same as the admin pages. This file only adds the extra bits.
+
+   Sections in this file (in order):
+     1. Top bar button
+     2. Search box and filters (the toolbar)
+     3. Table of found items
+     4. Status label colours
+     5. Smaller screens
+   ========================================================== */
+
+
+/* ==========================================================
+   1. TOP BAR BUTTON ("+ Log found item")
+   ========================================================== */
+
+.admin-top .btn {
+    padding: 10px 18px;
+    white-space: nowrap;      /* keeps "+ Log found item" on one line */
+}
+
+/* The staff dashboard has 3 stat cards, so 3 equal columns instead of admin.css's 4 */
+.stat-grid.three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+/* Orange number on the "Need attention" card */
+.orange-text {
+    color: var(--orange);
+}
+
+
+/* ==========================================================
+   2. SEARCH BOX AND FILTERS
+   ========================================================== */
+
+/* Search box on the left takes the space, dropdowns sit on the right */
+.toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.search-box {
+    flex: 1;
+    height: 42px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--grey);
+}
+
+/* The orange ring when you click into the search box */
+.search-box:focus-within {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+.search-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.toolbar select {
+    min-width: 140px;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.toolbar select:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+
+/* ==========================================================
+   3. TABLE OF FOUND ITEMS
+   ========================================================== */
+
+/* The white box around the table (same border as the panels) */
+.table-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;           /* keeps the rounded corners on the table */
+}
+
+/* Lets you swipe the table sideways if the screen is too narrow */
+.table-scroll {
+    overflow-x: auto;
+}
+
+.table-card table {
+    width: 100%;
+    border-collapse: collapse;  /* one thin line between cells instead of two */
+    font-size: 14px;
+}
+
+/* Column headings: small grey capitals on a light grey strip */
+.table-card th {
+    padding: 11px 14px;
+    text-align: left;
+    background: #fafafa;
+    border-bottom: 1px solid var(--border);
+    color: var(--grey);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.table-card td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+/* Hand cursor and a pale orange highlight, so it's clear rows can be clicked */
+.table-card tbody tr {
+    cursor: pointer;
+}
+
+.table-card tbody tr:hover {
+    background: #fffaf6;
+}
+
+/* "Loading..." / "No items match" row: grey and centred, no hover */
+.table-message {
+    padding: 28px 14px !important;
+    text-align: center;
+    color: var(--grey);
+    white-space: normal !important;
+}
+
+.table-card tbody tr:has(.table-message) {
+    cursor: default;
+    background: none;
+}
+
+/* ---------- First column: picture, name and reference ---------- */
+.item-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.table-thumb {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #f7f8fa;
+    display: flex;              /* these 3 lines centre the picture */
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.item-cell > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.item-name {
+    font-weight: 600;
+}
+
+.item-name:hover {
+    color: var(--orange);
+}
+
+/* Small grey line under the name. Long descriptions get cut off with ... */
+.item-sub {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--grey);
+    font-size: 12px;
+}
+
+/* The ">" at the end of each row */
+.chevron {
+    color: #9ca3af;
+    font-size: 20px;
+    text-align: right;
+}
+
+/* "Showing 5 of 12 items" under the table */
+.table-footer {
+    padding: 12px 14px;
+    color: var(--grey);
+    font-size: 13px;
+}
+
+
+/* ==========================================================
+   4. STATUS LABEL COLOURS
+   .status, .green and .grey are already in admin.css.
+   These add the other colours used for found items.
+   ========================================================== */
+
+.status.orange { background: var(--orange-light); color: #c2410c; border-color: #fed7aa; }
+.status.blue   { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+.status.red    { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+
+/* ==========================================================
+   5. SMALLER SCREENS
+   ========================================================== */
+
+/* Laptops: dropdowns go on a second line under the search box */
+@media (max-width: 1100px) {
+    .toolbar {
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        flex-basis: 100%;
+    }
+
+    .toolbar select {
+        flex: 1;
+    }
+}
+
+/* Phones: everything stacked, button a bit smaller */
+@media (max-width: 700px) {
+    .admin-top .btn {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .toolbar {
+        flex-direction: column;
+    }
+
+    /* 3 stat cards don't fit side by side on a phone, so stack them */
+    .stat-grid.three {
+        grid-template-columns: 1fr;
+    }
+
+    /* flex: none stops them getting squashed flat when stacked */
+    .search-box,
+    .toolbar select {
+        flex: none;
+        width: 100%;
+    }
+}

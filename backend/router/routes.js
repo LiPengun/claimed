@@ -19,6 +19,9 @@ const venueQR = require("../qr/venue-qr");
 // Import the Venue model to find venues in MongoDB.
 const Venue = require("../database/schema/venue-schema");
 
+// Import the found items model (used by GET /item/get below).
+const StaffForm = require("../database/schema/staff-form-schema");
+
 // Import controllers for staff, customers and general pages.
 const staffFormControllers = require("../controllers/staff-form-controllers");
 const generalControllers = require("../controllers/general-controllers");
@@ -155,9 +158,12 @@ router.get("/api/venues/:id", async (req, res) => {
 
         // Return only the public information needed by the form.
         // We do not send account details or passwords.
+        // retentionDays is used by the staff dashboard for its
+        // "Need attention" card (staff can't use the admin-only /api/venue).
         return res.status(200).json({
             id: venue.id,
-            name: venue.name
+            name: venue.name,
+            retentionDays: venue.retentionDays
         });
 
     } catch (error) {
@@ -279,6 +285,35 @@ router.route("/staff/item/patch/:id")
 // Delete an item.
 router.route("/staff/item/delete/:id")
     .delete(staffFormControllers.staffDeleteItem);
+
+
+/*
+    GET /item/get
+
+    Sends every found item as JSON (not HTML like /staff/item/get).
+    The staff dashboard (staff/dashboard.html) uses this for its table,
+    and the admin dashboard uses it for the "Items logged" card.
+
+    Shape of the reply: { data: { lost_items: [ ...items ] } }
+    Newest items come first.
+*/
+router.get("/item/get", async (req, res) => {
+    try {
+        const items = await StaffForm.find().sort({ _id: -1 });
+
+        return res.status(200).json({
+            data: {
+                lost_items: items
+            }
+        });
+    } catch (error) {
+        console.error("Error getting found items:", error);
+
+        return res.status(500).json({
+            message: "Could not get found items"
+        });
+    }
+});
 
 
 // ==========================================================
