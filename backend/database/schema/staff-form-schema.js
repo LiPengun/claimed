@@ -315,5 +315,5 @@ const AcceptModel = mongoose.model(
 
 module.exports = {
     StaffModel,
-    AcceptModel,
+    AcceptModel
 };
