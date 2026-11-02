@@ -26,6 +26,7 @@ async function doDocumentMatches(document, ClassModel) {
                     // "Other item name" type is excluded because it is too broad.
                     "category": document.category,
 
+                    // Automatically ignores other types if they're null.
                     "device_type": document.device_type,
                     "wallet_type": document.wallet_type,
                     "keys": document.keys,
@@ -35,6 +36,7 @@ async function doDocumentMatches(document, ClassModel) {
                     "jewellery_type": document.jewellery_type,
                     "id_type": document.id_type,
 
+                    // Only shows reports from a venue.
                     "venue": document.venue
                 },
             },
@@ -52,16 +54,16 @@ async function doDocumentMatches(document, ClassModel) {
             // Make sure the id are not the same. They should not be a field to be compared.
             document._id === oppositeDocument._id ? matchingPoints = -1 : matchingPoints = 0;
 
-            // For matching fields.
+            // An array holding all fields that matched with the inspected document.
             let matched_with = [];
             let j = 0;
 
-            // for (const key in document) {
+            // Checks each key of the schema.
             schemaKeys.forEach((key) => {
                 // If key exists, and compares property of two documents.
                 if (document[key] && (document[key] === oppositeDocument[key])) {
 
-                    // Giving weight to points. May not be necessary if points are equalised.
+                    // Giving weight to points. May not be necessary if points are equal.
                     switch (key) {
                         case ("category") :
                             matchingPoints += 20;
@@ -79,7 +81,7 @@ async function doDocumentMatches(document, ClassModel) {
             });
 
             // Adds matched with as an array property for the document.
-            oppositeDocument.matched_with = { matched_with };
+            allOppositeDocuments[i].matched_with =matched_with;
 
             // Adds points as a property to each object of document array. Casually adding new property to an object sure is convenient.
             allOppositeDocuments[i].similarity = matchingPoints;
@@ -99,16 +101,17 @@ async function doDocumentMatches(document, ClassModel) {
 }
 
 // ==========================================================
-// Confirm and Reject Documents
+// Validate Documents
 // ==========================================================
-async function confirmDocument(clientDocument, staffDocument) {
+async function validateDocuments(clientDocument, staffDocument) {
     try {
         // Needed to stringify then parse document into json object. This is because
         // using the document object returned from the model.find() as parameter makes the create function do some weird querying instead of inserting.
         staffDocument = JSON.parse(JSON.stringify(staffDocument));
         clientDocument = JSON.parse(JSON.stringify(clientDocument));
 
-        // adds id that matches both.
+        // adds id correlation that connects both. Attribute can be used for querying to find the same validated documents.
+        // _id field of documents are unaffected to keep documents from being duplicated. Ideally there should only be 2 connected documents.
         staffDocument.matched_with_document_id = clientDocument._id;
         clientDocument.matched_with_document_id = staffDocument._id;
 
@@ -126,11 +129,10 @@ async function confirmDocument(clientDocument, staffDocument) {
 
         // Returns true for finished or false for failure.
         return true;
-
     }
     catch (error) {
         console.log(error);
-        console.error("Failed to have documents accepted. ");
+        console.error("Failed to have documents validated. ");
 
         return false;
     }
@@ -138,5 +140,5 @@ async function confirmDocument(clientDocument, staffDocument) {
 
 module.exports = {
     doDocumentMatches,
-    confirmDocument
+    validateDocuments
 }

@@ -6,7 +6,7 @@
  */
 
 const StaffForm = require("../database/schema/staff-form-schema");
-const generalControllers = require("./general-controllers");
+const generalControllers = require("./general-controllers"); // For html parsing functions. Useless if the frontend does the parsing instead.
 const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
 
@@ -18,6 +18,7 @@ const staffGetAllItems = async (request, response)=>{
             throw new Error ("No documents found! ");
         }
         else {
+            // For html parsing.
             // const htmlString = generalControllers.documentArrayToHtml(itemsDocumentArray);
             // // Sends the html.
             // response.status(200);
@@ -33,11 +34,12 @@ const staffGetAllItems = async (request, response)=>{
         }
     }
     catch (error) {
+        console.log(error);
         // response.status(404);
         // response.setHeader("Content-Type", "text/html; charset=utf-8");
         // response.end(error.message);
-        // console.log(error);
 
+        // Sends json error.
         response.status(404).json({
             message: error.message
         });
@@ -55,7 +57,7 @@ const staffGetSingleItem = async (request, response) => {
             // Do matching. Opposite model is necessary second parameter.
             const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, ClientForm.ClientModel);
 
-            // for replacing a single placeholder html with object elements.
+            // html parsing for replacing a single placeholder html with object elements.
             // const htmlString = generalControllers.documentToHtml(itemDocument);
             // Sends the html.
             // response.status(200);
@@ -72,10 +74,12 @@ const staffGetSingleItem = async (request, response) => {
         }
     }
     catch (error) {
-        // console.log(error);
+        console.log(error);
         // response.status(404);
         // response.setHeader("Content-Type", "text/html; charset=utf-8");
         // response.end(error.message);
+
+        // Sends json error.
         response.status(404).json({
             message: error.message
         });
@@ -107,6 +111,8 @@ const staffPostItem = async (request, response) => {
     }
     catch (error) {
         console.log(error);
+
+        // Sends json error.
         response.status(404).json({
             message: error.message
         });
@@ -125,6 +131,8 @@ const staffPatchItem = async (request, response) => {
     }
     catch (error) {
         console.log(error);
+
+        // Sends json error.
         response.status(404).json({
             message: error.message
         });
@@ -144,6 +152,8 @@ const staffDeleteItem = async (request, response) => {
     }
     catch (error) {
         console.log(error);
+
+        // Sends json error.
         response.status(404).json({
             message: error.message
         });
@@ -152,26 +162,27 @@ const staffDeleteItem = async (request, response) => {
 
 /*
     REPORT VALIDATION.
-    This is for when lost items have been successfully returned to the customer.
+    This is for when lost items have been physically returned to the customer.
     The idea is to have items be given an array of 2 objects, one that is the main document,
     and the other the opposite document from the matching array shown from getsingle.
     It's important to know that no matter which staff/client document is being looked at, they need to be in the correct array order.
     CLIENT document NEEDS to be on the [0] of array, and STAFF document NEEDS to be on the [1] of array.
 
+    Required body type: JSON array of 2 objects.
     eg.
     [
         clientDocument,
         staffDocument
     ]
  */
-const validateForms = async (request, response) => {
+const staffValidateReports = async (request, response) => {
     try {
         // Gets the documents the body array.
         const clientDocument = request.body[0]; // Must be client document.
         const staffDocument = request.body[1]; // Must be staff document.
 
-        // Confirm a matched document. Handles accept process for both documents.
-        const areAccepted = await matchingControllers.confirmDocument(
+        // Handles validate process for both documents.
+        const areAccepted = await matchingControllers.validateDocuments(
             clientDocument,
             staffDocument
         );
@@ -182,7 +193,7 @@ const validateForms = async (request, response) => {
             });
         }
         else {
-            response.status(204).json({
+            response.status(200).json({
                 message: "Items have been successfully accepted. "
             });
         }
@@ -190,6 +201,8 @@ const validateForms = async (request, response) => {
     }
     catch (error) {
         console.log(error);
+
+        // Sends json error.
         response.status(404).json({
             message: error.message
         });
@@ -202,6 +215,6 @@ module.exports = {
     staffPostItem,
     staffPatchItem,
     staffDeleteItem,
-    validateForms
+    staffValidateReports
 }
 

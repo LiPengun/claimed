@@ -281,8 +281,8 @@ router.route("/staff/item/delete/:id")
     .delete(staffFormControllers.staffDeleteItem);
 
 // Staff VALIDATE report.
-router.route("/staff/item/validate-forms")
-    .patch(staffFormControllers.validateForms);
+router.route("/staff/item/validate-reports")
+    .patch(staffFormControllers.staffValidateReports);
 
 
 // ==========================================================
