@@ -49,6 +49,12 @@ router.post("/api/venues/register", handleAuth.handleAuthRequest);
 // Log in to an existing account.
 router.post("/api/auth/login", handleAuth.handleAuthRequest);
 
+ // Let a user request a password reset link
+router.post("/api/auth/forgot-password", handleAuth.handleAuthRequest);
+
+// Let a user set a new password using their reset token
+router.post("/api/auth/reset-password", handleAuth.handleAuthRequest);
+
 // Log out of the current account.
 router.post("/api/auth/logout", handleAuth.handleAuthRequest);
 
