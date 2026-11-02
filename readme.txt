@@ -49,5 +49,3 @@ Separates the main CRUD page into staff CRUD and client CRUD pages.
 Staff has more access to CRUD, while client (or general users) will have access to limited CRUD.
 Posting from submission is done.
 
-TODO: NEED A PROPER SUBMISSION FORM FOR STAFF AS WELL.
-
