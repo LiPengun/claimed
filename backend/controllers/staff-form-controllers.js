@@ -13,21 +13,15 @@ const ClientForm = require("../database/schema/client-form-schema");
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
     try {
-        const itemsDocumentArray = await StaffForm.StaffModel.find(); // document in bson.
+        // Gets all documents.
+        const itemsDocumentArray = await StaffForm.StaffModel.find().sort({_id: -1}); // document in bson.
         if (!itemsDocumentArray) {
             throw new Error ("No documents found! ");
         }
         else {
-            // For json to html parsing.
-            // const htmlString = generalControllers.documentArrayToHtml(itemsDocumentArray);
-            // // Sends the html.
-            // response.status(200);
-            // response.setHeader("Content-Type", "text/html; charset=utf-8");
-            // response.send(htmlString);
-
             // Sends main document and matching documents.
             response.status(200).json({
-                itemsDocumentArray,
+                itemsDocumentArray
             });
 
             console.log("Documents have been shown to the front page! ");
@@ -35,9 +29,6 @@ const staffGetAllItems = async (request, response)=>{
     }
     catch (error) {
         console.log(error);
-        // response.status(404);
-        // response.setHeader("Content-Type", "text/html; charset=utf-8");
-        // response.end(error.message);
 
         // Sends json error.
         response.status(404).json({
@@ -57,13 +48,6 @@ const staffGetSingleItem = async (request, response) => {
             // Do matching. Opposite model is necessary second parameter.
             const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, ClientForm.ClientModel);
 
-            // json to html parsing for replacing a single placeholder html with object elements.
-            // const htmlString = generalControllers.documentToHtml(itemDocument);
-            // Sends the html.
-            // response.status(200);
-            // response.setHeader("Content-Type", "text/html; charset=utf-8");
-            // response.end(htmlString);
-
             // Sends main document and matching documents.
             response.status(200).json({
                 mainDocument,
@@ -75,9 +59,6 @@ const staffGetSingleItem = async (request, response) => {
     }
     catch (error) {
         console.log(error);
-        // response.status(404);
-        // response.setHeader("Content-Type", "text/html; charset=utf-8");
-        // response.end(error.message);
 
         // Sends json error.
         response.status(404).json({
