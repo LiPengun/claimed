@@ -303,7 +303,8 @@ router.route("/staff/item/validate-reports")
 */
 router.get("/item/get", async (req, res) => {
     try {
-        const items = await StaffForm.find().sort({ _id: -1 });
+        // staff-form-schema.js exports { StaffModel, AcceptModel }, so use StaffModel
+        const items = await StaffForm.StaffModel.find().sort({ _id: -1 });
 
         return res.status(200).json({
             data: {

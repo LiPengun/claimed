@@ -1,13 +1,11 @@
 /* ==========================================================
    Claimed - js/staff-dashboard.js
-   Loaded at the bottom of staff/dashboard.html.
-   1. Checks who is logged in (GET /api/auth/me). Not logged in -> login page.
-      Staff AND admins are allowed on this page.
-   2. Puts the venue name in the sidebar and gets its retention days (GET /api/venues/:id).
-   3. Gets the found items (GET /item/get), counts them for the
+   Loaded at the bottom of staff/dashboard.html, AFTER js/staff-common.js.
+   1. startStaffPage() (in staff-common.js) checks who is logged in and
+      fills the sidebar. Not logged in -> login page.
+   2. Gets the found items (GET /item/get), counts them for the
       stat cards and shows them in the table.
-   4. Filters the table when you type in the search box or change a dropdown.
-   5. Handles the "Log out" button (POST /api/auth/logout).
+   3. Filters the table when you type in the search box or change a dropdown.
    ========================================================== */
 
 // Every found item from the backend. We keep them here so the
@@ -15,80 +13,29 @@
 let allItems = [];
 
 // How many days the venue keeps unclaimed items (set by the admin in Settings).
-// 90 is the default, used until the venue loads.
+// 90 is the default, used if the venue doesn't load.
 let retentionDays = 90;
+
+// The logged-in person's venue. Used to only show this venue's items.
+let myVenueId = "";
+let myVenueName = "";
 
 // Start everything when the page opens
 loadPage();
 
 async function loadPage() {
-    const account = await getAccount();
+    const page = await startStaffPage();
 
-    // null means "not logged in", so go to the login page
-    if (account === null) {
-        window.location.href = "../staff-login.html";
-        return;
-    }
+    // null means "not logged in" (startStaffPage is already sending them to the login page)
+    if (page === null) return;
 
-    if (account) {
-        showUser(account);
-        // "await" so we have the retention days before counting "Need attention"
-        await loadVenue(account.venueId);
+    if (page.account) myVenueId = page.account.venueId;
+    if (page.venue) {
+        myVenueName = page.venue.name;
+        retentionDays = page.venue.retentionDays || 90;
     }
 
     loadItems();
-}
-
-// Asks the backend who is logged in.
-// Returns the account, null if nobody is logged in,
-// or undefined if the server couldn't be reached (so we don't redirect by mistake).
-async function getAccount() {
-    try {
-        const response = await fetch("/api/auth/me");
-        if (response.status === 401) {
-            return null;
-        }
-        if (response.ok) {
-            const result = await response.json();
-            return result.account;
-        }
-    } catch (error) {
-        // Server not running. Leave the placeholder text showing.
-    }
-    return undefined;
-}
-
-// Puts the email and first letter in the bottom of the sidebar.
-// Admins also get "Venue admin" under the venue name and a link back to their dashboard.
-function showUser(account) {
-    document.getElementById("user-email").textContent = account.email;
-    document.getElementById("user-initials").textContent = account.email[0].toUpperCase();
-
-    if (account.role === "admin") {
-        document.getElementById("user-role").textContent = "Venue admin";
-        document.getElementById("admin-link").hidden = false;
-    }
-}
-
-// Gets the venue's name for the sidebar and its retention days.
-// (GET /api/venue is admin-only, so we use the public lookup with the venueId instead.)
-async function loadVenue(venueId) {
-    if (!venueId) return;
-
-    try {
-        const response = await fetch("/api/venues/" + venueId);
-        if (!response.ok) return;
-
-        const venue = await response.json();
-        document.getElementById("venue-name").textContent = venue.name;
-        document.getElementById("venue-initial").textContent = venue.name[0].toUpperCase();
-
-        if (venue.retentionDays) {
-            retentionDays = venue.retentionDays;
-        }
-    } catch (error) {
-        // Keep "Your venue" and the 90 day default
-    }
 }
 
 // Gets every found item, then fills the stat cards, the category dropdown and the table
@@ -101,7 +48,8 @@ async function loadItems() {
         }
 
         const result = await response.json();
-        allItems = result.data.lost_items;
+        // /item/get sends every venue's items, so keep only the ones from our venue
+        allItems = result.data.lost_items.filter(isFromMyVenue);
 
         showStats();
         fillCategoryFilter();
@@ -113,9 +61,9 @@ async function loadItems() {
 
 // Counts the items for the three stat cards
 function showStats() {
-    // Items still at the venue (not handed back yet).
-    // .filter() keeps only the items that match, .length counts them.
-    const inStorage = allItems.filter(item => getStatus(item) !== "returned");
+    // Every found item still in the database is at the venue.
+    // (.filter() keeps only the items that match, .length counts them.)
+    const inStorage = allItems;
 
     // Need attention: items in storage whose retention time ends in 7 days or less
     const needAttention = inStorage.filter(item => {
@@ -135,11 +83,11 @@ function showStats() {
 
 // How many days are left before an item's retention time runs out.
 // e.g. found 85 days ago at a 90 day venue -> 5 days left.
-// Goes below 0 if it's already over. Returns null if the item has no date_found.
+// Goes below 0 if it's already over. Returns null if the item has no date.
 function getDaysLeft(item) {
-    if (!item.date_found) return null;
+    if (!item.date) return null;
 
-    const found = new Date(item.date_found);
+    const found = new Date(item.date);
     if (isNaN(found)) return null;   // not a real date
 
     const oneDay = 24 * 60 * 60 * 1000;   // a day in milliseconds
@@ -153,10 +101,9 @@ function fillCategoryFilter() {
     const categories = [];
 
     for (const item of allItems) {
-        const category = getCategory(item);
         // Only add each category once
-        if (category !== "–" && !categories.includes(category)) {
-            categories.push(category);
+        if (item.category && !categories.includes(item.category)) {
+            categories.push(item.category);
         }
     }
 
@@ -164,8 +111,8 @@ function fillCategoryFilter() {
 
     for (const category of categories) {
         const option = document.createElement("option");
-        option.value = category;
-        option.textContent = category;
+        option.value = category;                   // e.g. "device"
+        option.textContent = categoryLabel(category);   // e.g. "Phone / device"
         select.appendChild(option);
     }
 }
@@ -210,10 +157,10 @@ function showItems() {
         row.querySelector(".table-thumb").textContent = getIcon(item);
         row.querySelector(".item-name").textContent = getName(item);
         row.querySelector(".item-name").href = link;
-        row.querySelector(".item-sub").textContent = "Ref #" + item._id + " · " + (item.description || "No description");
-        row.querySelector(".item-category").textContent = getCategory(item);
-        row.querySelector(".item-location").textContent = item.location || "–";
-        row.querySelector(".item-date").textContent = formatDate(item.date_found);
+        row.querySelector(".item-sub").textContent = "Ref #" + item._id + " · " + (item.extra_details || "No extra details");
+        row.querySelector(".item-category").textContent = categoryLabel(item.category);
+        row.querySelector(".item-location").textContent = getAnswer(item, "venue_location") || "–";
+        row.querySelector(".item-date").textContent = formatDate(item.date, item.time);
 
         // Status label with its colour
         const status = getStatus(item);
@@ -238,12 +185,12 @@ function getFilteredItems() {
 
     return allItems.filter(item => {
         // Search: join the useful text together and check if the search is in it
-        const text = [item.item_type, item.brand, item.description, item.location, "#" + item._id]
+        const text = [getName(item), categoryLabel(item.category), getAnswer(item, "venue_location"), item.extra_details, "#" + item._id]
             .join(" ")
             .toLowerCase();
 
         if (search && !text.includes(search)) return false;
-        if (category && getCategory(item) !== category) return false;
+        if (category && item.category !== category) return false;
         if (status && getStatus(item) !== status) return false;
 
         return true;   // passed every check, so keep it
@@ -258,81 +205,26 @@ function showTableMessage(text) {
 }
 
 
-/* ---------------- Small helpers ---------------- */
+/* ---------------- Small helpers ----------------
+   capitalise, getAnswer, categoryLabel, getName, getStatus, statusColour,
+   getIcon and formatDate are in js/staff-common.js (shared with other staff pages). */
 
-// "iphone" -> "Iphone"
-function capitalise(text) {
-    if (!text) return "";
-    return text[0].toUpperCase() + text.slice(1);
-}
+// Is this item from the logged-in person's venue?
+// Uses venueId if the item has one, otherwise the venue name.
+function isFromMyVenue(item) {
+    // Server couldn't tell us the venue, so show everything rather than nothing
+    if (!myVenueId) return true;
 
-// The category is the item type, e.g. "Jacket"
-function getCategory(item) {
-    return capitalise(item.item_type) || "–";
-}
-
-// The bold name in the table, e.g. "Apple Iphone". Leaves the brand out if it's "unknown".
-function getName(item) {
-    const type = capitalise(item.item_type) || "Item";
-    if (item.brand && item.brand.toLowerCase() !== "unknown") {
-        return item.brand + " " + type;
+    if (item.venueId) {
+        return item.venueId === myVenueId;
     }
-    return type;
-}
-
-// Items without a status yet count as "found"
-function getStatus(item) {
-    return (item.status || "found").toLowerCase();
-}
-
-// The colour of each status label (the colours are in css/staff.css)
-function statusColour(status) {
-    if (status === "matched") return "orange";
-    if (status === "returned") return "green";
-    return "grey";
-}
-
-// A small picture for each kind of item. Anything we don't know gets a box.
-function getIcon(item) {
-    const type = (item.item_type || "").toLowerCase();
-
-    if (type.includes("phone") || type.includes("android")) return "📱";
-    if (type.includes("wallet") || type.includes("purse")) return "👛";
-    if (type.includes("key")) return "🔑";
-    if (type.includes("bag")) return "👜";
-    if (type.includes("headphone") || type.includes("airpod")) return "🎧";
-    if (type.includes("jacket") || type.includes("coat") || type.includes("trouser") || type.includes("cloth")) return "🧥";
-    if (type.includes("card") || type.includes("id")) return "💳";
-    if (type.includes("jewel") || type.includes("ring") || type.includes("watch")) return "💍";
-    return "📦";
-}
-
-// "2026-10-14T14:30" -> "14 Oct, 14:30". Shows "–" if there's no date.
-function formatDate(value) {
-    if (!value) return "–";
-
-    const date = new Date(value);
-    if (isNaN(date)) return "–";   // not a real date
-
-    const day = date.toLocaleDateString("en-IE", { day: "numeric", month: "short" });
-    const time = date.toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit" });
-    return day + ", " + time;
+    return item.venue === myVenueName;
 }
 
 
-/* ---------------- Search, filters and log out ---------------- */
+/* ---------------- Search and filters ---------------- */
 
 // Re-draw the table every time the search or a dropdown changes
 document.getElementById("search").addEventListener("input", showItems);
 document.getElementById("filter-category").addEventListener("change", showItems);
 document.getElementById("filter-status").addEventListener("change", showItems);
-
-// "Log out" in the sidebar
-document.getElementById("logout-button").addEventListener("click", async () => {
-    try {
-        await fetch("/api/auth/logout", { method: "POST" });
-    } catch (error) {
-        // Even if this fails, still go to the login page
-    }
-    window.location.href = "../staff-login.html";
-});

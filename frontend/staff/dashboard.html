@@ -6,7 +6,7 @@
     filters and a table of every found item at the venue.
 
     HOW IT WORKS
-    - The script at the bottom (js/staff-dashboard.js) asks the backend:
+    - The scripts at the bottom (js/staff-common.js, then js/staff-dashboard.js) ask the backend:
         GET /api/auth/me      -> who is logged in (staff OR admin)
         GET /api/venues/:id   -> the venue's name for the sidebar, and its
                                  retention days for the "Need attention" card
@@ -15,9 +15,11 @@
     - The search box and dropdowns filter the table straight away in the
       browser. No extra requests to the backend.
     - Clicking a row opens item-details.html?id=<the item's id>.
-    - TODO (backend): found items don't have "location", "date_found" or
-      "status" in the schema yet, so those columns show "–" for now.
-      Once they're added to staff-form-schema.js they'll show up by themselves.
+    - Found items use the same fields as lost reports (see
+      backend/database/schema/staff-form-schema.js): category, venue_location,
+      date, time, device_brand, wallet_colour, etc.
+    - Only items from the logged-in person's venue are shown (matched on venueId,
+      or the venue name if an item has no venueId).
 
 
     Styles come from css/style.css (shared), css/admin.css (sidebar, stat
@@ -114,9 +116,8 @@
                     <strong id="stat-attention" class="orange-text">–</strong>
                     <span id="stat-attention-note">Retention ends in 7 days or less</span>
                 </div>
-                <!-- Items matched to a lost report, waiting for staff to approve or reject.
-                     For now this counts items with the status "matched", until the
-                     matching code (controllers/matching-controllers.js) is done. -->
+                <!-- Items that have been matched to a lost report
+                     (items with a matched_with_document_id). -->
                 <div class="stat-card">
                     <span class="stat-icon blue">&#8644;</span>   <!-- two arrows -->
                     <small>Match requests</small>
@@ -129,7 +130,7 @@
             <section class="toolbar">
                 <label class="search-box">
                     <span aria-hidden="true">&#128269;</span>
-                    <input type="search" id="search" placeholder="Search item, brand, description or location...">
+                    <input type="search" id="search" placeholder="Search item, colour, brand, location or details...">
                 </label>
 
                 <!-- The script adds one option per category it finds in the items -->
@@ -141,7 +142,6 @@
                     <option value="">All statuses</option>
                     <option value="found">Found</option>
                     <option value="matched">Matched</option>
-                    <option value="returned">Returned</option>
                 </select>
             </section>
 
@@ -176,6 +176,8 @@
         </div>
     </main>
 
+    <!-- staff-common.js first: login check, sidebar and shared helpers -->
+    <script src="../js/staff-common.js"></script>
     <script src="../js/staff-dashboard.js"></script>
 </body>
 </html>

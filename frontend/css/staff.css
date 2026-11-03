@@ -11,6 +11,7 @@
      3. Table of found items
      4. Status label colours
      5. Smaller screens
+     6. Item details page
    ========================================================== */
 
 
@@ -264,5 +265,288 @@
     .toolbar select {
         flex: none;
         width: 100%;
+    }
+}
+
+
+/* ==========================================================
+   6. ITEM DETAILS PAGE  (staff/item-details.html)
+   ========================================================== */
+
+/* "← Found items" above the page title */
+.back-link {
+    color: var(--grey);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.back-link:hover {
+    color: var(--orange);
+}
+
+/* Edit and Delete side by side in the top bar */
+.top-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.top-actions .btn {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* White button with red text, for deleting */
+.btn-danger {
+    background: white;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+/* The item on the left, the matches on the right */
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 16px;
+    align-items: start;          /* each panel is only as tall as it needs */
+}
+
+/* Grey box for the photo (or the big icon if there's no photo) */
+.item-photo {
+    height: 220px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    background: #f7f8fa;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--grey);
+}
+
+.item-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;           /* fills the box without stretching */
+}
+
+.photo-icon {
+    font-size: 54px;
+}
+
+/* Ref number + name on the left, status on the right */
+.item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.item-head h2 {
+    margin: 4px 0 0;
+    font-size: 20px;
+}
+
+/* Small orange capitals, e.g. "REF #3" */
+.eyebrow {
+    color: var(--orange);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Wider labels than the admin "Venue details" card, for labels like "Lock screen" */
+.details.wide {
+    grid-template-columns: 130px 1fr;
+}
+
+/* Pale orange box for the extra details */
+.extra-box {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    background: var(--orange-light);
+    font-size: 14px;
+}
+
+.extra-box strong {
+    color: #c2410c;
+    font-size: 13px;
+}
+
+.extra-box p {
+    margin: 4px 0 0;
+}
+
+/* ---------- Edit form ---------- */
+.edit-form {
+    max-width: none;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.edit-form h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+/* Date and time side by side */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Same look as the text boxes */
+.edit-form textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+}
+
+.edit-form textarea:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+.form-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.form-buttons .btn-outline {
+    border: 1px solid var(--border);   /* admin.css removes button borders in forms */
+}
+
+/* Space under the green/red message at the top */
+#page-message {
+    margin: 0 0 16px;
+}
+
+/* ---------- Possible matches ---------- */
+.small-hint {
+    margin: 0 0 6px;
+    font-size: 13px;
+}
+
+.match-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.match-list li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+}
+
+/* The round % circle */
+.score-ring {
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    border: 4px solid #fed7aa;
+    border-radius: 50%;
+    color: var(--orange);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Name, email and tags take up the middle */
+.match-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.match-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.match-meta {
+    color: var(--grey);
+    font-size: 12px;
+}
+
+/* Small orange tags, e.g. "✓ Brand" */
+.match-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.match-tags span {
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: var(--orange-light);
+    color: #c2410c;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.review-link {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* Laptops and phones: the matches go under the item */
+@media (max-width: 1100px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Phones: smaller photo, date and time stacked, buttons smaller */
+@media (max-width: 700px) {
+    .item-photo {
+        height: 160px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .top-actions .btn {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .details.wide {
+        grid-template-columns: 110px 1fr;
+    }
+
+    /* "Review claim" goes on its own line under the match details */
+    .match-list li {
+        flex-wrap: wrap;
+    }
+
+    .match-info {
+        flex-basis: calc(100% - 64px);   /* everything except the % circle */
+    }
+
+    .review-link {
+        margin-left: 64px;               /* lines up with the text, not the circle */
     }
 }
