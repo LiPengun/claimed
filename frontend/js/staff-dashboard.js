@@ -3,60 +3,40 @@
    Loaded at the bottom of staff/dashboard.html, AFTER js/staff-common.js.
    1. startStaffPage() (in staff-common.js) checks who is logged in and
       fills the sidebar. Not logged in -> login page.
-   2. Gets the found items (GET /item/get), counts them for the
-      stat cards and shows them in the table.
+   2. Uses the venue's found items (startStaffPage gets them), counts them
+      for the stat cards and shows them in the table.
    3. Filters the table when you type in the search box or change a dropdown.
    ========================================================== */
 
-// Every found item from the backend. We keep them here so the
+// Every found item at the venue. We keep them here so the
 // search and filters can use them without asking the backend again.
 let allItems = [];
 
-// How many days the venue keeps unclaimed items (set by the admin in Settings).
-// 90 is the default, used if the venue doesn't load.
+// How many days the venue keeps unclaimed items (set by the admin in Settings)
 let retentionDays = 90;
-
-// The logged-in person's venue. Used to only show this venue's items.
-let myVenueId = "";
-let myVenueName = "";
 
 // Start everything when the page opens
 loadPage();
 
 async function loadPage() {
+    // startStaffPage() (in staff-common.js) checks the login, fills the sidebar
+    // and gets this venue's items
     const page = await startStaffPage();
 
     // null means "not logged in" (startStaffPage is already sending them to the login page)
     if (page === null) return;
 
-    if (page.account) myVenueId = page.account.venueId;
-    if (page.venue) {
-        myVenueName = page.venue.name;
-        retentionDays = page.venue.retentionDays || 90;
+    retentionDays = page.retentionDays;
+
+    if (page.items === null) {
+        showTableMessage("Can't load found items. Make sure the server is running and open this page through localhost:8000.");
+        return;
     }
 
-    loadItems();
-}
-
-// Gets every found item, then fills the stat cards, the category dropdown and the table
-async function loadItems() {
-    try {
-        const response = await fetch("/item/get");
-        if (!response.ok) {
-            showTableMessage("Couldn't load found items yet.");
-            return;
-        }
-
-        const result = await response.json();
-        // /item/get sends every venue's items, so keep only the ones from our venue
-        allItems = result.data.lost_items.filter(isFromMyVenue);
-
-        showStats();
-        fillCategoryFilter();
-        showItems();
-    } catch (error) {
-        showTableMessage("Can't reach the server. Make sure it's running and open this page through localhost:8000.");
-    }
+    allItems = page.items;
+    showStats();
+    fillCategoryFilter();
+    showItems();
 }
 
 // Counts the items for the three stat cards
@@ -65,11 +45,9 @@ function showStats() {
     // (.filter() keeps only the items that match, .length counts them.)
     const inStorage = allItems;
 
-    // Need attention: items in storage whose retention time ends in 7 days or less
-    const needAttention = inStorage.filter(item => {
-        const daysLeft = getDaysLeft(item);
-        return daysLeft !== null && daysLeft <= 7;
-    });
+    // Need attention: items kept too long (7 days or less left, or already over).
+    // getKeptTooLong is in staff-common.js, so it counts the same as the sidebar circle.
+    const needAttention = getKeptTooLong(inStorage, retentionDays);
 
     // Match requests: items matched to a lost report, waiting for staff to check
     const matches = allItems.filter(item => getStatus(item) === "matched");
@@ -79,20 +57,6 @@ function showStats() {
     document.getElementById("stat-attention-note").textContent =
         "Kept for " + retentionDays + " days. 7 days or less left";
     document.getElementById("stat-matches").textContent = matches.length;
-}
-
-// How many days are left before an item's retention time runs out.
-// e.g. found 85 days ago at a 90 day venue -> 5 days left.
-// Goes below 0 if it's already over. Returns null if the item has no date.
-function getDaysLeft(item) {
-    if (!item.date) return null;
-
-    const found = new Date(item.date);
-    if (isNaN(found)) return null;   // not a real date
-
-    const oneDay = 24 * 60 * 60 * 1000;   // a day in milliseconds
-    const daysKept = Math.floor((Date.now() - found) / oneDay);
-    return retentionDays - daysKept;
 }
 
 // Adds one option to the "All categories" dropdown for each category in the items
@@ -208,19 +172,6 @@ function showTableMessage(text) {
 /* ---------------- Small helpers ----------------
    capitalise, getAnswer, categoryLabel, getName, getStatus, statusColour,
    getIcon and formatDate are in js/staff-common.js (shared with other staff pages). */
-
-// Is this item from the logged-in person's venue?
-// Uses venueId if the item has one, otherwise the venue name.
-function isFromMyVenue(item) {
-    // Server couldn't tell us the venue, so show everything rather than nothing
-    if (!myVenueId) return true;
-
-    if (item.venueId) {
-        return item.venueId === myVenueId;
-    }
-    return item.venue === myVenueName;
-}
-
 
 /* ---------------- Search and filters ---------------- */
 

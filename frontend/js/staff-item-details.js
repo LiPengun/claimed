@@ -48,7 +48,7 @@ async function loadItem() {
         item = result.mainDocument;
 
         // Staff can only see items from their own venue
-        if (!isFromMyVenue(item)) {
+        if (!isMine(item)) {
             showPageMessage("This item belongs to a different venue.", true);
             return;
         }
@@ -65,17 +65,10 @@ async function loadItem() {
     }
 }
 
-// Is this item from the logged-in person's venue? (venueId if it has one, otherwise the venue name)
-function isFromMyVenue(thing) {
-    if (!page || !page.account) return true;   // server didn't say, so don't block
-
-    if (thing.venueId) {
-        return thing.venueId === page.account.venueId;
-    }
-    if (page.venue) {
-        return thing.venue === page.venue.name;
-    }
-    return true;
+// Is this item (or report) from the logged-in person's venue?
+// (isFromMyVenue is in staff-common.js)
+function isMine(thing) {
+    return isFromMyVenue(thing, page.account, page.venue);
 }
 
 
@@ -173,7 +166,7 @@ function fieldLabel(field, category) {
 
 function showMatches(reports) {
     // Only reports from our venue, and never the item itself
-    reports = reports.filter(report => isFromMyVenue(report));
+    reports = reports.filter(report => isMine(report));
 
     document.getElementById("match-count").textContent =
         reports.length === 1 ? "1 possible" : reports.length + " possible";
@@ -230,24 +223,22 @@ function showMatches(reports) {
     });
 }
 
-// Turns the backend's matching points into a %.
-// The backend gives +20 for the same category, +20 for the same venue and +2 for
-// every other answer that's the same. Every report here already has the same
-// category and venue, so the % only counts the other answers:
-// (matching answers) / (answers the item has).
+// Works out the match %: how many of the item's answers the report has the same.
+// The backend sends "matched_with", a list of every field that was the same.
+// We only count the item's own answers in it (not category, venue, ids or dates),
+// because every report here already has the same category and venue.
 function getScore(report) {
-    // How many answers the item has (not counting the "_other" boxes, which only
-    // hold the typed text for an "other" answer)
+    // The item's answers (not counting the "_other" boxes, which only
+    // hold the typed text for an "Other" answer)
     const itemAnswers = Object.keys(item).filter(field =>
         !NOT_ANSWERS.includes(field) && !field.endsWith("_other") &&
         typeof item[field] === "string" && item[field] !== ""
-    ).length;
+    );
 
-    if (itemAnswers === 0) return 0;
+    if (itemAnswers.length === 0) return 0;
 
-    const matchingAnswers = Math.max(0, (report.similarity - 40) / 2);
-    const percent = Math.round(matchingAnswers / itemAnswers * 100);
-    return Math.min(percent, 100);   // never more than 100%
+    const matched = (report.matched_with || []).filter(field => itemAnswers.includes(field));
+    return Math.round(matched.length / itemAnswers.length * 100);
 }
 
 

@@ -61,6 +61,9 @@
             <a href="log-item.html">Log found item</a>
             <a href="reports.html">Lost reports</a>
             <a href="matches.html">Matches</a>
+            <!-- The orange circle shows how many items are kept too long.
+                 It's filled in (and shown) by js/staff-common.js. -->
+            <a href="kept-too-long.html">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
             <!-- Only shown to admins, so they can get back to their own pages -->
             <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
         </nav>
@@ -109,12 +112,13 @@
                 </div>
                 <!-- Items whose retention time runs out in 7 days or less (or already has).
                      Uses the venue's retention days (set by the admin in Settings)
-                     and each item's date_found. -->
+                     and the date each item was found. Same items as the Kept too long page. -->
                 <div class="stat-card">
                     <span class="stat-icon red">!</span>
                     <small>Need attention</small>
                     <strong id="stat-attention" class="orange-text">–</strong>
-                    <span id="stat-attention-note">Retention ends in 7 days or less</span>
+                    <span id="stat-attention-note" class="stat-note">Retention ends in 7 days or less</span>
+                    <a href="kept-too-long.html" class="orange-link">View items</a>
                 </div>
                 <!-- Items that have been matched to a lost report
                      (items with a matched_with_document_id). -->

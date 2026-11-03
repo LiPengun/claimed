@@ -1,0 +1,168 @@
+<!--
+    KEPT TOO LONG  (staff/kept-too-long.html)
+    Found items that have been kept for the venue's retention period
+    (set by the admin in Settings), or will be in the next 7 days.
+    Based on the "Kept too long" wireframe in Figma Make.
+    Admins can use it too.
+
+    HOW IT WORKS
+    - js/staff-common.js checks who is logged in, fills the sidebar and
+      gets the venue's found items (GET /item/get). It also works out which
+      ones are kept too long (getKeptTooLong), so this page, the orange circle
+      in the sidebar and the "Need attention" card all count the same items.
+    - js/staff-kept-too-long.js shows them in two tables:
+        "Past the retention period" -> the time is already up (0 days or less left)
+        "Ending soon"               -> 1 to 7 days left
+    - "Remove" deletes an item for good (DELETE /staff/item/delete/:id),
+      e.g. once it's been donated or thrown out.
+    - Items with no date found can't be checked, so they're left out (the page says how many).
+
+    NOTE: open this page through the server (localhost:8000/staff/kept-too-long.html),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from css/style.css, css/admin.css and css/staff.css.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kept too long - Claimed</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/staff.css">
+</head>
+<body class="admin-page">
+
+    <!-- ================= SIDEBAR (same on every staff page) ================= -->
+    <aside class="sidebar">
+        <a href="dashboard.html" class="logo">claimed</a>
+
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <!-- Changes to "Venue admin" if an admin opens this page -->
+                <small id="user-role">Lost property team</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html">Found items</a>
+            <a href="log-item.html">Log found item</a>
+            <a href="reports.html">Lost reports</a>
+            <a href="matches.html">Matches</a>
+            <!-- The orange circle shows how many items are kept too long.
+                 It's filled in (and shown) by js/staff-common.js. -->
+            <a href="kept-too-long.html" class="active">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
+            <!-- Only shown to admins, so they can get back to their own pages -->
+            <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">S</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <header class="admin-top">
+            <div>
+                <h1>Kept too long</h1>
+            </div>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <!-- The script puts the venue's real number of days in here -->
+                <p class="hint" id="intro">
+                    Items your venue has kept for its retention period, or will in the next 7 days.
+                    Hand them back to their owner, or remove them once they've been donated or thrown out.
+                </p>
+            </div>
+
+            <!-- Loading text, errors and "Item removed" -->
+            <p id="page-message" class="hint">Loading items...</p>
+
+            <!-- Hidden until the items load -->
+            <div id="kept-area" class="kept-stack" hidden>
+
+                <!-- ---------- Already past the retention period ---------- -->
+                <section>
+                    <div class="section-title">
+                        <h3>Past the retention period</h3>
+                        <span class="status red" id="overdue-count">0</span>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Found at</th>
+                                        <th>Date found</th>
+                                        <th>Kept for</th>
+                                        <th>Retention</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <!-- The script puts one row per item in here -->
+                                <tbody id="overdue-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ---------- 1 to 7 days left ---------- -->
+                <section>
+                    <div class="section-title">
+                        <h3>Ending in the next 7 days</h3>
+                        <span class="status orange" id="soon-count">0</span>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Found at</th>
+                                        <th>Date found</th>
+                                        <th>Kept for</th>
+                                        <th>Retention</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="soon-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Only shown if some items have no date (so we can't tell how long they've been kept) -->
+                <p class="hint small-hint" id="no-date-note" hidden></p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- staff-common.js first: login check, sidebar, items and shared helpers -->
+    <script src="../js/staff-common.js"></script>
+    <script src="../js/staff-kept-too-long.js"></script>
+</body>
+</html>

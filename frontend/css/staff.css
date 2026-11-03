@@ -12,6 +12,7 @@
      4. Status label colours
      5. Smaller screens
      6. Item details page
+     7. Sidebar count circle and Kept too long page
    ========================================================== */
 
 
@@ -548,5 +549,83 @@
 
     .review-link {
         margin-left: 64px;               /* lines up with the text, not the circle */
+    }
+}
+
+
+/* ==========================================================
+   7. SIDEBAR COUNT CIRCLE AND KEPT TOO LONG PAGE
+   ========================================================== */
+
+/* Orange circle with a number, next to "Kept too long" in the sidebar.
+   margin-left: auto pushes it to the right-hand end of the link. */
+.side-nav .nav-count {
+    min-width: 20px;
+    height: 20px;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--orange);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;              /* these 3 lines centre the number */
+    align-items: center;
+    justify-content: center;
+}
+
+/* "hidden" has to win over display: flex above, so the circle stays hidden until it loads */
+.side-nav .nav-count[hidden] {
+    display: none;
+}
+
+/* The grey line on the "Need attention" card, now that a link comes after it */
+.stat-card .stat-note {
+    color: var(--grey);
+    font-size: 12px;
+}
+
+/* The two tables, one under the other */
+.kept-stack {
+    display: grid;
+    gap: 24px;
+}
+
+/* Lets the tables scroll sideways on phones instead of making the whole page wider */
+.kept-stack > section {
+    min-width: 0;
+}
+
+/* Heading with its count next to it, e.g. "Past the retention period  3" */
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.section-title h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+/* Rows on this page aren't clickable (they have their own buttons) */
+.kept-stack tbody tr {
+    cursor: default;
+}
+
+/* "View" and "Remove" on the right of each row */
+.row-actions {
+    text-align: right;
+}
+
+.row-actions .view-link {
+    color: var(--orange);
+}
+
+/* On phones the circle sits right after the words, not at the far end */
+@media (max-width: 700px) {
+    .side-nav .nav-count {
+        margin-left: 6px;
     }
 }
