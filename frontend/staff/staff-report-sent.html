@@ -1,0 +1,49 @@
+<!--
+    FOUND ITEM REPORT SUBMITTED  (staff-report-sent.html)
+    The confirmation page shown after staff submit a found item (staff-report.html).
+
+    - staff-report.html sends staff here only after the server says it saved the report.
+    - If the server sent back a reference number, it's in the address, e.g.
+      staff-report-sent.html?ref=FI-0001. staff-report-sent.js shows it. With no
+      reference in the address, that line stays hidden.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Found item report submitted - Claimed</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/report.css">
+    <link rel="stylesheet" href="../css/staff-report.css">
+
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <a href="dashboard.html" class="logo">claimed</a>
+    </header>
+
+    <!-- "report sent" = the narrow centred column, with the text centred too -->
+    <main class="report sent">
+        <p class="small-title">All done</p>
+        <h1>Found item report submitted</h1>
+        <p class="hint">Thank you. The found-item report has been submitted successfully.</p>
+
+        <!-- Filled in by staff-report-sent.js, hidden if there's no reference -->
+        <p id="reference-line" hidden>Reference number: <strong id="reference"></strong></p>
+
+        <h2>What happens next?</h2>
+        <p class="hint">The record is now available for comparison with customer lost-item reports. If the system finds a potential match, it will flag the records for authorised staff to review.</p>
+        <p class="hint">A potential match is not confirmed automatically. Staff should verify the item before arranging its return.</p>
+
+        <a href="dashboard.html" class="btn btn-orange">Return to Staff Dashboard</a>
+        <a href="staff-report.html" class="btn btn-outline">Report another found item</a>
+    </main>
+
+    <script src="../js/staff-report-sent.js"></script>
+</body>
+</html>
