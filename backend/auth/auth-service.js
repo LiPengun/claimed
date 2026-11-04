@@ -2,6 +2,8 @@
 const crypto = require("node:crypto");
 const Venue = require("../database/schema/venue-schema");
 const Account = require("../database/schema/account-schema");
+// Send password reset links by email
+const { sendPasswordResetEmail } = require("./email-service");
 
 const sessions = new Map();
 
@@ -601,14 +603,12 @@ async function requestPasswordReset(email) {
 
     await account.save();
 
-    // For local testing only, show the reset link in the terminal
-    // Real email delivery will be added later
-    if (process.env.NODE_ENV === "development") {
-        console.log(
-            "DEV PASSWORD RESET LINK: http://localhost:8000/reset-password.html?token=" +
-            encodeURIComponent(token)
-        );
-    }
+    // Create the password reset link
+    const resetLink = "http://localhost:8000/reset-password.html?token=" +
+    encodeURIComponent(token);
+
+    // Send the reset link by email
+    await sendPasswordResetEmail(account.email, resetLink);
 
     return {
         success: true,
