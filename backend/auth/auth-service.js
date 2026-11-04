@@ -607,8 +607,13 @@ async function requestPasswordReset(email) {
     const resetLink = "http://localhost:8000/reset-password.html?token=" +
     encodeURIComponent(token);
 
-    // Send the reset link by email
-    await sendPasswordResetEmail(account.email, resetLink);
+    // In development, show the reset link in the terminal
+    if (process.env.NODE_ENV === "development") {
+        console.log("DEV PASSWORD RESET LINK: " + resetLink);
+    } else {
+        // Send the reset link by email
+        await sendPasswordResetEmail(account.email, resetLink);
+    }
 
     return {
         success: true,
