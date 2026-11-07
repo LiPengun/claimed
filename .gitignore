@@ -9,3 +9,9 @@ config.env
 # Generated QR code images
 venue-V*.png
 venue-test.png
+
+# Private database credentials
+config.env
+
+# Visual Studio temporary files
+.vs/

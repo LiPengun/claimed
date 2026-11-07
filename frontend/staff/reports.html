@@ -15,25 +15,126 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Lost reports - Claimed</title>
+    <title>Reported Lost Items - Claimed</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/staff.css">
 </head>
-<body>
+<body class="staff-page">
 
-    <header class="header">
+    <aside class="staff-sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
-    </header>
 
-    <!-- Simple placeholder text until the real page is built -->
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-        <span class="small-title">STAFF</span>
-        <h1>Lost reports</h1>
-        <p class="hint">A list of lost reports sent in through the public questionnaire: what was lost, category, where and when, date sent, and status (open or matched). Clicking one shows the person's answers.</p>
-        <p class="note">Coming soon. Needs a reports collection in MongoDB (not made yet).</p>
+        <div class="staff-venue">
+            <span class="staff-venue-icon">V</span>
+            <span>
+                <strong>Your venue</strong>
+                <small>Staff portal</small>
+            </span>
+        </div>
+
+        <nav class="staff-nav" aria-label="Staff navigation">
+            <a href="dashboard.html">Found items</a>
+            <a href="reports.html" class="active" aria-current="page">Reported lost items</a>
+            <a href="matches.html">Matches</a>
+        </nav>
+
+        <div class="staff-user">
+            <span class="staff-avatar">S</span>
+            <span>
+                <strong>Staff member</strong>
+                <small>Venue team</small>
+            </span>
+        </div>
+    </aside>
+
+    <main class="staff-main">
+        <header class="staff-topbar">
+            <div>
+                <span class="small-title">STAFF PORTAL</span>
+                <h1>Reported Lost Items</h1>
+                <p>View and manage items reported missing by the public.</p>
+            </div>
+            <span class="temporary-badge">Temporary demonstration data</span>
+        </header>
+
+        <div class="staff-content">
+            <section class="summary-grid" aria-label="Report summary">
+                <article class="summary-card">
+                    <span class="summary-icon orange">&#128196;</span>
+                    <span class="summary-label">Total reports</span>
+                    <strong id="total-reports">0</strong>
+                    <small>All submitted reports</small>
+                </article>
+                <article class="summary-card">
+                    <span class="summary-icon amber">&#9203;</span>
+                    <span class="summary-label">Unmatched reports</span>
+                    <strong id="unmatched-reports">0</strong>
+                    <small>Waiting for a found item</small>
+                </article>
+                <article class="summary-card">
+                    <span class="summary-icon green">&#10003;</span>
+                    <span class="summary-label">Matched reports</span>
+                    <strong id="matched-reports">0</strong>
+                    <small>Connected to a found item</small>
+                </article>
+            </section>
+
+            <section class="reports-panel" aria-labelledby="reports-heading">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="reports-heading">Lost item reports</h2>
+                        <p class="hint">Search and filter the reports for your venue.</p>
+                    </div>
+                    <label class="search-box">
+                        <span class="visually-hidden">Search reports</span>
+                        <span aria-hidden="true">&#128269;</span>
+                        <input type="search" id="report-search" placeholder="Search reports..." autocomplete="off">
+                    </label>
+                </div>
+
+                <div class="filter-row" role="group" aria-label="Filter reports by status">
+                    <button class="filter-button active" type="button" data-status="all" aria-pressed="true">All</button>
+                    <button class="filter-button" type="button" data-status="unmatched" aria-pressed="false">Unmatched</button>
+                    <button class="filter-button" type="button" data-status="matched" aria-pressed="false">Matched</button>
+                    <button class="filter-button" type="button" data-status="resolved" aria-pressed="false">Resolved</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="reports-table">
+                        <caption class="visually-hidden">Reported lost items</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Report ID</th>
+                                <th scope="col">Item name</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Colour</th>
+                                <th scope="col">Location lost</th>
+                                <th scope="col">Date lost</th>
+                                <th scope="col">Status</th>
+                                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="reports-table-body"></tbody>
+                    </table>
+                </div>
+                <p id="empty-state" class="empty-state" hidden>No reports match your search.</p>
+            </section>
+        </div>
     </main>
+
+    <div class="modal-backdrop" id="report-modal" hidden>
+        <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <button type="button" class="modal-close" id="close-modal" aria-label="Close report details">&times;</button>
+            <span class="small-title">REPORT DETAILS</span>
+            <h2 id="modal-title">Report details</h2>
+            <p class="modal-report-id" id="modal-report-id"></p>
+            <dl class="details-grid" id="modal-details"></dl>
+        </section>
+    </div>
+
+    <script src="../js/staff-reports.js"></script>
 
 </body>
 </html>
