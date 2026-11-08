@@ -23,7 +23,7 @@
                 Content-Type: application/json   (express.json() already handles this)
     - It's one flat JSON object. The keys are the form field names. Example for keys:
           {
-            "staff_email": "jo@venue.ie",
+            "email": "jo@venue.ie",
             "staff_name": "Jo",
             "category": "keys",
             "keys_count": "2–3",
@@ -58,6 +58,8 @@
     - PHOTO: not included yet. The form doesn't send an image until the backend decides
       how to receive it.
     - The venue list is sample data. It should come from the registered venues.
+
+    -> INCONSISTENCY: report "device_lock_screen_colour" vs staff report "device_case_colour" !!
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -90,7 +92,10 @@
         </ul>
 
         <!-- action only matters if the script doesn't run (then it's a normal form post) -->
+        <!--<form id="staff-form" method="POST" action="/staff/item/post"> -->
         <form id="staff-form" method="POST" action="/staff-report">
+
+
 
             <!-- ==========================================================
                  STEP 2: staff details
@@ -98,7 +103,7 @@
             <h2>Staff details</h2>
 
             <label>Your staff email address (required)
-                <input type="email" name="staff_email" placeholder="name@venue.ie" autocomplete="email" required>
+                <input type="email" name="email" placeholder="name@venue.ie" autocomplete="email" required>
             </label>
 
             <label>Your name (optional)
@@ -118,7 +123,7 @@
             <label>What type of item was found? (required)
                 <select name="category" id="category" required>
                     <option value="">Choose a category</option>
-                    <option value="phone">Phone / electronic device</option>
+                    <option value="device">Phone / electronic device</option>
                     <option value="wallet">Wallet / purse</option>
                     <option value="keys">Keys</option>
                     <option value="bag">Bag / backpack</option>
@@ -138,11 +143,11 @@
                  ========================================================== -->
 
             <!-- ===== Branch A: Phone or electronic device ===== -->
-            <fieldset data-category="phone">
+            <fieldset data-category="device">
                 <h2>About the device</h2>
 
                 <label>What type of device was found?
-                    <select name="phone_device_type">
+                    <select name="device_type">
                         <option value="">Choose...</option>
                         <option>Phone</option>
                         <option>Tablet</option>
@@ -153,11 +158,11 @@
                     </select>
                 </label>
                 <label class="other">If other, what device?
-                    <input type="text" name="phone_device_type_other">
+                    <input type="text" name="device_type_other">
                 </label>
 
                 <label>What brand was it?
-                    <select name="phone_brand">
+                    <select name="device_brand">
                         <option value="">Choose...</option>
                         <option>Apple</option>
                         <option>Samsung</option>
@@ -168,15 +173,15 @@
                     </select>
                 </label>
                 <label class="other">If other, what brand?
-                    <input type="text" name="phone_brand_other">
+                    <input type="text" name="device_brand_other">
                 </label>
 
                 <label>Do you know the model?
-                    <input type="text" name="phone_model" placeholder="e.g. iPhone 15, Galaxy S24 (optional)">
+                    <input type="text" name="device_model" placeholder="e.g. iPhone 15, Galaxy S24 (optional)">
                 </label>
 
                 <label>What colour was it?
-                    <select name="phone_colour">
+                    <select name="device_colour">
                         <option value="">Choose...</option>
                         <option>Black</option>
                         <option>White</option>
@@ -191,11 +196,11 @@
                     </select>
                 </label>
                 <label class="other">If other, what colour?
-                    <input type="text" name="phone_colour_other">
+                    <input type="text" name="device_colour_other">
                 </label>
 
                 <label>Did it have a case or cover?
-                    <select name="phone_has_case">
+                    <select name="device_has_case">
                         <option value="">Choose...</option>
                         <option>Yes</option>
                         <option>No</option>
@@ -205,11 +210,11 @@
 
                 <!-- Only matters if the answer above is Yes -->
                 <label class="other">If yes, what colour was the case?
-                    <input type="text" name="phone_case_colour" placeholder="e.g. clear, black">
+                    <input type="text" name="device_case_colour" placeholder="e.g. clear, black">
                 </label>
 
                 <label class="other">If yes, was the case plain or patterned?
-                    <select name="phone_case_design">
+                    <select name="device_case_design">
                         <option value="">Choose...</option>
                         <option>Plain</option>
                         <option>Patterned</option>

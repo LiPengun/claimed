@@ -6,6 +6,7 @@
 
 const StaffForm = require("../database/schema/staff-form-schema");
 const ClientForm = require("../database/schema/client-form-schema");
+const AcceptForm = require("../database/schema/accepted-forms-schema");
 
 /*
     Have the matching function be called when client/staff gets a single request.
@@ -110,10 +111,24 @@ async function validateDocuments(clientDocument, staffDocument) {
         staffDocument = JSON.parse(JSON.stringify(staffDocument));
         clientDocument = JSON.parse(JSON.stringify(clientDocument));
 
-        // adds id correlation that connects both. Attribute can be used for querying to find the same validated documents.
+        const recentDocument = await AcceptForm.AcceptModel.findOne()
+            .sort({ "matching_id": -1 });
+
+        console.log(recentDocument);
+        const id = recentDocument ? recentDocument.matching_id+1 : 0;
+
+        // adds id correlation/sharing that connects both. Attribute can be used for querying to find the same validated documents through shared id.
+        staffDocument.matching_id = id;
+        clientDocument.matching_id = id;
+
         // _id field of documents are unaffected to keep documents from being duplicated. Ideally there should only be 2 connected documents.
+        // For document id from the previous collection they were in.
         staffDocument.matched_with_document_id = clientDocument._id;
         clientDocument.matched_with_document_id = staffDocument._id;
+
+        // Applies the type of the documents.
+        staffDocument.document_type = "staff_form";
+        clientDocument.document_type = "client_form";
 
         // Sends the objects to the same accepted_forms collection.
         await StaffForm.AcceptModel.create(staffDocument);

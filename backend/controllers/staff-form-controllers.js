@@ -19,7 +19,7 @@ const staffGetAllItems = async (request, response)=>{
             throw new Error ("No documents found! ");
         }
         else {
-            // Sends main document and matching documents.
+            // Sens all documents of staff submitted forms.
             response.status(200).json({
                 itemsDocumentArray
             });
@@ -69,7 +69,7 @@ const staffGetSingleItem = async (request, response) => {
 
 const staffPostItem = async (request, response) => {
     try {
-        // Copy the answers submitted by the customer.
+        // Copy the answers submitted by the staff.
         const requestedBody = {
             ...request.body
         };
@@ -142,7 +142,7 @@ const staffDeleteItem = async (request, response) => {
 }
 
 /*
-    REPORT VALIDATION.
+    REPORT/ITEM VALIDATION.
     This is for when lost items have been physically returned to the customer.
     The idea is to have items be given an array of 2 objects, one that is the main document,
     and the other the opposite document from the matching array shown from getsingle.

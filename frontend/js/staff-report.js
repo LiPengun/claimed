@@ -12,7 +12,9 @@
 
 // CHANGE THIS, im not sure which route to use here.
 // The form is sent here as JSON (POST, Content-Type: application/json).
-const SUBMIT_URL = "/staff-report";
+// const SUBMIT_URL = "/staff-report";
+const SUBMIT_URL = "/staff/item/post";
+
 
 
 /* 1. SHOW ONLY THE CHOSEN CATEGORY'S QUESTIONS

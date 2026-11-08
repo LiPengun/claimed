@@ -26,6 +26,7 @@ const StaffForm = require("../database/schema/staff-form-schema");
 const staffFormControllers = require("../controllers/staff-form-controllers");
 const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
+const acceptedFormControlers = require("../controllers/accept-form-controllers");
 
 // Create the Express router.
 const router = express.Router();
@@ -281,8 +282,10 @@ router.route("/staff/item/get/:id")
     .get(staffFormControllers.staffGetSingleItem);
 
 // Add a newly found item.
-router.route("/staff/item/post/")
+router.route("/staff/item/post")
     .post(staffFormControllers.staffPostItem);
+// router.route("/staff-report")
+//     .post(staffFormControllers.staffPostItem);
 
 // Update an existing item.
 router.route("/staff/item/patch/:id")
@@ -349,8 +352,17 @@ router.route("/client/item/patch/:id")
     .patch(clientFormControllers.clientPatchItem);
 
 router.route("/client/item/delete/:id")
-    .delete(clientFormControllers.clientDeleteItem);
+    .delete(clientFormControllers.clientDeleteItem)
 
+
+// ==========================================================
+// 8. ACCEPTED ITEM ROUTES
+// ==========================================================
+router.route("/accepted-items/get/add")
+    .get(acceptedFormControlers.getAllAcceptedForms);
+
+router.route("/accepted-items/get/single")
+    .get(acceptedFormControlers.getCertainAcceptedForms);
 
 // Export the router so server.js can use these routes.
 module.exports = router;
