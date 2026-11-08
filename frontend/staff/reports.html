@@ -13,19 +13,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Basic information that helps the browser display this page correctly. -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reported Lost Items - Claimed</title>
 
+    <!-- The same font used by the rest of the Claimed application. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Shared colours, buttons and common page styles. -->
     <link rel="stylesheet" href="../css/style.css">
+    <!-- Styles used only by this staff reports page. -->
     <link rel="stylesheet" href="../css/staff.css">
 </head>
 <body class="staff-page">
 
+    <!-- The sidebar gives staff a simple way to move between staff pages. -->
     <aside class="staff-sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
 
+        <!-- Temporary venue and user labels until real account data is connected. -->
         <div class="staff-venue">
             <span class="staff-venue-icon">V</span>
             <span>
@@ -34,6 +40,7 @@
             </span>
         </div>
 
+        <!-- The active link shows which staff page is currently open. -->
         <nav class="staff-nav" aria-label="Staff navigation">
             <a href="dashboard.html">Found items</a>
             <a href="reports.html" class="active" aria-current="page">Reported lost items</a>
@@ -49,6 +56,7 @@
         </div>
     </aside>
 
+    <!-- The main content area contains the heading, summary and report list. -->
     <main class="staff-main">
         <header class="staff-topbar">
             <div>
@@ -60,6 +68,7 @@
         </header>
 
         <div class="staff-content">
+            <!-- These numbers are filled by JavaScript from the sample reports. -->
             <section class="summary-grid" aria-label="Report summary">
                 <article class="summary-card">
                     <span class="summary-icon orange">&#128196;</span>
@@ -81,12 +90,14 @@
                 </article>
             </section>
 
+            <!-- Search, filters and the table of reports are grouped in this panel. -->
             <section class="reports-panel" aria-labelledby="reports-heading">
                 <div class="panel-heading">
                     <div>
                         <h2 id="reports-heading">Lost item reports</h2>
                         <p class="hint">Search and filter the reports for your venue.</p>
                     </div>
+                    <!-- JavaScript listens to this input and redraws the table. -->
                     <label class="search-box">
                         <span class="visually-hidden">Search reports</span>
                         <span aria-hidden="true">&#128269;</span>
@@ -94,6 +105,7 @@
                     </label>
                 </div>
 
+                <!-- Each button selects one report status, or all statuses. -->
                 <div class="filter-row" role="group" aria-label="Filter reports by status">
                     <button class="filter-button active" type="button" data-status="all" aria-pressed="true">All</button>
                     <button class="filter-button" type="button" data-status="unmatched" aria-pressed="false">Unmatched</button>
@@ -101,6 +113,7 @@
                     <button class="filter-button" type="button" data-status="resolved" aria-pressed="false">Resolved</button>
                 </div>
 
+                <!-- JavaScript creates the table rows inside this empty tbody. -->
                 <div class="table-wrapper">
                     <table class="reports-table">
                         <caption class="visually-hidden">Reported lost items</caption>
@@ -124,6 +137,7 @@
         </div>
     </main>
 
+    <!-- This hidden modal is filled with the selected report's full details. -->
     <div class="modal-backdrop" id="report-modal" hidden>
         <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             <button type="button" class="modal-close" id="close-modal" aria-label="Close report details">&times;</button>
@@ -134,6 +148,7 @@
         </section>
     </div>
 
+    <!-- The script is loaded after the page elements so it can find and update them. -->
     <script src="../js/staff-reports.js"></script>
 
 </body>

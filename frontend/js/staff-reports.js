@@ -8,6 +8,7 @@
    ========================================================== */
 
 // Temporary demonstration data for designing and testing the page.
+// Each object represents one report that would eventually come from the backend.
 const sampleReports = [
 	{
 		id: "REP-1042",
@@ -89,9 +90,11 @@ const sampleReports = [
 	}
 ];
 
+// These variables remember the current filter and search text.
 let activeStatus = "all";
 let searchText = "";
 
+// Find the HTML elements that JavaScript needs to update.
 const tableBody = document.getElementById("reports-table-body");
 const emptyState = document.getElementById("empty-state");
 const searchInput = document.getElementById("report-search");
@@ -101,6 +104,7 @@ const modalTitle = document.getElementById("modal-title");
 const modalReportId = document.getElementById("modal-report-id");
 
 // Return only reports that match both the search and selected status.
+// The search checks several fields so staff can search by ID, item or location.
 function getVisibleReports() {
 	const search = searchText.trim().toLowerCase();
 
@@ -121,6 +125,7 @@ function getVisibleReports() {
 }
 
 // Display a value in the table safely using textContent.
+// textContent treats the value as text instead of treating it as HTML code.
 function createCell(className, value) {
 	const cell = document.createElement("td");
 	cell.className = className || "";
@@ -128,6 +133,7 @@ function createCell(className, value) {
 	return cell;
 }
 
+// Build the visible table rows from the filtered reports.
 function renderReports() {
 	const visibleReports = getVisibleReports();
 	tableBody.innerHTML = "";
@@ -165,10 +171,13 @@ function renderReports() {
 	});
 }
 
+// Change a status such as "unmatched" into the display text "Unmatched".
 function formatStatus(status) {
 	return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
+// Calculate the three numbers shown in the summary cards.
+// Resolved reports are included in the matched total because they were matched first.
 function updateSummary() {
 	const total = sampleReports.length;
 	const unmatched = sampleReports.filter(report => report.status === "unmatched").length;
@@ -179,6 +188,7 @@ function updateSummary() {
 	document.getElementById("matched-reports").textContent = matched;
 }
 
+// Fill and show the pop-up for the report selected by the user.
 function openDetails(report) {
 	modalTitle.textContent = report.itemName;
 	modalReportId.textContent = report.id + " · " + formatStatus(report.status);
@@ -210,15 +220,18 @@ function openDetails(report) {
 	document.getElementById("close-modal").focus();
 }
 
+// Hide the report details pop-up.
 function closeDetails() {
 	modal.hidden = true;
 }
 
+// Redraw the table whenever the user types in the search bar.
 searchInput.addEventListener("input", function () {
 	searchText = searchInput.value;
 	renderReports();
 });
 
+// Give every status button a click handler.
 document.querySelectorAll(".filter-button").forEach(function (button) {
 	button.addEventListener("click", function () {
 		activeStatus = button.dataset.status;
@@ -233,6 +246,7 @@ document.querySelectorAll(".filter-button").forEach(function (button) {
 	});
 });
 
+// Allow the close button and other common ways of closing the modal.
 document.getElementById("close-modal").addEventListener("click", closeDetails);
 
 modal.addEventListener("click", function (event) {
@@ -247,5 +261,6 @@ document.addEventListener("keydown", function (event) {
 	}
 });
 
+// Fill the cards and table when the page first loads.
 updateSummary();
 renderReports();

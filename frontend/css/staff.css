@@ -4,12 +4,14 @@
    Shared colours, buttons and base styles come from style.css.
    ========================================================== */
 
+/* The page uses a sidebar and a main content area side by side. */
 .staff-page {
     display: flex;
     min-height: 100vh;
     background: #f8fafc;
 }
 
+/* Left-hand navigation area for the staff portal. */
 .staff-sidebar {
     width: 248px;
     flex-shrink: 0;
@@ -26,6 +28,7 @@
     border-bottom: 1px solid var(--border);
 }
 
+/* Venue name and portal label shown below the logo. */
 .staff-venue {
     display: flex;
     align-items: center;
@@ -55,6 +58,7 @@
     font-size: 12px;
 }
 
+/* Small initials boxes used for the venue and staff member. */
 .staff-venue-icon,
 .staff-avatar {
     display: flex;
@@ -74,6 +78,7 @@
     font-size: 13px;
 }
 
+/* Navigation links inside the sidebar. */
 .staff-nav {
     display: flex;
     flex-direction: column;
@@ -103,6 +108,7 @@
     background: #f3f4f6;
 }
 
+/* Highlight the page that is currently selected. */
 .staff-nav a.active {
     background: var(--orange-light);
     color: var(--orange);
@@ -113,6 +119,7 @@
     background: var(--orange);
 }
 
+/* User information is pushed to the bottom of the sidebar. */
 .staff-user {
     display: flex;
     align-items: center;
@@ -122,11 +129,13 @@
     border-top: 1px solid var(--border);
 }
 
+/* Main area grows to use the space left after the sidebar. */
 .staff-main {
     flex: 1;
     min-width: 0;
 }
 
+/* Top section containing the page title and temporary-data notice. */
 .staff-topbar {
     display: flex;
     align-items: flex-start;
@@ -148,6 +157,7 @@
     color: var(--grey);
 }
 
+/* Makes it clear that the displayed reports are not real database records. */
 .temporary-badge {
     padding: 8px 12px;
     border: 1px solid #fed7aa;
@@ -159,12 +169,14 @@
     white-space: nowrap;
 }
 
+/* Keeps the dashboard content centred and gives it space around the edges. */
 .staff-content {
     max-width: 1500px;
     margin: 0 auto;
     padding: 30px 42px 50px;
 }
 
+/* Three summary cards sit in a row on larger screens. */
 .summary-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -172,6 +184,7 @@
     margin-bottom: 24px;
 }
 
+/* Each card contains an icon, label, number and short explanation. */
 .summary-card {
     display: grid;
     grid-template-columns: 42px 1fr;
@@ -183,6 +196,7 @@
     background: white;
 }
 
+/* Shared layout for the icons inside the summary cards. */
 .summary-icon {
     display: flex;
     grid-row: span 3;
@@ -194,6 +208,7 @@
     font-size: 20px;
 }
 
+/* Different icon colours help distinguish the summary cards. */
 .summary-icon.orange { background: var(--orange-light); color: var(--orange); }
 .summary-icon.amber { background: #fffbeb; color: #d97706; }
 .summary-icon.green { background: #f0fdf4; color: #15803d; }
@@ -213,6 +228,7 @@
     font-size: 12px;
 }
 
+/* White panel containing the search tools and report table. */
 .reports-panel {
     overflow: hidden;
     border: 1px solid var(--border);
@@ -220,6 +236,7 @@
     background: white;
 }
 
+/* Places the panel title on the left and search box on the right. */
 .panel-heading {
     display: flex;
     align-items: flex-end;
@@ -238,6 +255,7 @@
     font-size: 13px;
 }
 
+/* Search input styling; the JavaScript supplies the search behavior. */
 .search-box {
     display: flex;
     align-items: center;
@@ -263,6 +281,7 @@
     font-size: 13px;
 }
 
+/* Row of buttons used to choose a report status. */
 .filter-row {
     display: flex;
     flex-wrap: wrap;
@@ -271,6 +290,7 @@
     border-bottom: 1px solid var(--border);
 }
 
+/* Filter buttons are styled as rounded pills. */
 .filter-button {
     padding: 8px 14px;
     border: 1px solid var(--border);
@@ -290,10 +310,12 @@
     color: var(--orange);
 }
 
+/* Allows the wide table to scroll horizontally on smaller screens. */
 .table-wrapper {
     overflow-x: auto;
 }
 
+/* Main report table layout. */
 .reports-table {
     width: 100%;
     min-width: 900px;
@@ -309,6 +331,7 @@
     font-size: 13px;
 }
 
+/* Header cells use smaller uppercase text to separate headings from data. */
 .reports-table th {
     background: #fafafa;
     color: var(--grey);
@@ -329,6 +352,7 @@
     text-align: right;
 }
 
+/* Give the row under the mouse a light highlight. */
 .reports-table tbody tr:hover {
     background: #fffaf5;
 }
@@ -343,6 +367,7 @@
     font-weight: 600;
 }
 
+/* Status labels are small rounded badges. */
 .status-badge {
     display: inline-block;
     padding: 5px 9px;
@@ -351,10 +376,12 @@
     font-weight: 700;
 }
 
+/* Each status has its own colour while keeping the same badge shape. */
 .status-badge.unmatched { background: #fce8e6; color: #b3261e; }
 .status-badge.matched { background: #e2f3e8; color: #237a45; }
 .status-badge.resolved { background: #eff6ff; color: #2563eb; }
 
+/* Button used to open the full report details. */
 .view-button {
     padding: 7px 11px;
     border: 1px solid #fed7aa;
@@ -371,6 +398,7 @@
     background: var(--orange-light);
 }
 
+/* Message shown when search and filters find no reports. */
 .empty-state {
     margin: 0;
     padding: 35px 24px;
@@ -379,6 +407,7 @@
     font-size: 14px;
 }
 
+/* Dark overlay behind the report details pop-up. */
 .modal-backdrop {
     position: fixed;
     z-index: 10;
@@ -390,6 +419,7 @@
     background: rgba(15, 23, 42, 0.48);
 }
 
+/* White pop-up box containing the selected report's details. */
 .report-modal {
     position: relative;
     width: min(100%, 620px);
@@ -401,6 +431,7 @@
     box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
 }
 
+/* Close button in the top-right corner of the pop-up. */
 .modal-close {
     position: absolute;
     top: 16px;
@@ -433,6 +464,7 @@
     font-weight: 700;
 }
 
+/* Report details use two columns on larger screens. */
 .details-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -460,6 +492,7 @@
     font-size: 14px;
 }
 
+/* Keeps accessibility text available to screen readers without showing it visually. */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -472,6 +505,7 @@
     white-space: nowrap;
 }
 
+/* Medium screens stack the summary cards and reduce side padding. */
 @media (max-width: 900px) {
     .staff-sidebar {
         width: 210px;
@@ -488,6 +522,7 @@
     }
 }
 
+/* Small screens move the sidebar above the page and stack the content. */
 @media (max-width: 700px) {
     .staff-page {
         display: block;
