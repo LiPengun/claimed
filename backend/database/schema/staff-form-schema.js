@@ -274,7 +274,8 @@ const staffFormSchema = new mongoose.Schema( {
     // DATE AND TIME
     "date": {
         type: Date,
-        required: [true, "This is a required field. "]
+        required: [true, "This is a required field. "],
+        // expires: "7d"
     },
     "time": {
         type: String
@@ -303,6 +304,11 @@ const staffFormSchema = new mongoose.Schema( {
     // REJECTING FIELDS.
     "non_matching_document_ids": {
         type: [Number]
+    },
+
+    "status": {
+        type: String,
+        default: "Found. "
     },
 
     // For entering deletion timer.

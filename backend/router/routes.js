@@ -319,6 +319,8 @@ router.route("/staff/item/delete/:id")
     Unlike with reject functionality, the id url param is not needed. It exists because the current (staff/client) document is being looked at.
 
     Validated documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
+    All validated reports are sent to the "accepted_forms" collection of the database, with a much smaller and flexible schema.
+    It's in there where reports can be set to returned.
  */
 router.route("/staff/item/:id/validate-reports")
     .patch(staffFormControllers.staffValidateReports);
@@ -340,8 +342,9 @@ router.route("/staff/item/:id/validate-reports")
 
     Rejected document use the "non_matching_document_ids" array field of each staff/client schema.
  */
-router.route("/:user_type/item/:id/reject-reports") //
+router.route("/:user_type/item/:id/reject-reports")
     .patch(staffFormControllers.staffRejectReports);
+
 
 /*
     GET /item/get
@@ -372,7 +375,6 @@ router.get("/item/get", async (req, res) => {
     }
 });
 
-
 // ==========================================================
 // 9. CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
@@ -402,11 +404,26 @@ router.route("/client/item/delete/:id")
 // ==========================================================
 // 8. ACCEPTED ITEM ROUTES
 // ==========================================================
-router.route("/accepted-items/get/add")
+
+// Get all documents from the collection.
+router.route("/validated/get/all")
     .get(acceptedFormControlers.getAllAcceptedForms);
 
-router.route("/accepted-items/get/single")
+// Get validated 2 validated items. Two documents are linked by validated matching by staff.
+router.route("/validated/get/single/:id")
     .get(acceptedFormControlers.getCertainAcceptedForms);
+
+/*
+    SET RETURNED STATUS.
+    Needs json request fields:
+    {
+        "matching_id": Number,
+    }
+    This field can be seen from the validated reports.
+ */
+router.route("/validated/item/:id/set-status-returned")
+    .patch(acceptedFormControlers.setReturned);
+
 
 // Export the router so server.js can use these routes.
 module.exports = router;

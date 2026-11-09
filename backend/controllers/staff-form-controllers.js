@@ -219,8 +219,6 @@ const staffRejectReports = async (request, response) => {
         // Gets the documents from the body object.
         const clientDocument = await ClientForm.ClientModel.findById(request.body.client_document_id);
         const staffDocument = await StaffForm.StaffModel.findById(request.body.staff_document_id);
-        //const clientDocument = request.body[0].document_type === "client_form" ? request.body[0] : request.body[1]; // Must checks document type.
-        //const staffDocument = request.body[1].document_type === "staff_form" ? request.body[1] : request.body[0]; // Must be staff document.
 
         const hasMadeNonCompatible = await matchingControllers.makeIncompatible(clientDocument, staffDocument);
 

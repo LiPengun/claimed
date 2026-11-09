@@ -125,6 +125,9 @@ async function validateDocuments(clientDocument, staffDocument) {
         staffDocument.matching_id = id;
         clientDocument.matching_id = id;
 
+        staffDocument.status = "validated";
+        clientDocument.status = "validated";
+
         // _id field of documents are unaffected to keep documents from being duplicated. Ideally there should only be 2 connected documents.
         // For document id from the previous collection they were in.
         staffDocument.matched_with_document_id = clientDocument._id;
@@ -135,8 +138,8 @@ async function validateDocuments(clientDocument, staffDocument) {
         await ClientForm.AcceptModel.create(clientDocument);
 
         // Deletes the items from the respective collections. COMMENT THEM if you want to keep them on collection.
-        // await StaffForm.StaffModel.findByIdAndDelete(staffDocument._id);
-        // await ClientForm.ClientModel.findByIdAndDelete(clientDocument._id);
+        //await StaffForm.StaffModel.findByIdAndDelete(staffDocument._id);
+        //await ClientForm.ClientModel.findByIdAndDelete(clientDocument._id);
 
         console.log(staffDocument);
         console.log(clientDocument);
@@ -153,8 +156,7 @@ async function validateDocuments(clientDocument, staffDocument) {
     }
 }
 
-
-
+// The actual functionality to making the two documents "reject" each other, by adding each other's _id into their "non_matching_document_ids" array.
 async function makeIncompatible (clientDocument, staffDocument) {
     try {
         staffDocument = JSON.parse(JSON.stringify(staffDocument));
@@ -192,15 +194,6 @@ async function makeIncompatible (clientDocument, staffDocument) {
     catch (error) {
         console.log(error);
         return false;
-    }
-}
-
-async function ignoreIncompaibleDocuments (mainDocument, oppositeDocuments) {
-    const incompatibleDocumentIds = mainDocument.non_matching_document_ids;
-    for (const value in incompatibleDocumentIds) {
-        for (let i = 0; i<oppositeDocuments.length; i++) {
-
-        }
     }
 }
 

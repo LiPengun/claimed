@@ -29,10 +29,11 @@ const getAllAcceptedForms = async (request, response) => {
 
 const getCertainAcceptedForms = async (request, response) => {
     try {
+        const document = await AcceptForm.AcceptModel.findById(request.params.id);
         // Gets document through aggregate matching, for documents sharing the matching id. Should be 2 documents per search.
         const certainAcceptedForms = await AcceptForm.AcceptModel.aggregate([{
             $match: {
-                "matching_id": request.body.matching_id
+                "matching_id": document.matching_id
             }
         }]);
         if (!certainAcceptedForms) {
@@ -55,7 +56,35 @@ const getCertainAcceptedForms = async (request, response) => {
     }
 }
 
+/*
+    sets status of validated documents to return using the documents aggregated by "matching_id". 2 Documents are updated.
+    requires "matching_id" field of the schema.
+ */
+const setReturned = async (request, response) => {
+    try {
+        const hasSetReturned = await AcceptForm.AcceptModel.updateMany({
+                "matching_id": request.body.matching_id
+            },
+            {$set: {"status": "returned"}}
+        );
+
+        const message = "Items have been set to returned!"
+        console.log(message);
+        response.status(200).json({
+            message
+        });
+    } catch (error) {
+        console.log(error);
+        response.status(404).json({
+            message
+        });
+
+    }
+}
+
+
 module.exports = {
     getAllAcceptedForms,
-    getCertainAcceptedForms
+    getCertainAcceptedForms,
+    setReturned
 }

@@ -19,6 +19,14 @@ const acceptedFormSchema = new mongoose.Schema({
     },
     "matched_with_document_id": { // For seeing which document this document was matched with from client/staff form collections.
         type: Number
+    },
+    "status" : {
+        type: String
+    },
+    "validated_at": {
+        type: Date,
+        default: Date.now(),
+        //expires: "7d"
     }
     /*
         SMALL SCHEMA.
