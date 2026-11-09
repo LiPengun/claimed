@@ -3,12 +3,15 @@
 
         For handling staff forms with the database.
         Use the general controllers page for more general focused functionality with the frontend.
+
  */
 
 const StaffForm = require("../database/schema/staff-form-schema");
-const generalControllers = require("./general-controllers"); // For json to html parsing functions. Useless if the frontend does the parsing instead.
+const generalControllers = require("./general-controllers");
 const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
+const AcceptForm = require("../database/schema/accepted-forms-schema");
+const clientFormControllers = require("./client-form-controllers");
 
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
@@ -37,10 +40,18 @@ const staffGetAllItems = async (request, response)=>{
     }
 }
 
+/*
+    parameters:
+    {
+        "_id" : NUMBER,
+        "page_index": NUMBER, // For pagination. Default is 0.
+        "page_limit": NUMBER, // For pagination. Default is 10.
+    }
+ */
 const staffGetSingleItem = async (request, response) => {
     try {
         // Gets the item document from the server.
-        const mainDocument = await StaffForm.StaffModel.findById(request.params.id);
+        const mainDocument = request.params.user_type === "staff" ? await StaffForm.StaffModel.findById(request.params.id) : null;
         if (!mainDocument) {
             throw new Error ("No document found! ");
         }
@@ -48,10 +59,15 @@ const staffGetSingleItem = async (request, response) => {
             // Do matching. Opposite model is necessary second parameter.
             const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, ClientForm.ClientModel);
 
+            // Do pagination.
+            const pageLimit = request.body.page_limit;
+            const pageIndex = request.body.page_index;
+            const paginatedDocuments = await generalControllers.paginateDocuments(matchingDocuments, pageLimit, pageIndex);
+
             // Sends main document and matching documents.
             response.status(200).json({
                 mainDocument,
-                matchingDocuments
+                paginatedDocuments
             });
 
             console.log("Document has been shown to the front page! ");
@@ -144,23 +160,31 @@ const staffDeleteItem = async (request, response) => {
 /*
     REPORT/ITEM VALIDATION.
     This is for when lost items have been physically returned to the customer.
-    The idea is to have items be given an array of 2 objects, one that is the main document,
-    and the other the opposite document from the matching array shown from getsingle.
-    It's important to know that no matter which staff/client document is being looked at, they need to be in the correct array order.
-    CLIENT document NEEDS to be on the [0] of array, and STAFF document NEEDS to be on the [1] of array.
+    The idea is to have items be given an object of 2 id fields,
+    function gets both documents from their respective collections using those fields.
+    Then validates those documents using the dedicated function for that.
+    This function is a data sender to the frontend.
 
-    Required body type: JSON array of 2 objects.
+    Required body type: JSON array of 2 id fields.
     eg.
-    [
-        clientDocument,
-        staffDocument
-    ]
+    {
+        "client_document_id", // For getting a document using the document field id.
+        "staff_document_id
+    }
  */
 const staffValidateReports = async (request, response) => {
     try {
-        // Gets the documents from the body array.
-        const clientDocument = request.body[0]; // Must be client document.
-        const staffDocument = request.body[1]; // Must be staff document.
+        // Gets the documents from the body object.
+        const clientDocument = await ClientForm.ClientModel.findById(request.body.client_document_id);
+        const staffDocument = await StaffForm.StaffModel.findById(request.body.staff_document_id);
+
+        // Find the report with the highest numeric ID.
+        const mostRecentDocument = await AcceptForm.AcceptModel.findOne().sort({ "_id": -1 });
+        // Give the new report its numeric ID.
+        staffDocument._id = mostRecentDocument
+            ? mostRecentDocument._id + 1
+            : 0;
+        clientDocument._id = staffDocument._id +1;
 
         // Handles validate process for both documents.
         const areAccepted = await matchingControllers.validateDocuments(
@@ -190,12 +214,49 @@ const staffValidateReports = async (request, response) => {
     }
 }
 
+const staffRejectReports = async (request, response) => {
+    try {
+        // Gets the documents from the body object.
+        const clientDocument = await ClientForm.ClientModel.findById(request.body.client_document_id);
+        const staffDocument = await StaffForm.StaffModel.findById(request.body.staff_document_id);
+        //const clientDocument = request.body[0].document_type === "client_form" ? request.body[0] : request.body[1]; // Must checks document type.
+        //const staffDocument = request.body[1].document_type === "staff_form" ? request.body[1] : request.body[0]; // Must be staff document.
+
+        const hasMadeNonCompatible = await matchingControllers.makeIncompatible(clientDocument, staffDocument);
+
+        if (!hasMadeNonCompatible || !request.body.document_type) {
+            response.status(404).json({
+                message: "Items have not been made incompatible or document type not specified. "
+            });
+        }
+        else {
+            // Does the get request again, but with rejected id array should make opposite documents with the array incompatible.
+            if (request.body.document_type === "staff_form") {
+                await staffGetSingleItem(request, response);
+            }
+            else if (request.body.document_type === "client_form") {
+                await clientFormControllers.clientGetSingleItem(request, response);
+            }
+            console.log("Items have been rejected! ");
+        }
+    }
+    catch (error) {
+        console.log(error);
+
+        // Sends json error.
+        response.status(404).json({
+            message: error.message
+        });
+    }
+}
+
 module.exports = {
     staffGetAllItems,
     staffGetSingleItem,
     staffPostItem,
     staffPatchItem,
     staffDeleteItem,
-    staffValidateReports
+    staffValidateReports,
+    staffRejectReports
 }
 

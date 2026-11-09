@@ -10,6 +10,11 @@ const clientFormSchema = new mongoose.Schema({
     "_id": {
         type: Number
     },
+    "document_type": {
+        type: String,
+        default: "client_form"
+    },
+
     "category": {
         type: String,
         required: [true, "This is a required field"]
@@ -277,15 +282,17 @@ const clientFormSchema = new mongoose.Schema({
     },
 
 
-    // MATCHING FIELD. When documents are validated.
-    "document_type": {
-        type: String
-    },
+    // MATCHING FIELDS. When documents are validated.
     "matching_id": { // For getting documents of the same id. Should be maximum 2 per search.
         type: Number
     },
     "matched_with_document_id": { // For seeing which document this document was matched with from client/staff form collections.
         type: Number
+    },
+
+    // REJECTING FIELDS.
+    "non_matching_document_ids": {
+        type: [Number]
     },
 
     // For entering deletion timer.

@@ -5,6 +5,10 @@
 const mongoose = require("mongoose");
 
 const acceptedFormSchema = new mongoose.Schema({
+    "_id" : {
+        type: Number,
+    },
+
     // For get requests of documents through ids.
     // MATCHING FIELD. When documents are validated.
     "document_type": {

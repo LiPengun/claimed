@@ -273,12 +273,16 @@ router.get("/api/venues/:id/qr/download", async (req, res) => {
 // 8. STAFF ITEM ROUTES
 // ==========================================================
 
+/*
+    get
+ */
+
 // Get all items registered by staff.
-router.route("/staff/item/get")
+router.route("/staff/item/get/all")
     .get(staffFormControllers.staffGetAllItems);
 
-// Get one item using its ID.
-router.route("/staff/item/get/:id")
+// Get one item.
+router.route("/:user_type/item/get/single/:id")
     .get(staffFormControllers.staffGetSingleItem);
 
 // Add a newly found item.
@@ -295,10 +299,49 @@ router.route("/staff/item/patch/:id")
 router.route("/staff/item/delete/:id")
     .delete(staffFormControllers.staffDeleteItem);
 
-// Staff VALIDATE report.
-router.route("/staff/item/validate-reports")
+
+
+/* Staff VALIDATE report. Needs json fields.
+    The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
+    This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
+    On the frontpage there is a "validate"/"reject" button on each matching report of the array being shown.
+    When clicked on "validate", the matching document will call staffValidateReports in staffFormControllers, and must also send a json to the backend.
+
+    json NEEDS fields Number "client_document_id", Number "staff_document_id"
+
+    eg. /staff/item/11/validate-reports
+    {
+        "client_document_id": 17, // equals client object of field "_id" : 17.
+        "staff_document_id": 11, // equals staff object of field "_id" : 11.
+    }
+
+    Notice how the 11 number (which is the id param of the single document being looked at).
+    Unlike with reject functionality, the id url param is not needed. It exists because the current (staff/client) document is being looked at.
+
+    Validated documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
+ */
+router.route("/staff/item/:id/validate-reports")
     .patch(staffFormControllers.staffValidateReports);
 
+/* Staff REJECT report. Needs json fields.
+    The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
+    This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
+    On the frontpage there is a "validate"/"reject" button on each matching report of the array being shown.
+    When clicked on reject, the matching document will call staffRejectReports in staffFormControllers, and must also send a json to the backend.
+
+    json NEEDS fields Number "client_document_id", Number "staff_document_id", String "document_type".
+
+    eg. /staff/item/11/reject-reports // Notice how the 11 number (which is the id param of the single document being looked at). This and ":user_type" are necessary params for this functionality.
+    {
+        "client_document_id": 17, // equals client object of field "_id" : 17.
+        "staff_document_id": 11, // equals staff object of field "_id" : 11.
+        "document_type" : "staff_form", // Of the main report being looked at, not any element of the matched array. This field is part of the schema, and must be either "staff_form" or "client_form".
+    }
+
+    Rejected document use the "non_matching_document_ids" array field of each staff/client schema.
+ */
+router.route("/:user_type/item/:id/reject-reports") //
+    .patch(staffFormControllers.staffRejectReports);
 
 /*
     GET /item/get
@@ -334,11 +377,12 @@ router.get("/item/get", async (req, res) => {
 // 9. CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
 
-// Submit a customer's lost item report through the API.
-router.route("/client/item/get")
+// Gets the customer's lost item report through the API.
+router.route("/client/item/get/all")
     .get(clientFormControllers.clientGetAllItems);
 
-router.route("/client/item/get/:id")
+// Get one item.
+router.route("/:user_type/item/get/single/:id")
     .get(clientFormControllers.clientGetSingleItem);
 
 router.route("/client/item/post")
@@ -352,7 +396,7 @@ router.route("/client/item/patch/:id")
     .patch(clientFormControllers.clientPatchItem);
 
 router.route("/client/item/delete/:id")
-    .delete(clientFormControllers.clientDeleteItem)
+    .delete(clientFormControllers.clientDeleteItem);
 
 
 // ==========================================================
