@@ -12,6 +12,7 @@ const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
 const AcceptForm = require("../database/schema/accepted-forms-schema");
 const clientFormControllers = require("./client-form-controllers");
+const fs = require("fs");
 
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
@@ -83,38 +84,54 @@ const staffGetSingleItem = async (request, response) => {
     }
 }
 
+
 const staffPostItem = async (request, response) => {
     try {
-        // Copy the answers submitted by the staff.
+        // Get the form answers sent by the staff member.
         const requestedBody = {
             ...request.body
         };
 
-        // Find the report with the highest numeric ID.
+        // If a photo was uploaded, save its path with the item details.
+        if (request.file) {
+            requestedBody.image = "/uploads/" + request.file.filename;
+        }
+
+        // Find the latest item so we can give the new one an ID.
         const mostRecentDocument = await StaffForm.StaffModel.findOne()
             .sort({ "_id": -1 });
 
-        // Give the new report its numeric ID.
         requestedBody._id = mostRecentDocument
             ? mostRecentDocument._id + 1
             : 0;
 
+        // Save the item details and photo path to MongoDB.
         const savedReport = await StaffForm.StaffModel.create(requestedBody);
+
         response.status(201).json({
             data: {
-                "staff_submitted_form": savedReport
+                staff_submitted_form: savedReport
             }
         });
-    }
-    catch (error) {
+
+    } catch (error) {
         console.log(error);
 
-        // Sends json error.
-        response.status(404).json({
+        // Delete the uploaded photo if the item could not be saved.
+        if (request.file) {
+            try {
+                await fs.promises.unlink(request.file.path);
+            } catch (fileError) {
+                console.log("Could not delete uploaded photo:", fileError.message);
+            }
+        }
+
+        response.status(400).json({
             message: error.message
         });
     }
 }
+
 
 const staffPatchItem = async (request, response) => {
     try {
