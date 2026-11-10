@@ -10,6 +10,7 @@ const generalControllers = require("./general-controllers"); // For json to html
 const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
 const fs = require("fs");
+const { isValidImage } = require("../uploads/photo-upload");
 
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
@@ -71,6 +72,15 @@ const staffGetSingleItem = async (request, response) => {
 
 const staffPostItem = async (request, response) => {
     try {
+        // Check that the uploaded file is actually a supported image.
+        if (request.file) {
+            const validImage = await isValidImage(request.file.path);
+
+            if (!validImage) {
+                throw new Error("The uploaded file is not a valid JPG, PNG or WebP image.");
+            }
+        }
+
         // Get the form answers sent by the staff member.
         const requestedBody = {
             ...request.body
