@@ -9,3 +9,11 @@ config.env
 # Generated QR code images
 venue-V*.png
 venue-test.png
+
+
+# Ignore test photographs.
+test-photo.jpg
+
+# Ignore uploaded photographs, but keep the Multer code.
+backend/uploads/*
+!backend/uploads/photo-upload.js

@@ -24,6 +24,8 @@ const StaffForm = require("../database/schema/staff-form-schema");
 
 // Import controllers for staff, customers and general pages.
 const staffFormControllers = require("../controllers/staff-form-controllers");
+// Handles photos uploaded with the staff found-item form.
+const upload = require("../uploads/photo-upload");
 const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
 
@@ -280,9 +282,9 @@ router.route("/staff/item/get")
 router.route("/staff/item/get/:id")
     .get(staffFormControllers.staffGetSingleItem);
 
-// Add a newly found item.
+// Add a found item and accept one photo with the report.
 router.route("/staff/item/post/")
-    .post(staffFormControllers.staffPostItem);
+    .post(upload.single("image"), staffFormControllers.staffPostItem);
 
 // Update an existing item.
 router.route("/staff/item/patch/:id")
