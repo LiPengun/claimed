@@ -2,6 +2,7 @@
 const multer = require("multer");
 const path = require("path");
 const crypto = require("crypto");
+const fs = require("fs");
 
 // Set where the uploaded photos will be saved.
 const storage = multer.diskStorage({
@@ -43,4 +44,39 @@ const upload = multer({
     }
 });
 
+
+
+
+// Check the actual file contents to identify the image format.
+async function isValidImage(filePath) {
+    const file = await fs.promises.open(filePath, "r");
+
+    try {
+        const buffer = Buffer.alloc(12);
+        const { bytesRead } = await file.read(buffer, 0, 12, 0);
+
+        // Check for a JPEG image.
+        const isJpeg = bytesRead >= 3 &&
+            buffer.subarray(0, 3).equals(Buffer.from([0xFF, 0xD8, 0xFF]));
+
+        // Check for a PNG image.
+        const isPng = bytesRead >= 8 &&
+            buffer.subarray(0, 8).equals(
+                Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+            );
+
+        // Check for a WebP image.
+        const isWebp = bytesRead >= 12 &&
+            buffer.toString("ascii", 0, 4) === "RIFF" &&
+            buffer.toString("ascii", 8, 12) === "WEBP";
+
+        return isJpeg || isPng || isWebp;
+    } finally {
+        await file.close();
+    }
+}
+
+
 module.exports = upload;
+module.exports.isValidImage = isValidImage;
+
