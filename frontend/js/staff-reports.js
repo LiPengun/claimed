@@ -264,3 +264,8 @@ document.addEventListener("keydown", function (event) {
 // Fill the cards and table when the page first loads.
 updateSummary();
 renderReports();
+
+// Shared staff code (js/staff-common.js): checks someone is logged in and
+// fills in the sidebar (venue name, email, "Kept too long" count), the same
+// as every other staff page. The reports themselves are still the sample data above.
+startStaffPage();
