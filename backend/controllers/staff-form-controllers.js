@@ -10,15 +10,13 @@ const StaffForm = require("../database/schema/staff-form-schema");
 const generalControllers = require("./general-controllers");
 const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
-
-const fs = require("fs");
-const { isValidImage } = require("../uploads/photo-upload");
-
 const AcceptForm = require("../database/schema/accepted-forms-schema");
 const clientFormControllers = require("./client-form-controllers");
+
+
+
 const fs = require("fs");
 const { isValidImage } = require("../uploads/photo-upload");
-
 
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
