@@ -1,304 +1,666 @@
 /* ==========================================================
-   Claimed - css/staff.css  (STAFF REPORT PAGES)
-   Page-specific styles for staff/reports.html.
-   Shared colours, buttons and base styles come from style.css.
+   Claimed - css/staff.css  (STAFF PAGES)
+   Pages inside the staff/ folder link to this file LAST, after
+   css/style.css and css/admin.css. admin.css already gives us the
+   sidebar, top bar, stat cards and panels, so staff pages look the
+   same as the admin pages. This file only adds the extra bits.
+
+   Sections in this file (in order):
+     1. Top bar button
+     2. Search box and filters (the toolbar)
+     3. Table of found items
+     4. Status label colours
+     5. Smaller screens
+     6. Item details page
+     7. Sidebar count circle and Kept too long page
+     8. Lost reports page (staff/reports.html)
    ========================================================== */
 
-/* The page uses a sidebar and a main content area side by side. */
-.staff-page {
+
+/* ==========================================================
+   1. TOP BAR BUTTON ("+ Log found item")
+   ========================================================== */
+
+.admin-top .btn {
+    padding: 10px 18px;
+    white-space: nowrap;      /* keeps "+ Log found item" on one line */
+}
+
+/* The staff dashboard has 3 stat cards, so 3 equal columns instead of admin.css's 4 */
+.stat-grid.three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+/* Orange number on the "Need attention" card */
+.orange-text {
+    color: var(--orange);
+}
+
+
+/* ==========================================================
+   2. SEARCH BOX AND FILTERS
+   ========================================================== */
+
+/* Search box on the left takes the space, dropdowns sit on the right */
+.toolbar {
     display: flex;
-    min-height: 100vh;
-    background: #f8fafc;
+    gap: 8px;
+    margin-bottom: 14px;
 }
 
-/* Left-hand navigation area for the staff portal. */
-.staff-sidebar {
-    width: 248px;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    padding: 24px 16px;
-    background: white;
-    border-right: 1px solid var(--border);
-}
-
-.staff-sidebar .logo {
-    padding: 0 10px 24px;
-    border-bottom: 1px solid var(--border);
-}
-
-/* Venue name and portal label shown below the logo. */
-.staff-venue {
+.search-box {
+    flex: 1;
+    height: 42px;
+    padding: 0 12px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 22px 10px;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--grey);
 }
 
-.staff-venue > span:last-child,
-.staff-user > span:last-child {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
+/* The orange ring when you click into the search box */
+.search-box:focus-within {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
 }
 
-.staff-venue strong,
-.staff-user strong {
-    overflow: hidden;
-    font-size: 13px;
-    text-overflow: ellipsis;
+.search-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.toolbar select {
+    min-width: 140px;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.toolbar select:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+
+/* ==========================================================
+   3. TABLE OF FOUND ITEMS
+   ========================================================== */
+
+/* The white box around the table (same border as the panels) */
+.table-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;           /* keeps the rounded corners on the table */
+}
+
+/* Lets you swipe the table sideways if the screen is too narrow */
+.table-scroll {
+    overflow-x: auto;
+}
+
+.table-card table {
+    width: 100%;
+    border-collapse: collapse;  /* one thin line between cells instead of two */
+    font-size: 14px;
+}
+
+/* Column headings: small grey capitals on a light grey strip */
+.table-card th {
+    padding: 11px 14px;
+    text-align: left;
+    background: #fafafa;
+    border-bottom: 1px solid var(--border);
+    color: var(--grey);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     white-space: nowrap;
 }
 
-.staff-venue small,
-.staff-user small {
+.table-card td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+/* Hand cursor and a pale orange highlight, so it's clear rows can be clicked */
+.table-card tbody tr {
+    cursor: pointer;
+}
+
+.table-card tbody tr:hover {
+    background: #fffaf6;
+}
+
+/* "Loading..." / "No items match" row: grey and centred, no hover */
+.table-message {
+    padding: 28px 14px !important;
+    text-align: center;
+    color: var(--grey);
+    white-space: normal !important;
+}
+
+.table-card tbody tr:has(.table-message) {
+    cursor: default;
+    background: none;
+}
+
+/* ---------- First column: picture, name and reference ---------- */
+.item-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.table-thumb {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #f7f8fa;
+    display: flex;              /* these 3 lines centre the picture */
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.item-cell > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.item-name {
+    font-weight: 600;
+}
+
+.item-name:hover {
+    color: var(--orange);
+}
+
+/* Small grey line under the name. Long descriptions get cut off with ... */
+.item-sub {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--grey);
     font-size: 12px;
 }
 
-/* Small initials boxes used for the venue and staff member. */
-.staff-venue-icon,
-.staff-avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    flex-shrink: 0;
-    border-radius: 9px;
-    background: var(--orange-light);
-    color: var(--orange);
-    font-weight: 700;
+/* The ">" at the end of each row */
+.chevron {
+    color: #9ca3af;
+    font-size: 20px;
+    text-align: right;
 }
 
-.staff-avatar {
-    border-radius: 50%;
+/* "Showing 5 of 12 items" under the table */
+.table-footer {
+    padding: 12px 14px;
+    color: var(--grey);
     font-size: 13px;
 }
 
-/* Navigation links inside the sidebar. */
-.staff-nav {
+
+/* ==========================================================
+   4. STATUS LABEL COLOURS
+   .status, .green and .grey are already in admin.css.
+   These add the other colours used for found items.
+   ========================================================== */
+
+.status.orange { background: var(--orange-light); color: #c2410c; border-color: #fed7aa; }
+.status.blue   { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+.status.red    { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+
+/* ==========================================================
+   5. SMALLER SCREENS
+   ========================================================== */
+
+/* Laptops: dropdowns go on a second line under the search box */
+@media (max-width: 1100px) {
+    .toolbar {
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        flex-basis: 100%;
+    }
+
+    .toolbar select {
+        flex: 1;
+    }
+}
+
+/* Phones: everything stacked, button a bit smaller */
+@media (max-width: 700px) {
+    .admin-top .btn {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .toolbar {
+        flex-direction: column;
+    }
+
+    /* 3 stat cards don't fit side by side on a phone, so stack them */
+    .stat-grid.three {
+        grid-template-columns: 1fr;
+    }
+
+    /* flex: none stops them getting squashed flat when stacked */
+    .search-box,
+    .toolbar select {
+        flex: none;
+        width: 100%;
+    }
+}
+
+
+/* ==========================================================
+   6. ITEM DETAILS PAGE  (staff/item-details.html)
+   ========================================================== */
+
+/* "← Found items" above the page title */
+.back-link {
+    color: var(--grey);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.back-link:hover {
+    color: var(--orange);
+}
+
+/* Edit and Delete side by side in the top bar */
+.top-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.top-actions .btn {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* White button with red text, for deleting */
+.btn-danger {
+    background: white;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+/* The item on the left, the matches on the right */
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 16px;
+    align-items: start;          /* each panel is only as tall as it needs */
+}
+
+/* Grey box for the photo (or the big icon if there's no photo) */
+.item-photo {
+    height: 220px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    background: #f7f8fa;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--grey);
+}
+
+.item-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;           /* fills the box without stretching */
+}
+
+.photo-icon {
+    font-size: 54px;
+}
+
+/* Ref number + name on the left, status on the right */
+.item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.item-head h2 {
+    margin: 4px 0 0;
+    font-size: 20px;
+}
+
+/* Small orange capitals, e.g. "REF #3" */
+.eyebrow {
+    color: var(--orange);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Wider labels than the admin "Venue details" card, for labels like "Lock screen" */
+.details.wide {
+    grid-template-columns: 130px 1fr;
+}
+
+/* Pale orange box for the extra details */
+.extra-box {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    background: var(--orange-light);
+    font-size: 14px;
+}
+
+.extra-box strong {
+    color: #c2410c;
+    font-size: 13px;
+}
+
+.extra-box p {
+    margin: 4px 0 0;
+}
+
+/* ---------- Edit form ---------- */
+.edit-form {
+    max-width: none;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.edit-form h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+/* Date and time side by side */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Same look as the text boxes */
+.edit-form textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+}
+
+.edit-form textarea:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+.form-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.form-buttons .btn-outline {
+    border: 1px solid var(--border);   /* admin.css removes button borders in forms */
+}
+
+/* Space under the green/red message at the top */
+#page-message {
+    margin: 0 0 16px;
+}
+
+/* ---------- Possible matches ---------- */
+.small-hint {
+    margin: 0 0 6px;
+    font-size: 13px;
+}
+
+.match-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.match-list li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+}
+
+/* The round % circle */
+.score-ring {
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    border: 4px solid #fed7aa;
+    border-radius: 50%;
+    color: var(--orange);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Name, email and tags take up the middle */
+.match-info {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 5px;
 }
 
-.staff-nav a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 14px;
-    border-radius: 8px;
-    color: var(--grey);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.staff-nav a::before {
-    width: 6px;
-    height: 6px;
-    border: 1px solid #9ca3af;
-    border-radius: 50%;
-    content: "";
-}
-
-.staff-nav a:hover {
-    background: #f3f4f6;
-}
-
-/* Highlight the page that is currently selected. */
-.staff-nav a.active {
-    background: var(--orange-light);
-    color: var(--orange);
-}
-
-.staff-nav a.active::before {
-    border-color: var(--orange);
-    background: var(--orange);
-}
-
-/* User information is pushed to the bottom of the sidebar. */
-.staff-user {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: auto;
-    padding: 18px 6px 0;
-    border-top: 1px solid var(--border);
-}
-
-/* Main area grows to use the space left after the sidebar. */
-.staff-main {
-    flex: 1;
-    min-width: 0;
-}
-
-/* Top section containing the page title and temporary-data notice. */
-.staff-topbar {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 38px 42px 30px;
-    border-bottom: 1px solid var(--border);
-    background: white;
-}
-
-.staff-topbar h1 {
-    margin: 7px 0 6px;
-    font-size: 28px;
-    letter-spacing: -0.02em;
-}
-
-.staff-topbar p {
-    margin: 0;
-    color: var(--grey);
-}
-
-/* Makes it clear that the displayed reports are not real database records. */
-.temporary-badge {
-    padding: 8px 12px;
-    border: 1px solid #fed7aa;
-    border-radius: 999px;
-    background: var(--orange-light);
-    color: #c2410c;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-/* Keeps the dashboard content centred and gives it space around the edges. */
-.staff-content {
-    max-width: 1500px;
-    margin: 0 auto;
-    padding: 30px 42px 50px;
-}
-
-/* Three summary cards sit in a row on larger screens. */
-.summary-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    margin-bottom: 24px;
-}
-
-/* Each card contains an icon, label, number and short explanation. */
-.summary-card {
-    display: grid;
-    grid-template-columns: 42px 1fr;
-    column-gap: 13px;
-    align-items: center;
-    padding: 20px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: white;
-}
-
-/* Shared layout for the icons inside the summary cards. */
-.summary-icon {
-    display: flex;
-    grid-row: span 3;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    font-size: 20px;
-}
-
-/* Different icon colours help distinguish the summary cards. */
-.summary-icon.orange { background: var(--orange-light); color: var(--orange); }
-.summary-icon.amber { background: #fffbeb; color: #d97706; }
-.summary-icon.green { background: #f0fdf4; color: #15803d; }
-
-.summary-label {
-    color: var(--grey);
-    font-size: 13px;
-}
-
-.summary-card strong {
-    margin: 2px 0;
-    font-size: 28px;
-}
-
-.summary-card small {
-    color: var(--grey);
-    font-size: 12px;
-}
-
-/* White panel containing the search tools and report table. */
-.reports-panel {
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: white;
-}
-
-/* Places the panel title on the left and search box on the right. */
-.panel-heading {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 22px 24px 18px;
-}
-
-.panel-heading h2 {
-    margin: 0 0 5px;
-    font-size: 18px;
-}
-
-.panel-heading p {
-    margin: 0;
-    font-size: 13px;
-}
-
-/* Search input styling; the JavaScript supplies the search behavior. */
-.search-box {
+.match-title {
     display: flex;
     align-items: center;
     gap: 8px;
-    width: 280px;
-    padding: 0 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    flex-wrap: wrap;
+}
+
+.match-meta {
     color: var(--grey);
+    font-size: 12px;
 }
 
-.search-box:focus-within {
-    outline: 2px solid var(--orange);
+/* Small orange tags, e.g. "✓ Brand" */
+.match-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
 }
 
-.search-box input {
-    width: 100%;
-    padding: 10px 0;
-    border: 0;
-    outline: 0;
-    color: var(--text);
-    font: inherit;
+.match-tags span {
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: var(--orange-light);
+    color: #c2410c;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.review-link {
     font-size: 13px;
+    white-space: nowrap;
 }
 
-/* Row of buttons used to choose a report status. */
+/* Laptops and phones: the matches go under the item */
+@media (max-width: 1100px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Phones: smaller photo, date and time stacked, buttons smaller */
+@media (max-width: 700px) {
+    .item-photo {
+        height: 160px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .top-actions .btn {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .details.wide {
+        grid-template-columns: 110px 1fr;
+    }
+
+    /* "Review claim" goes on its own line under the match details */
+    .match-list li {
+        flex-wrap: wrap;
+    }
+
+    .match-info {
+        flex-basis: calc(100% - 64px);   /* everything except the % circle */
+    }
+
+    .review-link {
+        margin-left: 64px;               /* lines up with the text, not the circle */
+    }
+}
+
+
+/* ==========================================================
+   7. SIDEBAR COUNT CIRCLE AND KEPT TOO LONG PAGE
+   ========================================================== */
+
+/* Orange circle with a number, next to "Kept too long" in the sidebar.
+   margin-left: auto pushes it to the right-hand end of the link. */
+.side-nav .nav-count {
+    min-width: 20px;
+    height: 20px;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--orange);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;              /* these 3 lines centre the number */
+    align-items: center;
+    justify-content: center;
+}
+
+/* "hidden" has to win over display: flex above, so the circle stays hidden until it loads */
+.side-nav .nav-count[hidden] {
+    display: none;
+}
+
+/* The grey line on the "Need attention" card, now that a link comes after it */
+.stat-card .stat-note {
+    color: var(--grey);
+    font-size: 12px;
+}
+
+/* The two tables, one under the other */
+.kept-stack {
+    display: grid;
+    gap: 24px;
+}
+
+/* Lets the tables scroll sideways on phones instead of making the whole page wider */
+.kept-stack > section {
+    min-width: 0;
+}
+
+/* Heading with its count next to it, e.g. "Past the retention period  3" */
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.section-title h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+/* Rows on this page aren't clickable (they have their own buttons) */
+.kept-stack tbody tr {
+    cursor: default;
+}
+
+/* "View" and "Remove" on the right of each row */
+.row-actions {
+    text-align: right;
+}
+
+.row-actions .view-link {
+    color: var(--orange);
+}
+
+/* On phones the circle sits right after the words, not at the far end */
+@media (max-width: 700px) {
+    .side-nav .nav-count {
+        margin-left: 6px;
+    }
+}
+
+
+/* ==========================================================
+   8. LOST REPORTS PAGE  (staff/reports.html)
+   Written by Aleksandar on the staff-reports branch.
+   The sidebar, top bar, stat cards, search box and table on this
+   page come from admin.css and the sections above, so it looks the
+   same as the other staff pages. These are the extra bits it needs:
+     - the All / Unmatched / Matched / Resolved filter buttons
+     - report ID, status labels and "View details" in the table
+     - the report details pop-up
+   ========================================================== */
+
+/* ---------- Status filter buttons ---------- */
+
 .filter-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 0 24px 18px;
-    border-bottom: 1px solid var(--border);
 }
 
-/* Filter buttons are styled as rounded pills. */
+/* Rounded pill buttons */
 .filter-button {
-    padding: 8px 14px;
+    height: 42px;              /* same height as the search box next to them */
+    padding: 0 14px;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: white;
     color: var(--grey);
     cursor: pointer;
-    font: inherit;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 600;
 }
@@ -310,78 +672,42 @@
     color: var(--orange);
 }
 
-/* Allows the wide table to scroll horizontally on smaller screens. */
-.table-wrapper {
-    overflow-x: auto;
+
+/* ---------- Table extras ---------- */
+
+/* Rows here aren't clickable (they have a "View details" button instead) */
+.reports-table tbody tr {
+    cursor: default;
 }
 
-/* Main report table layout. */
-.reports-table {
-    width: 100%;
-    min-width: 900px;
-    border-collapse: collapse;
-    text-align: left;
-}
-
-.reports-table th,
-.reports-table td {
-    padding: 16px 14px;
-    border-bottom: 1px solid #f1f5f9;
-    vertical-align: middle;
-    font-size: 13px;
-}
-
-/* Header cells use smaller uppercase text to separate headings from data. */
-.reports-table th {
-    background: #fafafa;
-    color: var(--grey);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.reports-table th:first-child,
-.reports-table td:first-child {
-    padding-left: 24px;
-}
-
+/* Last column (the button) sits on the right */
 .reports-table th:last-child,
 .reports-table td:last-child {
-    padding-right: 24px;
     text-align: right;
 }
 
-/* Give the row under the mouse a light highlight. */
-.reports-table tbody tr:hover {
-    background: #fffaf5;
-}
-
+/* Orange "REP-1042" */
 .report-id {
     color: var(--orange);
     font-weight: 700;
 }
 
-.item-name {
-    color: var(--text);
-    font-weight: 600;
-}
-
-/* Status labels are small rounded badges. */
+/* Status labels. Same shape as .status in admin.css,
+   but js/staff-reports.js gives them these class names. */
 .status-badge {
     display: inline-block;
-    padding: 5px 9px;
+    padding: 3px 9px;
+    border: 1px solid;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
 }
 
-/* Each status has its own colour while keeping the same badge shape. */
-.status-badge.unmatched { background: #fce8e6; color: #b3261e; }
-.status-badge.matched { background: #e2f3e8; color: #237a45; }
-.status-badge.resolved { background: #eff6ff; color: #2563eb; }
+.status-badge.unmatched { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+.status-badge.matched   { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+.status-badge.resolved  { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
 
-/* Button used to open the full report details. */
+/* "View details" button at the end of each row */
 .view-button {
     padding: 7px 11px;
     border: 1px solid #fed7aa;
@@ -389,7 +715,7 @@
     background: white;
     color: #c2410c;
     cursor: pointer;
-    font: inherit;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 700;
 }
@@ -398,16 +724,19 @@
     background: var(--orange-light);
 }
 
-/* Message shown when search and filters find no reports. */
+/* "No reports match your search." under the table */
 .empty-state {
     margin: 0;
-    padding: 35px 24px;
+    padding: 28px 14px;
     color: var(--grey);
     text-align: center;
     font-size: 14px;
 }
 
-/* Dark overlay behind the report details pop-up. */
+
+/* ---------- Report details pop-up ---------- */
+
+/* Dark see-through background behind the pop-up */
 .modal-backdrop {
     position: fixed;
     z-index: 10;
@@ -419,7 +748,7 @@
     background: rgba(15, 23, 42, 0.48);
 }
 
-/* White pop-up box containing the selected report's details. */
+/* The white box */
 .report-modal {
     position: relative;
     width: min(100%, 620px);
@@ -431,7 +760,7 @@
     box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
 }
 
-/* Close button in the top-right corner of the pop-up. */
+/* Round "×" in the top-right corner */
 .modal-close {
     position: absolute;
     top: 16px;
@@ -464,7 +793,7 @@
     font-weight: 700;
 }
 
-/* Report details use two columns on larger screens. */
+/* The report's answers, two columns */
 .details-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -492,7 +821,7 @@
     font-size: 14px;
 }
 
-/* Keeps accessibility text available to screen readers without showing it visually. */
+/* Text for screen readers only (not shown on screen) */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -505,82 +834,13 @@
     white-space: nowrap;
 }
 
-/* Medium screens stack the summary cards and reduce side padding. */
-@media (max-width: 900px) {
-    .staff-sidebar {
-        width: 210px;
-    }
 
-    .staff-topbar,
-    .staff-content {
-        padding-right: 24px;
-        padding-left: 24px;
-    }
+/* ---------- Smaller screens ---------- */
 
-    .summary-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Small screens move the sidebar above the page and stack the content. */
+/* Phones: filter buttons share the width, pop-up is one column */
 @media (max-width: 700px) {
-    .staff-page {
-        display: block;
-    }
-
-    .staff-sidebar {
-        width: 100%;
-        min-height: auto;
-        padding: 16px 20px;
-    }
-
-    .staff-sidebar .logo {
-        padding-bottom: 16px;
-    }
-
-    .staff-venue {
-        margin: 16px 0;
-    }
-
-    .staff-nav {
-        flex-direction: row;
-        overflow-x: auto;
-    }
-
-    .staff-nav a {
-        white-space: nowrap;
-    }
-
-    .staff-user {
-        display: none;
-    }
-
-    .staff-topbar {
-        display: block;
-        padding: 28px 20px 24px;
-    }
-
-    .temporary-badge {
-        display: inline-block;
-        margin-top: 18px;
-    }
-
-    .staff-content {
-        padding: 20px;
-    }
-
-    .panel-heading {
-        display: block;
-        padding: 20px;
-    }
-
-    .search-box {
-        width: 100%;
-        margin-top: 18px;
-    }
-
-    .filter-row {
-        padding: 0 20px 18px;
+    .filter-button {
+        flex: 1;
     }
 
     .details-grid {

@@ -1,126 +1,147 @@
 <!--
     LOST REPORTS  (staff/reports.html)
-    PLACEHOLDER PAGE - not built yet.
-
-    WHAT GOES HERE
     A list of lost reports sent in through the public questionnaire: what
-    was lost, category, where and when, date sent, and status (open or
-    matched). Clicking one shows the person's answers.
+    was lost, category, colour, where and when, and status (unmatched,
+    matched or resolved). "View details" opens a pop-up with the
+    person's answers.
+
+    HOW IT WORKS
+    - Same sidebar and layout as the other staff pages (admin.css + staff.css).
+    - js/staff-common.js checks someone is logged in and fills the sidebar.
+    - js/staff-reports.js fills the cards and table. For now it uses
+      TEMPORARY SAMPLE DATA, not the database.
 
     BACKEND
-    Needs a reports collection in MongoDB (not made yet).
+    Needs a reports collection in MongoDB (not made yet). When there's a
+    GET route for it, swap sampleReports in js/staff-reports.js for that.
+
+    Styles come from css/style.css, css/admin.css and css/staff.css
+    (section 8 of staff.css has the filter buttons, status labels and pop-up).
 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- Basic information that helps the browser display this page correctly. -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reported Lost Items - Claimed</title>
+    <title>Lost reports - Claimed</title>
 
-    <!-- The same font used by the rest of the Claimed application. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- Shared colours, buttons and common page styles. -->
+    <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
-    <!-- Styles used only by this staff reports page. -->
+    <link rel="stylesheet" href="../css/admin.css">
     <link rel="stylesheet" href="../css/staff.css">
 </head>
-<body class="staff-page">
+<!-- "admin-page" gives us the same sidebar layout as the admin pages -->
+<body class="admin-page">
 
-    <!-- The sidebar gives staff a simple way to move between staff pages. -->
-    <aside class="staff-sidebar">
+    <!-- ================= SIDEBAR (same on every staff page) ================= -->
+    <aside class="sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
 
-        <!-- Temporary venue and user labels until real account data is connected. -->
-        <div class="staff-venue">
-            <span class="staff-venue-icon">V</span>
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
             <span>
-                <strong>Your venue</strong>
-                <small>Staff portal</small>
+                <strong id="venue-name">Your venue</strong>
+                <!-- Changes to "Venue admin" if an admin opens this page -->
+                <small id="user-role">Lost property team</small>
             </span>
         </div>
 
-        <!-- The active link shows which staff page is currently open. -->
-        <nav class="staff-nav" aria-label="Staff navigation">
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
             <a href="dashboard.html">Found items</a>
-            <a href="reports.html" class="active" aria-current="page">Reported lost items</a>
+            <a href="staff-report.html">Log found item</a>
+            <a href="reports.html" class="active" aria-current="page">Lost reports</a>
             <a href="matches.html">Matches</a>
+            <!-- The orange circle shows how many items are kept too long.
+                 It's filled in (and shown) by js/staff-common.js. -->
+            <a href="kept-too-long.html">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
+            <!-- Only shown to admins, so they can get back to their own pages -->
+            <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
         </nav>
 
-        <div class="staff-user">
-            <span class="staff-avatar">S</span>
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">S</span>
             <span>
-                <strong>Staff member</strong>
-                <small>Venue team</small>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
             </span>
         </div>
     </aside>
 
-    <!-- The main content area contains the heading, summary and report list. -->
-    <main class="staff-main">
-        <header class="staff-topbar">
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <!-- Top bar: page title on the left, "Log found item" button on the right -->
+        <header class="admin-top">
             <div>
-                <span class="small-title">STAFF PORTAL</span>
-                <h1>Reported Lost Items</h1>
-                <p>View and manage items reported missing by the public.</p>
+                <h1>Lost reports</h1>
             </div>
-            <span class="temporary-badge">Temporary demonstration data</span>
+            <a href="staff-report.html" class="btn btn-orange">+ Log found item</a>
         </header>
 
-        <div class="staff-content">
-            <!-- These numbers are filled by JavaScript from the sample reports. -->
-            <section class="summary-grid" aria-label="Report summary">
-                <article class="summary-card">
-                    <span class="summary-icon orange">&#128196;</span>
-                    <span class="summary-label">Total reports</span>
-                    <strong id="total-reports">0</strong>
-                    <small>All submitted reports</small>
-                </article>
-                <article class="summary-card">
-                    <span class="summary-icon amber">&#9203;</span>
-                    <span class="summary-label">Unmatched reports</span>
-                    <strong id="unmatched-reports">0</strong>
-                    <small>Waiting for a found item</small>
-                </article>
-                <article class="summary-card">
-                    <span class="summary-icon green">&#10003;</span>
-                    <span class="summary-label">Matched reports</span>
-                    <strong id="matched-reports">0</strong>
-                    <small>Connected to a found item</small>
-                </article>
+        <!-- Puts the venue name and email back in the sidebar straight away -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <p class="hint">Items reported missing by the public. Search and filter the reports for your venue.</p>
+                <!-- Remove this line once the reports come from the database -->
+                <p class="hint"><span class="status orange">Temporary sample data</span></p>
+            </div>
+
+            <!-- ---------- Stat cards (filled in by js/staff-reports.js) ---------- -->
+            <!-- "three" = 3 cards in a row instead of 4 (see css/staff.css) -->
+            <section class="stat-grid three" aria-label="Report summary">
+                <div class="stat-card">
+                    <span class="stat-icon">&#128196;</span>   <!-- page -->
+                    <small>Total reports</small>
+                    <strong id="total-reports">–</strong>
+                    <span>All submitted reports</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon red">&#9203;</span>   <!-- hourglass -->
+                    <small>Unmatched reports</small>
+                    <strong id="unmatched-reports" class="orange-text">–</strong>
+                    <span>Waiting for a found item</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon green">&#10003;</span>   <!-- tick -->
+                    <small>Matched reports</small>
+                    <strong id="matched-reports">–</strong>
+                    <span>Connected to a found item</span>
+                </div>
             </section>
 
-            <!-- Search, filters and the table of reports are grouped in this panel. -->
-            <section class="reports-panel" aria-labelledby="reports-heading">
-                <div class="panel-heading">
-                    <div>
-                        <h2 id="reports-heading">Lost item reports</h2>
-                        <p class="hint">Search and filter the reports for your venue.</p>
-                    </div>
-                    <!-- JavaScript listens to this input and redraws the table. -->
-                    <label class="search-box">
-                        <span class="visually-hidden">Search reports</span>
-                        <span aria-hidden="true">&#128269;</span>
-                        <input type="search" id="report-search" placeholder="Search reports..." autocomplete="off">
-                    </label>
-                </div>
+            <!-- ---------- Search box and status filters ---------- -->
+            <section class="toolbar">
+                <label class="search-box">
+                    <span class="visually-hidden">Search reports</span>
+                    <span aria-hidden="true">&#128269;</span>
+                    <input type="search" id="report-search" placeholder="Search ID, item, category, colour or location..." autocomplete="off">
+                </label>
 
-                <!-- Each button selects one report status, or all statuses. -->
+                <!-- Each button shows one status, or all of them -->
                 <div class="filter-row" role="group" aria-label="Filter reports by status">
                     <button class="filter-button active" type="button" data-status="all" aria-pressed="true">All</button>
                     <button class="filter-button" type="button" data-status="unmatched" aria-pressed="false">Unmatched</button>
                     <button class="filter-button" type="button" data-status="matched" aria-pressed="false">Matched</button>
                     <button class="filter-button" type="button" data-status="resolved" aria-pressed="false">Resolved</button>
                 </div>
+            </section>
 
-                <!-- JavaScript creates the table rows inside this empty tbody. -->
-                <div class="table-wrapper">
+            <!-- ---------- Table of reports ---------- -->
+            <div class="table-card">
+                <div class="table-scroll">
                     <table class="reports-table">
                         <caption class="visually-hidden">Reported lost items</caption>
                         <thead>
                             <tr>
                                 <th scope="col">Report ID</th>
-                                <th scope="col">Item name</th>
+                                <th scope="col">Item</th>
                                 <th scope="col">Category</th>
                                 <th scope="col">Colour</th>
                                 <th scope="col">Location lost</th>
@@ -129,15 +150,17 @@
                                 <th scope="col"><span class="visually-hidden">Actions</span></th>
                             </tr>
                         </thead>
+                        <!-- The script puts one row per report in here -->
                         <tbody id="reports-table-body"></tbody>
                     </table>
                 </div>
                 <p id="empty-state" class="empty-state" hidden>No reports match your search.</p>
-            </section>
+            </div>
+
         </div>
     </main>
 
-    <!-- This hidden modal is filled with the selected report's full details. -->
+    <!-- ---------- Report details pop-up (hidden until "View details" is clicked) ---------- -->
     <div class="modal-backdrop" id="report-modal" hidden>
         <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             <button type="button" class="modal-close" id="close-modal" aria-label="Close report details">&times;</button>
@@ -148,8 +171,8 @@
         </section>
     </div>
 
-    <!-- The script is loaded after the page elements so it can find and update them. -->
+    <!-- staff-common.js first: login check, sidebar and shared helpers -->
+    <script src="../js/staff-common.js"></script>
     <script src="../js/staff-reports.js"></script>
-
 </body>
 </html>
