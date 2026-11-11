@@ -6,6 +6,7 @@
 
 const StaffForm = require("../database/schema/staff-form-schema");
 const ClientForm = require("../database/schema/client-form-schema");
+const AcceptForm = require("../database/schema/accepted-forms-schema");
 
 /*
     Have the matching function be called when client/staff gets a single request.
@@ -37,8 +38,11 @@ async function doDocumentMatches(document, ClassModel) {
                     "id_type": document.id_type,
 
                     // Only shows reports from a venue.
-                    "venue": document.venue
-                },
+                    "venue": document.venue,
+
+                    // Excludes all documents that have a rejected id number matching the document's id field.
+                    "non_matching_document_ids": {$not: {$elemMatch: {$eq : document._id} }}
+                }
             },
         ]);
 
@@ -48,6 +52,7 @@ async function doDocumentMatches(document, ClassModel) {
         // For comparing each property in object. matchingPoints is the measurement for the matching.
         let matchingPoints = 0;
         let oppositeDocument;
+
         for (let i = 0; i < allOppositeDocuments.length; i++) {
             oppositeDocument = allOppositeDocuments[i];
 
@@ -110,8 +115,21 @@ async function validateDocuments(clientDocument, staffDocument) {
         staffDocument = JSON.parse(JSON.stringify(staffDocument));
         clientDocument = JSON.parse(JSON.stringify(clientDocument));
 
-        // adds id correlation that connects both. Attribute can be used for querying to find the same validated documents.
+        const recentDocument = await AcceptForm.AcceptModel.findOne()
+            .sort({ "matching_id": -1 });
+
+        console.log(recentDocument);
+        const id = recentDocument ? recentDocument.matching_id+1 : 0;
+
+        // adds id correlation/sharing that connects both. Attribute can be used for querying to find the same validated documents through shared id.
+        staffDocument.matching_id = id;
+        clientDocument.matching_id = id;
+
+        staffDocument.status = "validated";
+        clientDocument.status = "validated";
+
         // _id field of documents are unaffected to keep documents from being duplicated. Ideally there should only be 2 connected documents.
+        // For document id from the previous collection they were in.
         staffDocument.matched_with_document_id = clientDocument._id;
         clientDocument.matched_with_document_id = staffDocument._id;
 
@@ -120,8 +138,8 @@ async function validateDocuments(clientDocument, staffDocument) {
         await ClientForm.AcceptModel.create(clientDocument);
 
         // Deletes the items from the respective collections. COMMENT THEM if you want to keep them on collection.
-        // await StaffForm.StaffModel.findByIdAndDelete(staffDocument._id);
-        // await ClientForm.ClientModel.findByIdAndDelete(clientDocument._id);
+        //await StaffForm.StaffModel.findByIdAndDelete(staffDocument._id);
+        //await ClientForm.ClientModel.findByIdAndDelete(clientDocument._id);
 
         console.log(staffDocument);
         console.log(clientDocument);
@@ -138,7 +156,49 @@ async function validateDocuments(clientDocument, staffDocument) {
     }
 }
 
+// The actual functionality to making the two documents "reject" each other, by adding each other's _id into their "non_matching_document_ids" array.
+async function makeIncompatible (clientDocument, staffDocument) {
+    try {
+        staffDocument = JSON.parse(JSON.stringify(staffDocument));
+        clientDocument = JSON.parse(JSON.stringify(clientDocument));
+
+        let hasValue = false;
+
+        const staffLength = staffDocument.non_matching_document_ids.length;
+        const clientLength = clientDocument.non_matching_document_ids.length;
+        for (let i = 0; i<staffLength; i++) {
+            if (staffDocument.non_matching_document_ids[i] === clientDocument._id) {
+                hasValue = true;
+                break;
+            }
+        }
+        if (hasValue===false) {staffDocument.non_matching_document_ids[staffLength] = clientDocument._id;}
+
+        hasValue = false;
+        for (let i = 0; i<clientLength; i++) {
+            if (clientDocument.non_matching_document_ids[i] === staffDocument._id) {
+                hasValue = true;
+                break;
+            }
+        }
+        console.log(hasValue);
+        if (hasValue === false) {clientDocument.non_matching_document_ids[clientLength] = staffDocument._id;}
+
+        console.log(staffDocument);
+        console.log(clientDocument);
+        const isUpdated = await StaffForm.StaffModel.findByIdAndUpdate(staffDocument._id, staffDocument);
+        const isAlsoUpdated = await ClientForm.ClientModel.findByIdAndUpdate(clientDocument._id, clientDocument);
+
+        return !!(isUpdated && isAlsoUpdated);
+    }
+    catch (error) {
+        console.log(error);
+        return false;
+    }
+}
+
 module.exports = {
     doDocumentMatches,
-    validateDocuments
+    validateDocuments,
+    makeIncompatible
 }

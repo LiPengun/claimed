@@ -9,6 +9,11 @@ const staffFormSchema = new mongoose.Schema( {
     "_id": {
         type: Number
     },
+    "document_type": {
+        type: String,
+        default: "staff_form"
+    },
+
     "staff_name": {
         type: String
     },
@@ -203,7 +208,6 @@ const staffFormSchema = new mongoose.Schema( {
         type: String
     },
 
-    // TODO: We might not need this. Clients need this field for specific venues.
     // ID TYPE
     "id_type": {
         type: String
@@ -270,7 +274,8 @@ const staffFormSchema = new mongoose.Schema( {
     // DATE AND TIME
     "date": {
         type: Date,
-        required: [true, "This is a required field. "]
+        required: [true, "This is a required field. "],
+        // expires: "7d"
     },
     "time": {
         type: String
@@ -288,9 +293,22 @@ const staffFormSchema = new mongoose.Schema( {
         required: [true, "This is a required field. "]
     },
 
-    // MATCHING FIELD. When documents are validated.
-    "matched_with_document_id": {
+    // MATCHING FIELDS. When documents are validated.
+    "matching_id": { // For getting documents of the same id. Should be maximum 2 per search.
         type: Number
+    },
+    "matched_with_document_id": { // For seeing which document this document was matched with from client/staff form collections.
+        type: Number
+    },
+
+    // REJECTING FIELDS.
+    "non_matching_document_ids": {
+        type: [Number]
+    },
+
+    "status": {
+        type: String,
+        default: "Found. "
     },
 
     // For entering deletion timer.

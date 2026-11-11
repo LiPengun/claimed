@@ -1,3 +1,4 @@
+
 /*
     MAIN OPERATIONS PAGE
 
@@ -16,10 +17,13 @@ const app = express();
 // Middleware calls.
 // app.use(express.json()) should be used first, unless there's a need for more json technicality.
 app.use(express.json());
+
 // Serves the frontend files (html pages, style.css) so links between pages work.
 app.use(express.static(path.join(__dirname, "../frontend")));
+
+// Lets the browser access photos saved in the uploads folder.
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
 app.use("/", routes);
 
-
 module.exports = app;
-

@@ -12,6 +12,7 @@ const ClientForm = require("../database/schema/client-form-schema");
 const Venue = require("../database/schema/venue-schema");
 const StaffForm = require("../database/schema/staff-form-schema");
 const matchingControllers = require("./matching-controllers");
+const generalControllers = require("./general-controllers");
 
 const clientGetAllItems = async (request, response)=>{
     try {
@@ -54,10 +55,18 @@ const clientGetAllItems = async (request, response)=>{
     }
 }
 
+/*
+    parameters:
+    {
+        "_id" : NUMBER,
+        "page_index": NUMBER, // For pagination.
+        "page_limit": NUMBER, // For pagination.
+    }
+ */
 const clientGetSingleItem = async (request, response) => {
     try {
         // Gets the item document from the server.
-        const mainDocument = await ClientForm.ClientModel.findById(request.params.id);
+        const mainDocument = request.params.user_type === "client" ? await ClientForm.ClientModel.findById(request.params.id) : null;
         if (!mainDocument) {
             throw new Error ("No document found! ");
         }
@@ -65,13 +74,19 @@ const clientGetSingleItem = async (request, response) => {
             throw new Error("Item is not from your account! ");
         }
         else {
+            // Should clients see matching? Staff would preferably be seeing the matching documents.
             // Do matching. Opposite model is necessary second parameter.
             const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, StaffForm.StaffModel);
+
+            // Do pagination.
+            const pageLimit = request.body.page_limit;
+            const pageIndex = request.body.page_index;
+            const paginatedDocuments = await generalControllers.paginateDocuments(matchingDocuments, pageLimit, pageIndex);
 
             // Sends main document and matching documents.
             response.status(200).json({
                 mainDocument,
-                matchingDocuments
+                paginatedDocuments
             });
 
             console.log("Document has been shown to the front page! ");

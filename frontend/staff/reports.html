@@ -1,14 +1,25 @@
 <!--
     LOST REPORTS  (staff/reports.html)
-    PLACEHOLDER PAGE - not built yet.
+    Lost reports sent in by the public through the questionnaire
+    (report.html). Same layout as the Found items page: stat cards,
+    a search box and filters, then a table of every report at the venue.
+    Clicking a report opens a pop-up with all of the person's answers.
 
-    WHAT GOES HERE
-    A list of lost reports sent in through the public questionnaire: what
-    was lost, category, where and when, date sent, and status (open or
-    matched). Clicking one shows the person's answers.
+    HOW IT WORKS
+    - The scripts at the bottom (js/staff-common.js, then js/staff-reports.js) ask the backend:
+        GET /api/auth/me       -> who is logged in (staff OR admin)
+        GET /api/venues/:id    -> the venue's name for the sidebar
+        GET /report/get        -> every lost report (NEEDS ADDING TO routes.js)
+        GET /validated/get/all -> reports staff have confirmed (for the
+                                  Matched / Returned statuses)
+    - If nobody is logged in, it sends you back to staff-login.html.
+    - The search box and dropdowns filter the table straight away in the
+      browser. No extra requests to the backend.
+    - Only reports from the logged-in person's venue are shown.
 
-    BACKEND
-    Needs a reports collection in MongoDB (not made yet).
+    Styles come from css/style.css (shared), css/admin.css (sidebar, stat
+    cards, panels) and css/staff.css (the toolbar and table, plus the
+    pop-up in section 8).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -20,20 +31,161 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/staff.css">
 </head>
-<body>
+<!-- "admin-page" gives us the same sidebar layout as the admin pages -->
+<body class="admin-page">
 
-    <header class="header">
+    <!-- ================= SIDEBAR (same on every staff page) ================= -->
+    <aside class="sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
-    </header>
 
-    <!-- Simple placeholder text until the real page is built -->
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-        <span class="small-title">STAFF</span>
-        <h1>Lost reports</h1>
-        <p class="hint">A list of lost reports sent in through the public questionnaire: what was lost, category, where and when, date sent, and status (open or matched). Clicking one shows the person's answers.</p>
-        <p class="note">Coming soon. Needs a reports collection in MongoDB (not made yet).</p>
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <!-- Changes to "Venue admin" if an admin opens this page -->
+                <small id="user-role">Lost property team</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html">Found items</a>
+            <a href="staff-report.html">Log found item</a>
+            <a href="reports.html" class="active">Lost reports</a>
+            <a href="matches.html">Matches</a>
+            <!-- The orange circle shows how many items are kept too long.
+                 It's filled in (and shown) by js/staff-common.js. -->
+            <a href="kept-too-long.html">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
+            <!-- Only shown to admins, so they can get back to their own pages -->
+            <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">S</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <!-- Top bar: page title on the left, "Log found item" button on the right -->
+        <header class="admin-top">
+            <div>
+                <h1>Lost reports</h1>
+            </div>
+            <a href="staff-report.html" class="btn btn-orange">+ Log found item</a>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up.
+             (Called admin-sidebar.js but works the same on staff pages.) -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <p class="hint">Items the public have reported missing at your venue. Click a report to see all of their answers.</p>
+                <!-- Only shown if something couldn't be loaded -->
+                <p class="hint small-hint" id="page-message" hidden></p>
+            </div>
+
+            <!-- ---------- Stat cards ----------
+                 The script counts these from the real reports. "–" shows until they load. -->
+            <!-- "three" = 3 cards in a row instead of 4 (see css/staff.css) -->
+            <section class="stat-grid three">
+                <div class="stat-card">
+                    <span class="stat-icon">&#128196;</span>   <!-- page -->
+                    <small>Open reports</small>
+                    <strong id="stat-open" class="orange-text">–</strong>
+                    <span>Waiting for a found item</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon blue">&#8644;</span>   <!-- two arrows -->
+                    <small>Matched</small>
+                    <strong id="stat-matched">–</strong>
+                    <a href="matches.html" class="orange-link">Review matches</a>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon green">&#10003;</span>   <!-- tick -->
+                    <small>Returned</small>
+                    <strong id="stat-returned">–</strong>
+                    <span>Handed back to the owner</span>
+                </div>
+            </section>
+
+            <!-- ---------- Search box and filters ---------- -->
+            <section class="toolbar">
+                <label class="search-box">
+                    <span aria-hidden="true">&#128269;</span>
+                    <input type="search" id="search" placeholder="Search item, location, email or details...">
+                </label>
+
+                <!-- The script adds one option per category it finds in the reports -->
+                <select id="filter-category" aria-label="Category">
+                    <option value="">All categories</option>
+                </select>
+
+                <select id="filter-status" aria-label="Status">
+                    <option value="">All statuses</option>
+                    <option value="open">Open</option>
+                    <option value="matched">Matched</option>
+                    <option value="returned">Returned</option>
+                </select>
+            </section>
+
+            <!-- ---------- The table of lost reports ---------- -->
+            <section class="table-card">
+                <!-- table-scroll lets you swipe the table sideways on phones -->
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Category</th>
+                                <th>Lost at</th>
+                                <th>Date lost</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <!-- The script puts one row per report in here -->
+                        <tbody id="reports-table">
+                            <tr><td colspan="6" class="table-message">Loading lost reports...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- e.g. "Showing 5 of 12 reports" -->
+                <div class="table-footer">
+                    <span id="reports-count"></span>
+                </div>
+            </section>
+
+        </div>
     </main>
 
+    <!-- ---------- Report details pop-up (hidden until a report is clicked) ---------- -->
+    <div class="modal-backdrop" id="report-modal" hidden>
+        <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <button type="button" class="modal-close" id="close-modal" aria-label="Close report details">&times;</button>
+            <span class="eyebrow">Lost report</span>
+            <h2 id="modal-title">Report details</h2>
+            <p class="modal-report-id" id="modal-report-id"></p>
+            <dl class="details-grid" id="modal-details"></dl>
+        </section>
+    </div>
+
+    <!-- staff-common.js first: login check, sidebar and shared helpers -->
+    <script src="../js/staff-common.js"></script>
+    <script src="../js/staff-reports.js"></script>
 </body>
 </html>
