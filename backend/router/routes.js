@@ -24,6 +24,8 @@ const StaffForm = require("../database/schema/staff-form-schema");
 
 // Import controllers for staff, customers and general pages.
 const staffFormControllers = require("../controllers/staff-form-controllers");
+// Handles photos uploaded with the staff found-item form.
+const upload = require("../uploads/photo-upload");
 const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
 const acceptedFormControlers = require("../controllers/accept-form-controllers");
@@ -285,11 +287,9 @@ router.route("/staff/item/get/all")
 router.route("/:user_type/item/get/single/:id")
     .get(staffFormControllers.staffGetSingleItem);
 
-// Add a newly found item.
-router.route("/staff/item/post")
-    .post(staffFormControllers.staffPostItem);
-// router.route("/staff-report")
-//     .post(staffFormControllers.staffPostItem);
+// Add a found item and accept one photo with the report.
+router.route("/staff/item/post/")
+    .post(upload.single("image"), staffFormControllers.staffPostItem);
 
 // Update an existing item.
 router.route("/staff/item/patch/:id")
@@ -374,6 +374,7 @@ router.get("/item/get", async (req, res) => {
         });
     }
 });
+
 
 // ==========================================================
 // 9. CUSTOMER LOST ITEM REPORT ROUTES
