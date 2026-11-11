@@ -634,128 +634,32 @@
 
 /* ==========================================================
    8. LOST REPORTS PAGE  (staff/reports.html)
-   Written by Aleksandar on the staff-reports branch.
-   The sidebar, top bar, stat cards, search box and table on this
-   page come from admin.css and the sections above, so it looks the
-   same as the other staff pages. These are the extra bits it needs:
-     - the All / Unmatched / Matched / Resolved filter buttons
-     - report ID, status labels and "View details" in the table
-     - the report details pop-up
+   The stat cards, search box, filters, table and status labels on this
+   page use the same styles as the Found items page (sections 1 to 4).
+   This section only adds the pop-up that shows a report's answers
+   when you click a row.
    ========================================================== */
-
-/* ---------- Status filter buttons ---------- */
-
-.filter-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-/* Rounded pill buttons */
-.filter-button {
-    height: 42px;              /* same height as the search box next to them */
-    padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: white;
-    color: var(--grey);
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.filter-button:hover,
-.filter-button.active {
-    border-color: var(--orange);
-    background: var(--orange-light);
-    color: var(--orange);
-}
-
-
-/* ---------- Table extras ---------- */
-
-/* Rows here aren't clickable (they have a "View details" button instead) */
-.reports-table tbody tr {
-    cursor: default;
-}
-
-/* Last column (the button) sits on the right */
-.reports-table th:last-child,
-.reports-table td:last-child {
-    text-align: right;
-}
-
-/* Orange "REP-1042" */
-.report-id {
-    color: var(--orange);
-    font-weight: 700;
-}
-
-/* Status labels. Same shape as .status in admin.css,
-   but js/staff-reports.js gives them these class names. */
-.status-badge {
-    display: inline-block;
-    padding: 3px 9px;
-    border: 1px solid;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.status-badge.unmatched { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
-.status-badge.matched   { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
-.status-badge.resolved  { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
-
-/* "View details" button at the end of each row */
-.view-button {
-    padding: 7px 11px;
-    border: 1px solid #fed7aa;
-    border-radius: 6px;
-    background: white;
-    color: #c2410c;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.view-button:hover {
-    background: var(--orange-light);
-}
-
-/* "No reports match your search." under the table */
-.empty-state {
-    margin: 0;
-    padding: 28px 14px;
-    color: var(--grey);
-    text-align: center;
-    font-size: 14px;
-}
-
-
-/* ---------- Report details pop-up ---------- */
 
 /* Dark see-through background behind the pop-up */
 .modal-backdrop {
     position: fixed;
     z-index: 10;
     inset: 0;
-    display: flex;
+    display: flex;              /* these 3 lines centre the pop-up */
     align-items: center;
     justify-content: center;
     padding: 20px;
     background: rgba(15, 23, 42, 0.48);
 }
 
-/* The white box */
+/* The white box. Scrolls inside if a report has lots of answers. */
 .report-modal {
     position: relative;
     width: min(100%, 620px);
     max-height: 90vh;
     overflow-y: auto;
-    padding: 30px;
-    border-radius: 12px;
+    padding: 28px;
+    border-radius: 8px;
     background: white;
     box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
 }
@@ -767,12 +671,12 @@
     right: 18px;
     width: 32px;
     height: 32px;
-    border: 0;
+    border: none;
     border-radius: 50%;
-    background: #f3f4f6;
+    background: #f7f8fa;
     color: var(--grey);
     cursor: pointer;
-    font-size: 24px;
+    font-size: 22px;
     line-height: 1;
 }
 
@@ -782,67 +686,48 @@
 }
 
 .report-modal h2 {
-    margin: 8px 0 4px;
-    font-size: 24px;
+    margin: 4px 0 4px;
+    font-size: 20px;
 }
 
+/* "Ref #12 · Open" under the title */
 .modal-report-id {
-    margin: 0 0 24px;
-    color: var(--orange);
+    margin: 0 0 20px;
+    color: var(--grey);
     font-size: 13px;
-    font-weight: 700;
 }
 
-/* The report's answers, two columns */
+/* The person's answers, in two columns */
 .details-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+    gap: 14px 16px;
     margin: 0;
 }
 
 .details-grid div {
-    padding-bottom: 12px;
+    padding-bottom: 10px;
     border-bottom: 1px solid var(--border);
 }
 
+/* Small grey capitals, same as the table headings */
 .details-grid dt {
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     color: var(--grey);
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
 .details-grid dd {
     margin: 0;
-    color: var(--text);
     font-size: 14px;
+    overflow-wrap: anywhere;    /* long emails wrap instead of sticking out */
 }
 
-/* Text for screen readers only (not shown on screen) */
-.visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-}
-
-
-/* ---------- Smaller screens ---------- */
-
-/* Phones: filter buttons share the width, pop-up is one column */
+/* Phones: one column of answers, a bit less padding */
 @media (max-width: 700px) {
-    .filter-button {
-        flex: 1;
-    }
-
     .details-grid {
         grid-template-columns: 1fr;
     }

@@ -1,271 +1,330 @@
 /* ==========================================================
    Claimed - js/staff-reports.js
+   Loaded at the bottom of staff/reports.html, AFTER js/staff-common.js.
 
-   This page currently uses temporary demonstration data.
-   No backend request is made here. When a confirmed GET endpoint
-   is available, the sampleReports array can be replaced with data
-   loaded from that endpoint.
+   Shows the lost reports sent in by the public through the questionnaire
+   (report.html), in the same style as the Found items table.
+
+   WHERE THE DATA COMES FROM
+   1. GET /report/get           -> every lost report (client_submitted_forms).
+                                   NEEDS ADDING TO THE BACKEND (routes.js),
+                                   same as GET /item/get but for ClientForm.ClientModel.
+                                   Reply shape: { data: { reports: [ ...reports ] } }
+   2. GET /validated/get/all    -> reports that staff have confirmed against a
+                                   found item (accepted_forms). Already exists.
+      Confirmed reports are copied into accepted_forms with a new id, so we
+      match them back to the original report by their answers (see sameReport).
+
+   STATUSES (same coloured labels as the Found items table)
+   - Open      (grey)   waiting for a found item
+   - Matched   (orange) matched to a found item, or confirmed by staff
+   - Returned  (green)  confirmed and handed back to the owner
+
+   Only reports from the logged-in person's venue are shown.
    ========================================================== */
 
-// Temporary demonstration data for designing and testing the page.
-// Each object represents one report that would eventually come from the backend.
-const sampleReports = [
-	{
-		id: "REP-1042",
-		itemName: "Leather wallet",
-		category: "Wallet / purse",
-		colour: "Black",
-		location: "Main entrance",
-		dateLost: "18 Oct 2026",
-		status: "unmatched",
-		submittedBy: "alex.murphy@example.com",
-		submittedOn: "18 Oct 2026, 14:32",
-		description: "Small black leather wallet with a silver zip.",
-		extraDetails: "May contain a student card and two bank cards."
-	},
-	{
-		id: "REP-1041",
-		itemName: "Samsung Galaxy S22",
-		category: "Phone / device",
-		colour: "Green",
-		location: "Food court",
-		dateLost: "17 Oct 2026",
-		status: "matched",
-		submittedBy: "jamie.chen@example.com",
-		submittedOn: "17 Oct 2026, 19:08",
-		description: "Green Samsung Galaxy S22 in a clear protective case.",
-		extraDetails: "The lock screen shows a mountain photograph."
-	},
-	{
-		id: "REP-1040",
-		itemName: "Set of keys",
-		category: "Keys",
-		colour: "Silver",
-		location: "Car park, row B",
-		dateLost: "16 Oct 2026",
-		status: "resolved",
-		submittedBy: "sarah.kelly@example.com",
-		submittedOn: "16 Oct 2026, 10:21",
-		description: "Three keys on a blue fabric keyring.",
-		extraDetails: "Returned to the owner after identity was confirmed."
-	},
-	{
-		id: "REP-1039",
-		itemName: "Navy jacket",
-		category: "Clothing",
-		colour: "Navy blue",
-		location: "West stand",
-		dateLost: "15 Oct 2026",
-		status: "unmatched",
-		submittedBy: "noah.byrne@example.com",
-		submittedOn: "15 Oct 2026, 21:45",
-		description: "Medium navy zip-up jacket with two front pockets.",
-		extraDetails: "There is a small tear near the left cuff."
-	},
-	{
-		id: "REP-1038",
-		itemName: "Canvas backpack",
-		category: "Bag / backpack",
-		colour: "Red",
-		location: "Reception desk",
-		dateLost: "14 Oct 2026",
-		status: "matched",
-		submittedBy: "mia.walsh@example.com",
-		submittedOn: "14 Oct 2026, 16:17",
-		description: "Red canvas backpack with a white logo on the front.",
-		extraDetails: "Contains a notebook and a reusable water bottle."
-	},
-	{
-		id: "REP-1037",
-		itemName: "Wireless earbuds",
-		category: "Headphones",
-		colour: "White",
-		location: "North gate",
-		dateLost: "13 Oct 2026",
-		status: "resolved",
-		submittedBy: "liam.oconnor@example.com",
-		submittedOn: "13 Oct 2026, 12:04",
-		description: "White wireless earbuds in a small charging case.",
-		extraDetails: "Owner collected the item from the venue office."
-	}
-];
+// Every lost report at the venue. Kept here so the search and filters
+// don't need to ask the backend again.
+let allReports = [];
 
-// These variables remember the current filter and search text.
-let activeStatus = "all";
-let searchText = "";
+// Start everything when the page opens
+loadPage();
 
-// Find the HTML elements that JavaScript needs to update.
-const tableBody = document.getElementById("reports-table-body");
-const emptyState = document.getElementById("empty-state");
-const searchInput = document.getElementById("report-search");
+async function loadPage() {
+    // startStaffPage() (in staff-common.js) checks the login, fills the sidebar
+    // and gives us the account and venue
+    const page = await startStaffPage();
+
+    // null means "not logged in" (startStaffPage is already sending them to the login page)
+    if (page === null) return;
+
+    // Ask for both lists at the same time
+    const [reports, confirmed] = await Promise.all([
+        getJson("/report/get", data => data.data.reports),
+        getJson("/validated/get/all", data => data.allAcceptedForms)
+    ]);
+
+    // Only the reports (not found items) from accepted_forms
+    const confirmedReports = (confirmed || []).filter(form => form.document_type === "client_form");
+
+    if (reports === null && confirmed === null) {
+        showTableMessage("Can't load lost reports. Make sure the server is running and open this page through localhost:8000.");
+        return;
+    }
+
+    if (reports === null) {
+        // The backend route isn't there yet, so we can only show confirmed reports
+        showPageMessage("Only confirmed reports are shown. Open reports need the GET /report/get route in backend/router/routes.js.");
+        allReports = confirmedReports.map(report => withStatus(report, report));
+    } else {
+        // Give every open report its status, using its confirmed copy if there is one
+        allReports = reports.map(report => {
+            const confirmedCopy = confirmedReports.find(form => sameReport(form, report));
+            return withStatus(report, confirmedCopy);
+        });
+    }
+
+    // Only this venue's reports (isFromMyVenue is in staff-common.js)
+    allReports = allReports.filter(report => isFromMyVenue(report, page.account, page.venue));
+
+    // Newest first, by the date the item was lost
+    allReports.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    showStats();
+    fillCategoryFilter();
+    showReports();
+}
+
+// Fetches a URL and returns part of its JSON (picked by pickData), or null if it fails
+async function getJson(url, pickData) {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        return pickData(await response.json()) || [];
+    } catch (error) {
+        return null;
+    }
+}
+
+
+/* ---------------- Statuses ---------------- */
+
+// Returns a copy of the report with reportStatus set to "open", "matched" or "returned".
+// confirmedCopy is the report's copy in accepted_forms (undefined if it hasn't been confirmed).
+function withStatus(report, confirmedCopy) {
+    let reportStatus = "open";
+
+    if (confirmedCopy) {
+        // setReturned in the backend sets status to "returned" when it's handed back
+        reportStatus = confirmedCopy.status === "returned" ? "returned" : "matched";
+    } else if (report.matched_with_document_id !== undefined && report.matched_with_document_id !== null) {
+        reportStatus = "matched";
+    }
+
+    return { ...report, reportStatus: reportStatus };
+}
+
+// Is this confirmed form a copy of this report? The copy gets a new id,
+// so compare the answers that don't change instead.
+function sameReport(form, report) {
+    const fields = ["email", "category", "venue", "venue_location", "time", "extra_details"];
+    const sameAnswers = fields.every(field => (form[field] || "") === (report[field] || ""));
+    const sameDate = new Date(form.date).getTime() === new Date(report.date).getTime();
+    return sameAnswers && sameDate;
+}
+
+// "open" -> "Open"
+function statusText(status) {
+    return status[0].toUpperCase() + status.slice(1);
+}
+
+// The colour of each status label (.status.grey/.green are in admin.css, .orange in staff.css)
+function reportStatusColour(status) {
+    if (status === "matched") return "orange";
+    if (status === "returned") return "green";
+    return "grey";
+}
+
+
+/* ---------------- Stat cards and filters ---------------- */
+
+// Counts the reports for the three stat cards
+function showStats() {
+    const count = status => allReports.filter(report => report.reportStatus === status).length;
+
+    document.getElementById("stat-open").textContent = count("open");
+    document.getElementById("stat-matched").textContent = count("matched");
+    document.getElementById("stat-returned").textContent = count("returned");
+}
+
+// Adds one option to the "All categories" dropdown for each category in the reports
+function fillCategoryFilter() {
+    const select = document.getElementById("filter-category");
+    const categories = [];
+
+    for (const report of allReports) {
+        if (report.category && !categories.includes(report.category)) {
+            categories.push(report.category);
+        }
+    }
+
+    categories.sort();
+
+    for (const category of categories) {
+        const option = document.createElement("option");
+        option.value = category;                        // e.g. "device"
+        option.textContent = categoryLabel(category);   // e.g. "Phone / device"
+        select.appendChild(option);
+    }
+}
+
+
+/* ---------------- Table ---------------- */
+
+// Shows the reports that match the search box and dropdowns
+function showReports() {
+    const table = document.getElementById("reports-table");
+    const reports = getFilteredReports();
+
+    table.innerHTML = "";   // remove the old rows
+
+    document.getElementById("reports-count").textContent =
+        "Showing " + reports.length + " of " + allReports.length + " reports";
+
+    if (allReports.length === 0) {
+        showTableMessage("No lost reports yet. They'll show here when someone fills in the report form.");
+        return;
+    }
+
+    if (reports.length === 0) {
+        showTableMessage("No reports match your search.");
+        return;
+    }
+
+    for (const report of reports) {
+        const row = document.createElement("tr");
+
+        // Same row layout as the Found items table. Values go in below with textContent.
+        row.innerHTML =
+            '<td><div class="item-cell">' +
+                '<span class="table-thumb"></span>' +
+                '<span><span class="item-name"></span><small class="item-sub"></small></span>' +
+            '</div></td>' +
+            '<td class="report-category"></td>' +
+            '<td class="report-location"></td>' +
+            '<td class="report-date"></td>' +
+            '<td><span class="status report-status"></span></td>' +
+            '<td class="chevron">&rsaquo;</td>';
+
+        // textContent (not innerHTML) so odd characters in the answers are shown safely
+        row.querySelector(".table-thumb").textContent = getIcon(report);
+        row.querySelector(".item-name").textContent = getName(report);
+        row.querySelector(".item-sub").textContent = "Ref #" + report._id + " · " + (report.email || "No email");
+        row.querySelector(".report-category").textContent = categoryLabel(report.category);
+        row.querySelector(".report-location").textContent = getAnswer(report, "venue_location") || "–";
+        row.querySelector(".report-date").textContent = formatDate(report.date, report.time);
+
+        const label = row.querySelector(".report-status");
+        label.textContent = statusText(report.reportStatus);
+        label.classList.add(reportStatusColour(report.reportStatus));
+
+        // Clicking anywhere on the row opens the report's details
+        row.addEventListener("click", () => openDetails(report));
+
+        table.appendChild(row);
+    }
+}
+
+// Returns only the reports that match the search box and the two dropdowns
+function getFilteredReports() {
+    const search = document.getElementById("search").value.trim().toLowerCase();
+    const category = document.getElementById("filter-category").value;
+    const status = document.getElementById("filter-status").value;
+
+    return allReports.filter(report => {
+        const text = [getName(report), categoryLabel(report.category), getAnswer(report, "venue_location"),
+                      report.email, report.extra_details, "#" + report._id]
+            .join(" ")
+            .toLowerCase();
+
+        if (search && !text.includes(search)) return false;
+        if (category && report.category !== category) return false;
+        if (status && report.reportStatus !== status) return false;
+
+        return true;
+    });
+}
+
+// Puts one message across the whole table, e.g. "Loading..." or an error
+function showTableMessage(text) {
+    document.getElementById("reports-table").innerHTML =
+        '<tr><td colspan="6" class="table-message"></td></tr>';
+    document.querySelector(".table-message").textContent = text;
+}
+
+// The grey line under the page title, for warnings
+function showPageMessage(text) {
+    const message = document.getElementById("page-message");
+    message.textContent = text;
+    message.hidden = false;
+}
+
+
+/* ---------------- Report details pop-up ---------------- */
+
 const modal = document.getElementById("report-modal");
-const modalDetails = document.getElementById("modal-details");
-const modalTitle = document.getElementById("modal-title");
-const modalReportId = document.getElementById("modal-report-id");
 
-// Return only reports that match both the search and selected status.
-// The search checks several fields so staff can search by ID, item or location.
-function getVisibleReports() {
-	const search = searchText.trim().toLowerCase();
-
-	return sampleReports.filter(function (report) {
-		const matchesStatus = activeStatus === "all" || report.status === activeStatus;
-		const searchableText = [
-			report.id,
-			report.itemName,
-			report.category,
-			report.colour,
-			report.location,
-			report.dateLost,
-			report.status
-		].join(" ").toLowerCase();
-
-		return matchesStatus && searchableText.includes(search);
-	});
-}
-
-// Display a value in the table safely using textContent.
-// textContent treats the value as text instead of treating it as HTML code.
-function createCell(className, value) {
-	const cell = document.createElement("td");
-	cell.className = className || "";
-	cell.textContent = value;
-	return cell;
-}
-
-// Build the visible table rows from the filtered reports.
-function renderReports() {
-	const visibleReports = getVisibleReports();
-	tableBody.innerHTML = "";
-	emptyState.hidden = visibleReports.length !== 0;
-
-	visibleReports.forEach(function (report) {
-		const row = document.createElement("tr");
-		row.appendChild(createCell("report-id", report.id));
-		row.appendChild(createCell("item-name", report.itemName));
-		row.appendChild(createCell("", report.category));
-		row.appendChild(createCell("", report.colour));
-		row.appendChild(createCell("", report.location));
-		row.appendChild(createCell("", report.dateLost));
-
-		const statusCell = document.createElement("td");
-		const statusBadge = document.createElement("span");
-		statusBadge.className = "status-badge " + report.status;
-		statusBadge.textContent = formatStatus(report.status);
-		statusCell.appendChild(statusBadge);
-		row.appendChild(statusCell);
-
-		const actionCell = document.createElement("td");
-		const viewButton = document.createElement("button");
-		viewButton.type = "button";
-		viewButton.className = "view-button";
-		viewButton.textContent = "View details";
-		viewButton.dataset.reportId = report.id;
-		viewButton.addEventListener("click", function () {
-			openDetails(report);
-		});
-		actionCell.appendChild(viewButton);
-		row.appendChild(actionCell);
-
-		tableBody.appendChild(row);
-	});
-}
-
-// Change a status such as "unmatched" into the display text "Unmatched".
-function formatStatus(status) {
-	return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
-// Calculate the three numbers shown in the summary cards.
-// Resolved reports are included in the matched total because they were matched first.
-function updateSummary() {
-	const total = sampleReports.length;
-	const unmatched = sampleReports.filter(report => report.status === "unmatched").length;
-	const matched = sampleReports.filter(report => report.status === "matched" || report.status === "resolved").length;
-
-	document.getElementById("total-reports").textContent = total;
-	document.getElementById("unmatched-reports").textContent = unmatched;
-	document.getElementById("matched-reports").textContent = matched;
-}
-
-// Fill and show the pop-up for the report selected by the user.
+// Fills the pop-up with every answer the person gave, then shows it
 function openDetails(report) {
-	modalTitle.textContent = report.itemName;
-	modalReportId.textContent = report.id + " · " + formatStatus(report.status);
-	modalDetails.innerHTML = "";
+    document.getElementById("modal-title").textContent = getName(report);
+    document.getElementById("modal-report-id").textContent =
+        "Ref #" + report._id + " · " + statusText(report.reportStatus);
 
-	const details = [
-		["Category", report.category],
-		["Colour", report.colour],
-		["Location lost", report.location],
-		["Date lost", report.dateLost],
-		["Submitted by", report.submittedBy],
-		["Submitted on", report.submittedOn],
-		["Description", report.description],
-		["Additional information", report.extraDetails]
-	];
+    // The answers every report has
+    const details = [
+        ["Category", categoryLabel(report.category)],
+        ["Location lost", getAnswer(report, "venue_location")],
+        ["Date lost", formatDate(report.date, report.time)],
+        ["Time of day", report.time_period],
+        ["Reported by", report.email]
+    ];
 
-	details.forEach(function (detail) {
-		const wrapper = document.createElement("div");
-		const term = document.createElement("dt");
-		const description = document.createElement("dd");
-		term.textContent = detail[0];
-		description.textContent = detail[1];
-		wrapper.appendChild(term);
-		wrapper.appendChild(description);
-		modalDetails.appendChild(wrapper);
-	});
+    // Keys store their main answer in a field called just "keys"
+    if (report.category === "keys") {
+        details.push(["Keys", capitalise(report.keys)]);
+    }
 
-	modal.hidden = false;
-	document.getElementById("close-modal").focus();
+    // The category's own questions, e.g. device_brand -> "Brand".
+    // "_other" fields are skipped because getAnswer already uses them when "Other" was picked.
+    const prefix = report.category + "_";
+    for (const field in report) {
+        if (field.startsWith(prefix) && !field.endsWith("_other")) {
+            const label = capitalise(field.slice(prefix.length).replace(/_/g, " "));
+            details.push([label, capitalise(getAnswer(report, field))]);
+        }
+    }
+
+    details.push(["Extra details", report.extra_details]);
+
+    const list = document.getElementById("modal-details");
+    list.innerHTML = "";
+
+    for (const [term, value] of details) {
+        if (!value) continue;   // skip questions that weren't answered
+
+        const wrapper = document.createElement("div");
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = term;
+        dd.textContent = value;
+        wrapper.appendChild(dt);
+        wrapper.appendChild(dd);
+        list.appendChild(wrapper);
+    }
+
+    modal.hidden = false;
+    document.getElementById("close-modal").focus();
 }
 
-// Hide the report details pop-up.
 function closeDetails() {
-	modal.hidden = true;
+    modal.hidden = true;
 }
 
-// Redraw the table whenever the user types in the search bar.
-searchInput.addEventListener("input", function () {
-	searchText = searchInput.value;
-	renderReports();
-});
-
-// Give every status button a click handler.
-document.querySelectorAll(".filter-button").forEach(function (button) {
-	button.addEventListener("click", function () {
-		activeStatus = button.dataset.status;
-
-		document.querySelectorAll(".filter-button").forEach(function (filterButton) {
-			const isActive = filterButton === button;
-			filterButton.classList.toggle("active", isActive);
-			filterButton.setAttribute("aria-pressed", isActive ? "true" : "false");
-		});
-
-		renderReports();
-	});
-});
-
-// Allow the close button and other common ways of closing the modal.
+// Close with the ×, by clicking the dark background, or with Escape
 document.getElementById("close-modal").addEventListener("click", closeDetails);
 
-modal.addEventListener("click", function (event) {
-	if (event.target === modal) {
-		closeDetails();
-	}
+modal.addEventListener("click", event => {
+    if (event.target === modal) closeDetails();
 });
 
-document.addEventListener("keydown", function (event) {
-	if (event.key === "Escape" && !modal.hidden) {
-		closeDetails();
-	}
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !modal.hidden) closeDetails();
 });
 
-// Fill the cards and table when the page first loads.
-updateSummary();
-renderReports();
 
-// Shared staff code (js/staff-common.js): checks someone is logged in and
-// fills in the sidebar (venue name, email, "Kept too long" count), the same
-// as every other staff page. The reports themselves are still the sample data above.
-startStaffPage();
+/* ---------------- Search and filters ---------------- */
+
+// Re-draw the table every time the search or a dropdown changes
+document.getElementById("search").addEventListener("input", showReports);
+document.getElementById("filter-category").addEventListener("change", showReports);
+document.getElementById("filter-status").addEventListener("change", showReports);
