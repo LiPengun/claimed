@@ -2,17 +2,22 @@
     STAFF REPORT SCRIPT  (staff-report.js)
     Used by staff-report.html.
       1. Shows only the questions for the category the staff member picked.
-      2. Sends the finished form to the backend as JSON.
+      2. Checks and previews the photo.
+      3. Sends the finished form (answers + photo) to the backend as multipart/form-data.
 
-    There is no photo upload yet for now until we decide how images
-    will be sent
+    The backend reads it with multer (see photo-upload.js): text fields in request.body,
+    the photo in request.file.
 */
 
 "use strict";
 
-// CHANGE THIS, im not sure which route to use here.
-// The form is sent here as JSON (POST, Content-Type: application/json).
-const SUBMIT_URL = "/staff-report";
+// The route in routes.js for adding a found item ("Add a newly found item").
+// The form is sent here as multipart/form-data (POST).
+const SUBMIT_URL = "/staff/item/post";
+
+// Photo rules. These match photo-upload.js on the backend (JPG, PNG, WEBP, 5 MB).
+const MAX_MB = 5;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 
 /* 1. SHOW ONLY THE CHOSEN CATEGORY'S QUESTIONS
@@ -45,20 +50,75 @@ now.setMinutes(now.getMinutes() - now.getTimezoneOffset());   // use the local d
 dateInput.max = now.toISOString().slice(0, 10);
 
 
-/* 3. SENDING THE FORM */
-
+/* 3. PHOTO: CHECK AND PREVIEW
+   The photo is optional. If the file is the wrong type or too big it is
+   cleared straight away with a message, so the backend never receives it.
+   The backend checks again, this just saves the staff member waiting.
+*/
 const form = document.getElementById("staff-form");
 const errorBox = document.getElementById("form-error");
+const imageInput = document.getElementById("image");
+const preview = document.getElementById("preview");
+const removeButton = document.getElementById("remove-image");
 
-// Turns the form into { name: value } and leaves out unanswered questions.
-function buildReport() {
-    const report = {};
+function clearImage() {
+    if (preview.src) URL.revokeObjectURL(preview.src);   // free the preview's memory
+    imageInput.value = "";
+    preview.removeAttribute("src");
+    preview.hidden = true;
+    removeButton.hidden = true;
+}
+
+function showImageError(message) {
+    clearImage();
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+}
+
+imageInput.addEventListener("change", function () {
+    errorBox.hidden = true;
+    const file = imageInput.files[0];
+    if (!file) {
+        clearImage();
+        return;
+    }
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+        showImageError("Please choose a JPG, PNG or WEBP photo.");
+        return;
+    }
+    if (file.size > MAX_MB * 1024 * 1024) {
+        showImageError("That photo is too big. The limit is " + MAX_MB + " MB.");
+        return;
+    }
+
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    removeButton.hidden = false;
+});
+
+removeButton.addEventListener("click", function () {
+    errorBox.hidden = true;
+    clearImage();
+});
+
+
+/* 4. SENDING THE FORM */
+
+// Turns the form into FormData (the answers and the photo) and leaves out
+// anything unanswered, including the photo field when no photo was chosen.
+function buildFormData() {
     // FormData skips disabled fieldsets, so only the chosen category's fields appear
-    new FormData(form).forEach(function (value, name) {
-        value = value.trim();
-        if (value !== "") report[name] = value;
+    const data = new FormData(form);
+
+    Array.from(data.keys()).forEach(function (name) {
+        const value = data.get(name);
+        const isEmptyFile = value instanceof File && value.size === 0;
+        const isEmptyText = typeof value === "string" && value.trim() === "";
+        if (isEmptyFile || isEmptyText) data.delete(name);
     });
-    return report;
+    return data;
 }
 
 form.addEventListener("submit", async function (event) {
@@ -70,32 +130,35 @@ form.addEventListener("submit", async function (event) {
     button.textContent = "Sending...";
 
     try {
+        // No Content-Type header here on purpose. The browser sets
+        // "multipart/form-data" itself, including the boundary the server needs.
         const response = await fetch(SUBMIT_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(buildReport())
+            body: buildFormData()
         });
-        if (!response.ok) throw new Error("Server said " + response.status);
 
+        if (!response.ok) {
+            // The backend sends { message: "..." } on errors. Log it for whoever is debugging.
+            let message = "";
+            try { message = (await response.json()).message; } catch (e) { }
+            throw new Error("Server said " + response.status + (message ? ": " + message : ""));
+        }
+
+        // The backend can optionally send { reference: "..." }, which is shown on the confirmation page.
         let reference = "";
-        try { reference = (await response.json()).reference || ""; } catch (e) { }
+        try {
+            const result = await response.json();
+            if (result.reference) reference = result.reference;
+        } catch (e) { }
 
         window.location.href = "staff-report-sent.html" +
             (reference ? "?ref=" + encodeURIComponent(reference) : "");
     } catch (error) {
-        // The answers are still in the form, so nothing is lost
+        console.error(error);
+        // The answers (and the photo choice) are still in the form, so nothing is lost
         errorBox.textContent = "Sorry, we couldn't send the report. Your answers are still here, please try again.";
         errorBox.hidden = false;
         button.disabled = false;
         button.textContent = "Submit found item";
     }
 });
-
-
-/*
-    PHOTO (not added yet)
-    When we decide how images are sent, the form needs:
-      - a file box in staff-report.html:
-            <input type="file" name="image" accept="image/jpeg,image/png,image/webp">
-      - a check here that the file is JPG, PNG or WEBP and not too big
-*/

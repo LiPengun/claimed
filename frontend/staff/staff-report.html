@@ -12,27 +12,29 @@
     HOW IT WORKS
     - Staff pick a category. staff-report.js shows only that category's questions
       and hides the others.
-    - Pressing "Submit found item" sends the answers to the backend as JSON (fetch),
-      then goes to staff-report-sent.html.
+    - Pressing "Submit found item" sends the answers AND the photo to the backend as
+      multipart/form-data (fetch), then goes to staff-report-sent.html.
     - Dropdown values use the SAME text and the SAME field names as questionnaire.html
       (e.g. phone_brand = "Apple", wallet_colour = "Black"), so found items and lost
       reports can be compared.
 
     FOR THE BACKEND PEOPLE
-    - Request:  POST /staff-report      (change SUBMIT_URL at the top of staff-report.js)
-                Content-Type: application/json   (express.json() already handles this)
-    - It's one flat JSON object. The keys are the form field names. Example for keys:
+    - Request:  POST /staff/item/post  (SUBMIT_URL at the top of staff-report.js)
+                Content-Type: multipart/form-data   (the browser sets this itself)
+    - Read it with multer, like photo-upload.js:  upload.single("image")
+      The text fields arrive in request.body as plain strings and the photo in request.file.
+      Example request.body for a keys report:
           {
-            "staff_email": "jo@venue.ie",
-            "staff_name": "Jo",
-            "category": "keys",
-            "keys_count": "2–3",
-            "keys_keyring": "Keyring",
-            "venue": "Aviva Stadium",
-            "venue_location": "Bathroom",
-            "date": "2026-11-02",
-            "time_period": "Evening",
-            "storage_location": "Reception desk"
+            staff_email: "jo@venue.ie",
+            staff_name: "Jo",
+            category: "keys",
+            keys_count: "2–3",
+            keys_keyring: "Keyring",
+            venue: "Aviva Stadium",
+            venue_location: "Bathroom",
+            date: "2026-11-02",
+            time_period: "Evening",
+            storage_location: "Reception desk"
           }
     - Only answered questions are sent. Empty ones are left out completely.
     - Always sent:  staff_email, category, venue, date
@@ -52,11 +54,10 @@
           time_period              Morning / Afternoon / Evening / I don't know, optional
           storage_location         optional, where it is being kept (+ storage_location_other)
           extra_details            optional notes
-    - Replying:  send a 2xx status (e.g. 201), optionally with JSON { "reference": "FI-0001" }.
-      The reference is shown on the confirmation page. Any other reply shows an error
-      message and the staff member's answers stay on the page.
-    - PHOTO: not included yet. The form doesn't send an image until the backend decides
-      how to receive it.
+    - Replying:  send a 2xx status (e.g. 201). The page doesn't read anything from the reply.
+      Optionally send JSON { "reference": "..." } and it is shown on the confirmation page.
+      Any other reply shows an error message and the staff member's answers and photo
+      choice stay on the page.
     - The venue list is sample data. It should come from the registered venues.
 -->
 <!DOCTYPE html>
@@ -75,8 +76,8 @@
 
     <!-- HEADER -->
     <header class="header">
-        <a href="home.html" class="logo">claimed</a>
-        <a href="home.html">Cancel</a>
+        <a href="dashboard.html" class="logo">claimed</a>
+        <a href="dashboard.html">Cancel</a>
     </header>
 
     <main class="report">
@@ -86,11 +87,12 @@
         <p class="hint">Found an item at your venue? Use this form to record its details in the lost-item database. We'll compare it with customer reports to help reunite people with their belongings.</p>
         <ul class="tips">
             <li>It takes about 2–4 minutes.</li>
+            <li>A photo is recommended where possible.</li>
             <li>If you're unsure about a detail, choose "I don't know".</li>
         </ul>
 
-        <!-- action only matters if the script doesn't run (then it's a normal form post) -->
-        <form id="staff-form" method="POST" action="/staff-report">
+        <!-- action and enctype only matter if the script doesn't run (then it's a normal form post) -->
+        <form id="staff-form" method="POST" action="/staff/item/post" enctype="multipart/form-data">
 
             <!-- ==========================================================
                  STEP 2: staff details
@@ -744,8 +746,17 @@
 
 
             <!-- ==========================================================
-                 STEP 6 (photo upload) is left out until the backend decides how images are sent.
+                 STEP 6: photo (optional but recommended). The field is called "image".
+                 staff-report.js checks the type and size and shows a preview.
                  ========================================================== -->
+            <h2>Add an item photograph</h2>
+            <p class="hint">A clear photo in good lighting helps match the item. Include distinctive features, and avoid people, passwords, payment card details, ID numbers or other sensitive information.</p>
+
+            <label>Photo (JPG, PNG or WEBP, up to 5 MB)
+                <input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp">
+            </label>
+            <img id="preview" alt="Preview of the chosen photo" hidden>
+            <button type="button" id="remove-image" hidden>Remove photo</button>
 
 
             <!-- ==========================================================
