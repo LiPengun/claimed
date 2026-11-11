@@ -1,19 +1,18 @@
 /* Claimed - staff-report.css
-   Extra styles for staff-report.html only. It loads after style.css
-   and reuses its colour variables
+   Extra styles for staff-report.html only. It loads AFTER style.css
+   and reuses its colour variables (--orange, --grey, --border ...).
 
    Sections:
      1. Hiding the other categories
      2. Small notes (intro tips and the ID warning)
      3. "If other" boxes
      4. Error message
-*/
+     5. Photo preview */
 
 
 /* 1. HIDING THE OTHER CATEGORIES
    Each category's questions sit in a <fieldset>. staff-report.js
-   hides every one except the category that was picked.
-*/
+   hides every one except the category that was picked.*/
 fieldset {
     border: none;
     padding: 0;
@@ -27,7 +26,6 @@ fieldset[hidden] {
 
 
 /* 2. SMALL NOTES */
-
 
 /* The "It takes about 2-4 minutes" list under the intro */
 .tips {
@@ -50,16 +48,45 @@ fieldset[hidden] {
 
 /* 3. "IF OTHER" BOXES
    The small text box under a dropdown, for when "Other" is picked.
-   style.css makes labels bold, so this one is lighter.
-*/
+   style.css makes labels bold, so this one is lighter. */
 .other {
     font-weight: 400;
 }
 
 
 /* 4. ERROR MESSAGE
-   Shown above the buttons if sending fails.
-*/
+   Shown above the buttons if sending fails. */
 #form-error {
     color: #b91c1c;
+}
+
+
+/* 5. PHOTO PREVIEW
+   The small picture shown after a photo is chosen, and the
+   "Remove photo" link under it. staff-report.js shows and hides them. */
+#preview {
+    display: block;
+    max-width: 100%;
+    max-height: 240px;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+/* "Remove photo" looks like a small orange link but is a real button */
+#remove-image {
+    margin-top: 8px;
+    padding: 0;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--orange);
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+#preview[hidden],
+#remove-image[hidden] {
+    display: none;
 }
