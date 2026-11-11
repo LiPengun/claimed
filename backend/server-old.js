@@ -1,6 +1,6 @@
 
 /*
-    Older Server file.
+    Deprecated Server file.
  */
 
 
