@@ -1,0 +1,65 @@
+/* Claimed - staff-report.css
+   Extra styles for staff-report.html only. It loads after style.css
+   and reuses its colour variables
+
+   Sections:
+     1. Hiding the other categories
+     2. Small notes (intro tips and the ID warning)
+     3. "If other" boxes
+     4. Error message
+*/
+
+
+/* 1. HIDING THE OTHER CATEGORIES
+   Each category's questions sit in a <fieldset>. staff-report.js
+   hides every one except the category that was picked.
+*/
+fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;            /* stops long text pushing the page wider on phones */
+}
+
+fieldset[hidden] {
+    display: none;
+}
+
+
+/* 2. SMALL NOTES */
+
+
+/* The "It takes about 2-4 minutes" list under the intro */
+.tips {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    color: var(--grey);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* The "don't enter card numbers" box in the ID section */
+.warning {
+    margin: 16px 0 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--orange-light);
+    font-size: 14px;
+}
+
+
+/* 3. "IF OTHER" BOXES
+   The small text box under a dropdown, for when "Other" is picked.
+   style.css makes labels bold, so this one is lighter.
+*/
+.other {
+    font-weight: 400;
+}
+
+
+/* 4. ERROR MESSAGE
+   Shown above the buttons if sending fails.
+*/
+#form-error {
+    color: #b91c1c;
+}

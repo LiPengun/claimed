@@ -1,4 +1,3 @@
-
 /*
     CLIENT FORM SCHEMA
 
@@ -11,6 +10,11 @@ const clientFormSchema = new mongoose.Schema({
     "_id": {
         type: Number
     },
+    "document_type": {
+        type: String,
+        default: "client_form"
+    },
+
     "category": {
         type: String,
         required: [true, "This is a required field"]
@@ -259,7 +263,8 @@ const clientFormSchema = new mongoose.Schema({
     // DATE AND TIME
     "date": {
         type: Date,
-        required: [true, "This is a required field. "]
+        required: [true, "This is a required field. "],
+        //expires: "7d"
     },
     "time": {
         type: String
@@ -275,12 +280,48 @@ const clientFormSchema = new mongoose.Schema({
     "email": {
         type: String,
         required: [true, "This is a required field. "]
+    },
+
+
+    // MATCHING FIELDS. When documents are validated.
+    "matching_id": { // For getting documents of the same id. Should be maximum 2 per search.
+        type: Number
+    },
+    "matched_with_document_id": { // For seeing which document this document was matched with from client/staff form collections.
+        type: Number
+    },
+
+    // REJECTING FIELDS.
+    "non_matching_document_ids": {
+        type: [Number]
+    },
+
+    "status": {
+        type: String,
+        default: "Not Found. "
+    },
+
+    // For entering deletion timer.
+    "to_be_deleted" : {
+        type: Boolean
     }
 });
 
-const ClientForm = mongoose.model(
-    "client_submitted_forms",
-    clientFormSchema
+const ClientModel = mongoose.model(
+    "Client_submitted_forms",
+    clientFormSchema,
+    "client_submitted_forms"
 );
 
-module.exports = ClientForm;
+// Necessary for both schemas to have the same AcceptModel/RejectModel names.
+const AcceptModel = mongoose.model(
+    "Client_accepted_forms",
+    clientFormSchema,
+    "accepted_forms"
+);
+
+
+module.exports = {
+    ClientModel,
+    AcceptModel
+};

@@ -1,14 +1,26 @@
 <!--
     ITEM DETAILS  (staff/item-details.html)
-    PLACEHOLDER PAGE - not built yet.
+    Everything about one found item, opened from the Found items table
+    like item-details.html?id=3. Admins can use it too.
+    Based on the "Item details" wireframe in Figma Make: the item and its
+    details on the left, the lost reports that might match it on the right,
+    and Edit / Delete buttons in the top bar.
 
-    WHAT GOES HERE
-    Everything about one found item, opened like item-details.html?id=3.
-    Shows the photo and details, Edit and Delete buttons, and any lost
-    reports that might match it.
+    HOW IT WORKS
+    - js/staff-common.js checks who is logged in and fills the sidebar.
+    - js/staff-item-details.js does the rest:
+        GET    /staff/item/get/:id     -> the item, plus the lost reports that might
+                                          match it (best first, from matching-controllers.js)
+        PATCH  /staff/item/patch/:id   -> save changes from the Edit form
+        DELETE /staff/item/delete/:id  -> delete the item for good
+    - Staff can only see items from their own venue.
+    - "Review claim" on a match goes to matches.html?item=<item id>&report=<report id>.
+      TODO: that page (claim review) isn't built yet.
 
-    BACKEND
-    Uses GET, PATCH and DELETE on /item/.../:id (already exist).
+    NOTE: open this page through the server (localhost:8000/staff/item-details.html?id=0),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from css/style.css, css/admin.css and css/staff.css.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -20,20 +32,158 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/staff.css">
 </head>
-<body>
+<body class="admin-page">
 
-    <header class="header">
+    <!-- ================= SIDEBAR (same on every staff page) ================= -->
+    <aside class="sidebar">
         <a href="dashboard.html" class="logo">claimed</a>
-    </header>
 
-    <!-- Simple placeholder text until the real page is built -->
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-        <span class="small-title">STAFF</span>
-        <h1>Item details</h1>
-        <p class="hint">Everything about one found item, opened like item-details.html?id=3. Shows the photo and details, Edit and Delete buttons, and any lost reports that might match it.</p>
-        <p class="note">Coming soon. Uses GET, PATCH and DELETE on /item/.../:id (already exist).</p>
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <!-- Changes to "Venue admin" if an admin opens this page -->
+                <small id="user-role">Lost property team</small>
+            </span>
+        </div>
+
+        <!-- "Found items" stays orange because this page is part of it -->
+        <nav class="side-nav">
+            <a href="dashboard.html" class="active">Found items</a>
+            <a href="staff-report.html">Log found item</a>
+            <a href="reports.html">Lost reports</a>
+            <a href="matches.html">Matches</a>
+            <!-- The orange circle shows how many items are kept too long.
+                 It's filled in (and shown) by js/staff-common.js. -->
+            <a href="kept-too-long.html">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
+            <!-- Only shown to admins, so they can get back to their own pages -->
+            <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">S</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <!-- Top bar: back link and title on the left, Edit and Delete on the right -->
+        <header class="admin-top">
+            <div>
+                <a href="dashboard.html" class="back-link">&larr; Found items</a>
+                <h1>Item details</h1>
+            </div>
+            <!-- Hidden until the item loads, so you can't edit or delete nothing -->
+            <div class="top-actions" id="item-actions" hidden>
+                <button type="button" id="edit-button" class="btn btn-outline">Edit item</button>
+                <button type="button" id="delete-button" class="btn btn-danger">Delete</button>
+            </div>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <!-- Loading text, errors (e.g. "Couldn't find this item") and "Changes saved" -->
+            <p id="page-message" class="hint">Loading item...</p>
+
+            <!-- Hidden until the item loads -->
+            <div class="detail-grid" id="item-area" hidden>
+
+                <!-- ---------- LEFT: the item ---------- -->
+                <section class="panel">
+
+                    <!-- The photo, or a big icon if there isn't one -->
+                    <div class="item-photo" id="item-photo"></div>
+
+                    <!-- Reference, name and status -->
+                    <div class="item-head">
+                        <div>
+                            <span class="eyebrow" id="item-ref">Ref #</span>
+                            <h2 id="item-name">Item</h2>
+                        </div>
+                        <span class="status" id="item-status"></span>
+                    </div>
+
+                    <!-- Label on the left, answer on the right. The script adds the rows. -->
+                    <dl class="details wide" id="item-details"></dl>
+
+                    <!-- Only shown if the item has extra details -->
+                    <div class="extra-box" id="extra-box" hidden>
+                        <strong>Extra details</strong>
+                        <p id="extra-details"></p>
+                    </div>
+
+                    <!-- ---------- Edit form (hidden until "Edit item" is clicked) ----------
+                         Only the general details can be changed here. The item-specific
+                         answers (brand, colour...) come from the Log found item form. -->
+                    <form id="edit-form" class="admin-form edit-form" hidden>
+                        <h3>Edit item</h3>
+
+                        <label>
+                            Found at
+                            <input type="text" id="edit-location" placeholder="e.g. Gate B">
+                        </label>
+
+                        <div class="form-row">
+                            <label>
+                                Date found
+                                <input type="date" id="edit-date" required>
+                            </label>
+                            <label>
+                                Time found
+                                <input type="time" id="edit-time">
+                            </label>
+                        </div>
+
+                        <label>
+                            Extra details
+                            <textarea id="edit-extra" rows="3" placeholder="Anything else about the item"></textarea>
+                        </label>
+
+                        <div class="form-buttons">
+                            <button type="submit" id="save-edit" class="btn btn-orange">Save changes</button>
+                            <button type="button" id="cancel-edit" class="btn btn-outline">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ---------- RIGHT: lost reports that might match ---------- -->
+                <section class="panel">
+                    <div class="panel-title">
+                        <div>
+                            <!-- e.g. "3 possible" -->
+                            <span class="eyebrow" id="match-count"></span>
+                            <h3>Possible matches</h3>
+                        </div>
+                    </div>
+                    <p class="hint small-hint">
+                        Lost reports from your venue in the same category, best match first.
+                        The % shows how many of the item's details the report matches.
+                    </p>
+
+                    <!-- The script puts one row per lost report in here -->
+                    <ul class="match-list" id="match-list"></ul>
+                </section>
+
+            </div>
+        </div>
     </main>
 
+    <!-- staff-common.js first: login check, sidebar and shared helpers -->
+    <script src="../js/staff-common.js"></script>
+    <script src="../js/staff-item-details.js"></script>
 </body>
 </html>

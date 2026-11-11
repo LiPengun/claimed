@@ -102,6 +102,58 @@ async function handleAuthRequest(req, res) {
         return true;
     }
 
+    // Request a password reset link
+    if (path === "/api/auth/forgot-password" && method === "POST") {
+        try {
+            // Get the email entered by the user
+            const data = await readBody(req);
+
+            // Ask the authentication service to create a reset token
+            const result = await auth.requestPasswordReset(data.email);
+
+            // Send the result back to the frontend
+            sendResponse(res, result.success ? 200 : 400, result);
+
+        } catch (error) {
+            console.error("Password reset request error:", error);
+
+            sendResponse(res, 500, {
+                success: false,
+                message: "Could not process password reset request"
+            });
+        }
+
+        return true;
+    }
+
+
+    // Change the password using a reset link
+    if (path === "/api/auth/reset-password" && method === "POST") {
+        try {
+            // Get the reset token and new password from the form
+            const data = await readBody(req);
+
+            // Check the token and save the new password
+            const result = await auth.resetPassword(
+                data.token,
+                data.newPassword
+            );
+
+            // Tell the frontend whether the reset was successful
+            sendResponse(res, result.success ? 200 : 400, result);
+
+        } catch (error) {
+            console.error("Password reset error:", error);
+
+            sendResponse(res, 500, {
+                success: false,
+                message: "Could not reset password"
+            });
+        }
+
+        return true;
+    }
+
     // Log out
     if (path === "/api/auth/logout" && method === "POST") {
         const token = getToken(req);

@@ -23,6 +23,7 @@ Dependencies:
 express
 mongoose
 dotenv
+qrcode
 
 I cannot expose my mongo server string that contains my information, and ideally no one should hard code personal information.
 It's better for the project to use environment variables. Therefore,
@@ -42,12 +43,3 @@ Pushing this file onto gitlab would expose your information.
 The function call in /backend/server.js dotenv.config() should automatically pick up the environmental variables in your config.env in project root.
 It then injects the information into the build.
 If you have problems trying to run from /, move into /backend/ so the project would work when the server.js is executed.
-
-CHANGES:
-CRUD structure has been updated a little bit.
-Separates the main CRUD page into staff CRUD and client CRUD pages.
-Staff has more access to CRUD, while client (or general users) will have access to limited CRUD.
-Posting from submission is done.
-
-TODO: NEED A PROPER SUBMISSION FORM FOR STAFF AS WELL.
-
