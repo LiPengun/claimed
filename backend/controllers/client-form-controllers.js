@@ -13,6 +13,7 @@ const Venue = require("../database/schema/venue-schema");
 const StaffForm = require("../database/schema/staff-form-schema");
 const matchingControllers = require("./matching-controllers");
 const generalControllers = require("./general-controllers");
+const { isFromVenue } = require("../auth/require-login");
 
 const clientGetAllItems = async (request, response)=>{
     try {
@@ -163,12 +164,29 @@ const clientPostItem = async (request, response) => {
     }
 };
 
+/*
+    Edit a lost report. STAFF ONLY: the route uses requireLogin, so request.account is the
+    logged-in staff member. Customers don't have accounts, so they can't edit reports.
+    (This used to check the customer's email AFTER saving the change, so anyone could edit any report.)
+*/
 const clientPatchItem = async (request, response) => {
     try {
-        const updatedDocument = await ClientForm.ClientModel.findByIdAndUpdate(request.params.id, request.body);
-        if (!(request.body.email === updatedDocument.email)) {
-            throw new Error("Item is not from your account! ");
+        // Check first, THEN change: the report must exist and be from this venue.
+        const existingDocument = await ClientForm.ClientModel.findById(request.params.id);
+        if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
+            return response.status(404).json({
+                message: "Report not found. "
+            });
         }
+
+        // Don't let an edit move the report to another venue or change its id.
+        const changes = { ...(request.body || {}) };
+        delete changes._id;
+        delete changes.venue;
+        delete changes.venueId;
+
+        // { new: true } sends back the report AFTER the change
+        const updatedDocument = await ClientForm.ClientModel.findByIdAndUpdate(request.params.id, changes, { new: true });
         response.status(200).json({
             data: {
                 lost_item: updatedDocument
@@ -184,11 +202,16 @@ const clientPatchItem = async (request, response) => {
 }
 
 
+/*
+    Delete a lost report. STAFF ONLY (requireLogin), and only reports from their own venue.
+*/
 const clientDeleteItem = async (request, response) => {
     try {
         const document = await ClientForm.ClientModel.findById(request.params.id);
-        if (!(request.body.email === document.email)) {
-            throw new Error("Item is not from your account! ");
+        if (!document || !isFromVenue(document, request.account)) {
+            return response.status(404).json({
+                message: "Report not found. "
+            });
         }
 
         const deletedDocument = await ClientForm.ClientModel.findByIdAndDelete(request.params.id);

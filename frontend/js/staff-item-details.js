@@ -6,6 +6,8 @@
       and shows them.
    3. Edit form: saves changes (PATCH /staff/item/patch/:id).
    4. Delete button: deletes the item (DELETE /staff/item/delete/:id).
+   5. "Mark as returned" button: once a match has been approved and the
+      owner collects the item (PATCH /staff/item/:id/returned).
    ========================================================== */
 
 // The "?id=3" part of the address
@@ -18,7 +20,9 @@ let page = null;
 // Fields that aren't item answers, so they're never shown as "details"
 // or counted when working out the match %
 const NOT_ANSWERS = ["_id", "__v", "category", "venue", "venueId", "email", "staff_name", "staff_id",
-    "image", "date", "time", "time_period", "extra_details", "matched_with_document_id", "to_be_deleted"];
+    "image", "date", "time", "time_period", "extra_details", "matched_with_document_id", "to_be_deleted",
+    "status", "document_type", "matching_id", "non_matching_document_ids", "returned_date",
+    "storage_location", "storage_location_other"];
 
 // Start everything when the page opens
 loadPage();
@@ -103,11 +107,15 @@ function showItem() {
         rows.push([label, value]);
     }
     rows.push(["Found at", getAnswer(item, "venue_location") || "–"]);
+    rows.push(["Kept at", getAnswer(item, "storage_location") || "–"]);
     rows.push(["Date found", formatDate(item.date, item.time)]);
     if (item.time_period) {
         rows.push(["Time of day", capitalise(item.time_period)]);
     }
     rows.push(["Logged by", item.staff_name || item.email || "–"]);
+    if (status === "returned") {
+        rows.push(["Returned", formatDate(item.returned_date)]);
+    }
 
     const list = document.getElementById("item-details");
     list.innerHTML = "";
@@ -171,12 +179,26 @@ function fieldLabel(field, category) {
 function showMatches(reports) {
     const summary = document.getElementById("match-summary");
     const button = document.getElementById("review-matches");
+    const returnedButton = document.getElementById("mark-returned");
+    returnedButton.hidden = true;
 
-    // Already approved? Say which report it went with instead.
+    // Already given back to the owner? That's the end of its journey.
+    if (getStatus(item) === "returned") {
+        document.getElementById("match-count").textContent = "Returned";
+        summary.textContent = "Returned to its owner on " + formatDate(item.returned_date) +
+            ". It was matched with lost report #" + item.matched_with_document_id + ".";
+        button.hidden = true;
+        return;
+    }
+
+    // Already approved? Say which report it went with, and let staff
+    // mark it as returned once the owner collects it.
     if (item.matched_with_document_id !== undefined && item.matched_with_document_id !== null) {
         document.getElementById("match-count").textContent = "Matched";
-        summary.textContent = "This item has been matched with lost report #" + item.matched_with_document_id + ".";
+        summary.textContent = "This item has been matched with lost report #" + item.matched_with_document_id +
+            ". Once the owner collects it, mark it as returned.";
         button.hidden = true;
+        returnedButton.hidden = false;
         return;
     }
 
@@ -227,6 +249,7 @@ const editForm = document.getElementById("edit-form");
 // "Edit item": fill the form with the current values and show it
 document.getElementById("edit-button").addEventListener("click", () => {
     document.getElementById("edit-location").value = getAnswer(item, "venue_location");
+    document.getElementById("edit-storage").value = getAnswer(item, "storage_location");
     // <input type="date"> wants "2026-10-14", the database has "2026-10-14T00:00:00.000Z"
     document.getElementById("edit-date").value = item.date ? String(item.date).slice(0, 10) : "";
     document.getElementById("edit-time").value = item.time || "";
@@ -250,6 +273,8 @@ editForm.addEventListener("submit", async (event) => {
     const changes = {
         venue_location: document.getElementById("edit-location").value.trim(),
         venue_location_other: "",   // the typed location replaces any old "other" answer
+        storage_location: document.getElementById("edit-storage").value.trim(),
+        storage_location_other: "", // same for where it's kept
         date: document.getElementById("edit-date").value,
         time: document.getElementById("edit-time").value,
         extra_details: document.getElementById("edit-extra").value.trim()
@@ -292,6 +317,35 @@ document.getElementById("delete-button").addEventListener("click", async () => {
     }
 });
 
+
+/* ---------------- Mark as returned ---------------- */
+
+// The owner has collected the item. The backend also marks its lost report as returned.
+document.getElementById("mark-returned").addEventListener("click", async () => {
+    const sure = confirm("Mark Ref #" + item._id + " as returned? Only do this once the owner has collected it.");
+    if (!sure) return;
+
+    const button = document.getElementById("mark-returned");
+    button.disabled = true;   // stops double clicks while it's sending
+
+    try {
+        const response = await fetch("/staff/item/" + item._id + "/returned", { method: "PATCH" });
+
+        if (!response.ok) {
+            const result = await response.json();
+            showPageMessage(result.message || "Couldn't mark the item as returned.", true);
+            button.disabled = false;
+            return;
+        }
+
+        // Load the item again so the status, details and panel all update
+        await loadItem();
+        showPageMessage("Marked as returned. Its lost report has been updated too.", false);
+    } catch (error) {
+        showPageMessage("Can't reach the server, so the item wasn't marked as returned.", true);
+        button.disabled = false;
+    }
+});
 
 /* ---------------- Messages ---------------- */
 

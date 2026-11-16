@@ -293,16 +293,23 @@ const staffValidateReports = async (request, response) => {
             });
         }
         else {
+            // The accepted copies we just made share a matching_id (the newest one).
+            // Saving it on the originals too lets "Mark as returned" find the copies later.
+            const newestAccepted = await AcceptForm.AcceptModel.findOne().sort({ "matching_id": -1 });
+            const matchingId = newestAccepted ? newestAccepted.matching_id : undefined;
+
             // Mark the original item and report as matched with each other.
             // Without this they'd keep showing up as open on the Found items,
             // Lost reports and Matches pages.
             await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
                 status: "validated",
-                matched_with_document_id: originalClientId
+                matched_with_document_id: originalClientId,
+                matching_id: matchingId
             });
             await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
                 status: "validated",
-                matched_with_document_id: originalStaffId
+                matched_with_document_id: originalStaffId,
+                matching_id: matchingId
             });
 
             response.status(200).json({
@@ -368,6 +375,76 @@ const staffRejectReports = async (request, response) => {
     }
 }
 
+/*
+    MARK AS RETURNED  (PATCH /staff/item/:id/returned)
+
+    The last step: the owner has collected their item.
+    Only works on an item that has already been approved as a match.
+    It sets status to "returned" on:
+      - the found item (so the dashboards count it as returned),
+      - the lost report it was matched with (so the Lost reports page shows "Returned"),
+      - their two copies in accepted_forms (found by their shared matching_id).
+    It also saves the date it was returned.
+*/
+const staffSetReturned = async (request, response) => {
+    try {
+        const item = await StaffForm.StaffModel.findById(request.params.id);
+
+        // Staff can only change items from their own venue (request.account comes from requireLogin).
+        if (!item || !isFromVenue(item, request.account)) {
+            return response.status(404).json({
+                message: "Item not found. "
+            });
+        }
+
+        if (item.status === "returned") {
+            return response.status(400).json({
+                message: "This item has already been returned. "
+            });
+        }
+
+        // It has to be matched with a lost report first, so we know who it went back to.
+        if (item.matched_with_document_id === undefined || item.matched_with_document_id === null) {
+            return response.status(400).json({
+                message: "Approve a match for this item first. "
+            });
+        }
+
+        const returnedDate = new Date();
+
+        // 1. The found item
+        await StaffForm.StaffModel.findByIdAndUpdate(item._id, {
+            status: "returned",
+            returned_date: returnedDate
+        });
+
+        // 2. The lost report it was matched with
+        await ClientForm.ClientModel.findByIdAndUpdate(item.matched_with_document_id, {
+            status: "returned"
+        });
+
+        // 3. Their copies in accepted_forms. Items approved before matching_id was
+        //    saved on them won't have one, so this part is skipped for those.
+        if (item.matching_id !== undefined && item.matching_id !== null) {
+            await AcceptForm.AcceptModel.updateMany(
+                { "matching_id": item.matching_id },
+                { $set: { "status": "returned" } }
+            );
+        }
+
+        response.status(200).json({
+            message: "Item has been marked as returned. "
+        });
+    }
+    catch (error) {
+        console.log(error);
+
+        response.status(500).json({
+            message: "Could not mark the item as returned. "
+        });
+    }
+}
+
 module.exports = {
     staffGetAllItems,
     staffGetSingleItem,
@@ -375,6 +452,7 @@ module.exports = {
     staffPatchItem,
     staffDeleteItem,
     staffValidateReports,
-    staffRejectReports
+    staffRejectReports,
+    staffSetReturned
 }
 

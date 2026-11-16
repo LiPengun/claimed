@@ -310,6 +310,18 @@ const staffFormSchema = new mongoose.Schema( {
         type: String,
         default: "Found. "
     },
+    // Where the item is being kept, e.g. "Reception desk" (from the found item form).
+    // Without these two fields MongoDB was silently dropping the answer.
+    "storage_location": {
+        type: String
+    },
+    "storage_location_other": {
+        type: String
+    },
+    // When the owner collected it (set by "Mark as returned", PATCH /staff/item/:id/returned).
+    "returned_date": {
+        type: Date
+    },
 
     // For entering deletion timer.
     "to_be_deleted" : {

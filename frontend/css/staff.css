@@ -801,6 +801,22 @@
     margin-top: 4px;
 }
 
+/* The found item's photo at the top of its side. Click to open it full size. */
+.compare-photo {
+    display: block;
+    height: 160px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #eee;
+}
+
+.compare-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;    /* fills the box without stretching the photo */
+    display: block;
+}
+
 /* Details that are the same on both sides: orange text */
 .details dt.same,
 .details dd.same {
@@ -842,4 +858,24 @@
     .match-actions .btn {
         flex: 1;
     }
+}
+
+
+/* ==========================================================
+   10. MARK AS RETURNED  (staff/item-details.html)
+   The button in the "Possible matches" panel. <button>s don't get
+   the link button styles by default, so this puts them back.
+   ========================================================== */
+
+#mark-returned {
+    margin-top: 4px;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* Greyed out while it's being sent */
+#mark-returned:disabled {
+    opacity: 0.5;
+    cursor: wait;
 }

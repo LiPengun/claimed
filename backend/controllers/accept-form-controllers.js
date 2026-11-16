@@ -35,7 +35,16 @@ const getAllAcceptedForms = async (request, response) => {
 
 const getCertainAcceptedForms = async (request, response) => {
     try {
-        const document = await AcceptForm.AcceptModel.findById(request.params.id);
+        // .lean() keeps every saved field (venue, venueId), even ones this small schema doesn't list.
+        const document = await AcceptForm.AcceptModel.findById(request.params.id).lean();
+
+        // Staff only see their own venue's matches (request.account comes from requireLogin).
+        if (!document || !isFromVenue(document, request.account)) {
+            return response.status(404).json({
+                message: "No documents found! "
+            });
+        }
+
         // Gets document through aggregate matching, for documents sharing the matching id. Should be 2 documents per search.
         const certainAcceptedForms = await AcceptForm.AcceptModel.aggregate([{
             $match: {
@@ -68,6 +77,15 @@ const getCertainAcceptedForms = async (request, response) => {
  */
 const setReturned = async (request, response) => {
     try {
+        // Only change matches from the logged-in staff member's venue (request.account comes from requireLogin).
+        const matchingId = (request.body || {}).matching_id;
+        const pair = await AcceptForm.AcceptModel.find({ "matching_id": matchingId }).lean();
+        if (pair.length === 0 || !pair.every(form => isFromVenue(form, request.account))) {
+            return response.status(404).json({
+                message: "No documents found! "
+            });
+        }
+
         const hasSetReturned = await AcceptForm.AcceptModel.updateMany({
                 "matching_id": request.body.matching_id
             },

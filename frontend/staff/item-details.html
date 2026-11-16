@@ -16,6 +16,8 @@
     - Staff can only see items from their own venue.
     - "Review matches" goes to matches.html?item=<item id>, where staff
       approve or reject this item's matches.
+    - Once a match is approved, "Mark as returned" appears. Staff press it when
+      the owner collects the item: PATCH /staff/item/:id/returned
 
     NOTE: open this page through the server (localhost:8000/staff/item-details.html?id=0),
     not by double-clicking the file, or it can't reach the backend.
@@ -137,6 +139,12 @@
                             <input type="text" id="edit-location" placeholder="e.g. Gate B">
                         </label>
 
+                        <!-- Where the item is being kept now, e.g. if it gets moved to the office -->
+                        <label>
+                            Kept at
+                            <input type="text" id="edit-storage" placeholder="e.g. Reception desk">
+                        </label>
+
                         <div class="form-row">
                             <label>
                                 Date found
@@ -175,6 +183,8 @@
                     <!-- e.g. "3 lost reports look like this item. The best match is 85%." -->
                     <p class="hint small-hint" id="match-summary">Checking for matches...</p>
                     <a href="matches.html" class="btn btn-orange" id="review-matches" hidden>Review matches</a>
+                    <!-- Only shown once a match is approved. Marks the item (and its lost report) as returned. -->
+                    <button type="button" class="btn btn-orange" id="mark-returned" hidden>Mark as returned</button>
                 </section>
 
             </div>

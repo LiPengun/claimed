@@ -205,7 +205,8 @@ async function makeIncompatible (clientDocument, staffDocument) {
 // (Same list as NOT_ANSWERS in frontend/js/staff-item-details.js, so both pages show the same %.)
 const NOT_ANSWERS = ["_id", "__v", "category", "venue", "venueId", "email", "staff_name", "staff_id",
     "image", "date", "time", "time_period", "extra_details", "matched_with_document_id", "to_be_deleted",
-    "document_type", "matching_id", "non_matching_document_ids", "status"];
+    "document_type", "matching_id", "non_matching_document_ids", "status",
+    "storage_location", "storage_location_other", "returned_date"];
 
 // Match %: how many of the found item's answers the lost report has the same.
 function getMatchScore(item, matchedFields) {
