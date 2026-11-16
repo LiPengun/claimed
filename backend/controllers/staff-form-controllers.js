@@ -16,13 +16,14 @@ const clientFormControllers = require("./client-form-controllers");
 
 
 const fs = require("fs");
+const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
 
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
     try {
-        // Gets all documents.
-        const itemsDocumentArray = await StaffForm.StaffModel.find().sort({_id: -1}); // document in bson.
+        // Gets all documents from the logged-in person's venue (request.account comes from requireLogin).
+        const itemsDocumentArray = await StaffForm.StaffModel.find(venueQuery(request.account)).sort({_id: -1}); // document in bson.
         if (!itemsDocumentArray) {
             throw new Error ("No documents found! ");
         }
@@ -60,13 +61,21 @@ const staffGetSingleItem = async (request, response) => {
         if (!mainDocument) {
             throw new Error ("No document found! ");
         }
+        // Staff can only open items from their own venue (request.account comes from requireLogin).
+        else if (request.account && !isFromVenue(mainDocument, request.account)) {
+            response.status(403).json({
+                message: "This item belongs to a different venue. "
+            });
+        }
         else {
             // Do matching. Opposite model is necessary second parameter.
             const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, ClientForm.ClientModel);
 
             // Do pagination.
-            const pageLimit = request.body.page_limit;
-            const pageIndex = request.body.page_index;
+            // GET requests have no body, so request.body can be undefined. "|| {}" stops that crashing.
+            const body = request.body || {};
+            const pageLimit = body.page_limit;
+            const pageIndex = body.page_index;
             const paginatedDocuments = await generalControllers.paginateDocuments(matchingDocuments, pageLimit, pageIndex);
 
             // Sends main document and matching documents.
@@ -104,6 +113,16 @@ const staffPostItem = async (request, response) => {
         const requestedBody = {
             ...request.body
         };
+
+        // If staff are logged in, save THEIR venue, not whatever the form's venue dropdown said.
+        // This makes sure found items and lost reports from the same venue can be matched.
+        const account = await getAccount(request);
+        if (account) {
+            requestedBody.venueId = account.venueId;
+            if (account.venueName) {
+                requestedBody.venue = account.venueName;
+            }
+        }
 
         // If a photo was uploaded, save its path with the item details.
         if (request.file) {
@@ -148,7 +167,21 @@ const staffPostItem = async (request, response) => {
 
 const staffPatchItem = async (request, response) => {
     try {
-        const updatedDocument = await StaffForm.StaffModel.findByIdAndUpdate(request.params.id, request.body);
+        // Staff can only change items from their own venue (request.account comes from requireLogin).
+        const existingDocument = await StaffForm.StaffModel.findById(request.params.id);
+        if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
+            return response.status(404).json({
+                message: "Item not found. "
+            });
+        }
+
+        // Don't let an edit move the item to another venue or change its id.
+        const changes = { ...(request.body || {}) };
+        delete changes._id;
+        delete changes.venue;
+        delete changes.venueId;
+
+        const updatedDocument = await StaffForm.StaffModel.findByIdAndUpdate(request.params.id, changes);
 
         response.status(200).json({
             data: {
@@ -168,6 +201,14 @@ const staffPatchItem = async (request, response) => {
 
 const staffDeleteItem = async (request, response) => {
     try {
+        // Staff can only delete items from their own venue (request.account comes from requireLogin).
+        const existingDocument = await StaffForm.StaffModel.findById(request.params.id);
+        if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
+            return response.status(404).json({
+                message: "Item not found. "
+            });
+        }
+
         const deletedDocument = await StaffForm.StaffModel.findByIdAndDelete(request.params.id);
         console.log(deletedDocument);
         response.status(204).json({
@@ -205,8 +246,32 @@ const staffDeleteItem = async (request, response) => {
 const staffValidateReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
-        const clientDocument = await ClientForm.ClientModel.findById(request.body.client_document_id);
-        const staffDocument = await StaffForm.StaffModel.findById(request.body.staff_document_id);
+        const body = request.body || {};
+        const clientDocument = await ClientForm.ClientModel.findById(body.client_document_id);
+        const staffDocument = await StaffForm.StaffModel.findById(body.staff_document_id);
+
+        // Stop early if either one doesn't exist, or isn't from this venue.
+        if (!clientDocument || !staffDocument) {
+            return response.status(404).json({
+                message: "Could not find the found item or the lost report. "
+            });
+        }
+        if (!isFromVenue(clientDocument, request.account) || !isFromVenue(staffDocument, request.account)) {
+            return response.status(403).json({
+                message: "These items are not from your venue. "
+            });
+        }
+
+        // Stop the same item or report being approved twice.
+        if (clientDocument.status === "validated" || staffDocument.status === "validated") {
+            return response.status(400).json({
+                message: "This item or report has already been matched. "
+            });
+        }
+
+        // Keep the original ids, because the lines below change _id for the accepted copies.
+        const originalClientId = clientDocument._id;
+        const originalStaffId = staffDocument._id;
 
         // Find the report with the highest numeric ID.
         const mostRecentDocument = await AcceptForm.AcceptModel.findOne().sort({ "_id": -1 });
@@ -228,6 +293,18 @@ const staffValidateReports = async (request, response) => {
             });
         }
         else {
+            // Mark the original item and report as matched with each other.
+            // Without this they'd keep showing up as open on the Found items,
+            // Lost reports and Matches pages.
+            await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
+                status: "validated",
+                matched_with_document_id: originalClientId
+            });
+            await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
+                status: "validated",
+                matched_with_document_id: originalStaffId
+            });
+
             response.status(200).json({
                 message: "Items have been successfully accepted. "
             });
@@ -247,8 +324,21 @@ const staffValidateReports = async (request, response) => {
 const staffRejectReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
-        const clientDocument = await ClientForm.ClientModel.findById(request.body.client_document_id);
-        const staffDocument = await StaffForm.StaffModel.findById(request.body.staff_document_id);
+        const body = request.body || {};
+        const clientDocument = await ClientForm.ClientModel.findById(body.client_document_id);
+        const staffDocument = await StaffForm.StaffModel.findById(body.staff_document_id);
+
+        // Stop early if either one doesn't exist, or isn't from this venue.
+        if (!clientDocument || !staffDocument) {
+            return response.status(404).json({
+                message: "Could not find the found item or the lost report. "
+            });
+        }
+        if (!isFromVenue(clientDocument, request.account) || !isFromVenue(staffDocument, request.account)) {
+            return response.status(403).json({
+                message: "These items are not from your venue. "
+            });
+        }
 
         const hasMadeNonCompatible = await matchingControllers.makeIncompatible(clientDocument, staffDocument);
 

@@ -197,8 +197,83 @@ async function makeIncompatible (clientDocument, staffDocument) {
     }
 }
 
+// ==========================================================
+// All matches for one venue (used by staff/matches.html)
+// ==========================================================
+
+// Fields that aren't real item answers, so they don't count towards the match %.
+// (Same list as NOT_ANSWERS in frontend/js/staff-item-details.js, so both pages show the same %.)
+const NOT_ANSWERS = ["_id", "__v", "category", "venue", "venueId", "email", "staff_name", "staff_id",
+    "image", "date", "time", "time_period", "extra_details", "matched_with_document_id", "to_be_deleted",
+    "document_type", "matching_id", "non_matching_document_ids", "status"];
+
+// Match %: how many of the found item's answers the lost report has the same.
+function getMatchScore(item, matchedFields) {
+    // The item's own answers (not the "_other" text boxes)
+    const itemAnswers = Object.keys(item).filter(field =>
+        !NOT_ANSWERS.includes(field) && !field.endsWith("_other") &&
+        typeof item[field] === "string" && item[field] !== ""
+    );
+
+    if (itemAnswers.length === 0) {
+        return 0;
+    }
+
+    const matched = matchedFields.filter(field => itemAnswers.includes(field));
+    return Math.round(matched.length / itemAnswers.length * 100);
+}
+
+// Has this item/report already been confirmed with something?
+function isAlreadyMatched(document) {
+    return document.status === "validated" ||
+        (document.matched_with_document_id !== undefined && document.matched_with_document_id !== null);
+}
+
+/*
+    Finds every suggested match at a venue.
+    For each found item that hasn't been matched yet, it runs doDocumentMatches
+    against the lost reports, then turns the results into pairs:
+        { score, matched_with, item, report }
+    Best match first. Rejected pairs never come back (doDocumentMatches skips them).
+*/
+async function getVenueMatches(venueFilter) {
+    const items = await StaffForm.StaffModel.find(venueFilter);
+    const pairs = [];
+
+    for (const item of items) {
+        if (isAlreadyMatched(item)) continue;
+
+        const reports = await doDocumentMatches(item, ClientForm.ClientModel);
+
+        // doDocumentMatches gives back an error (not a list) if something went wrong
+        if (!Array.isArray(reports)) continue;
+
+        // Plain object version of the item, so it can be sent as JSON
+        const plainItem = item.toObject();
+
+        for (const report of reports) {
+            if (isAlreadyMatched(report)) continue;
+
+            const matchedFields = report.matched_with || [];
+
+            pairs.push({
+                score: getMatchScore(plainItem, matchedFields),
+                matched_with: matchedFields,
+                item: plainItem,
+                report: report
+            });
+        }
+    }
+
+    // Best match first
+    pairs.sort((a, b) => b.score - a.score);
+
+    return pairs;
+}
+
 module.exports = {
     doDocumentMatches,
     validateDocuments,
-    makeIncompatible
+    makeIncompatible,
+    getVenueMatches
 }

@@ -736,3 +736,110 @@
         padding: 24px 20px;
     }
 }
+
+
+/* ==========================================================
+   9. MATCHES PAGE  (staff/matches.html)
+   The stat cards, search box and filters use the same styles as the
+   other staff pages (sections 1 and 2). The % circle and "✓ Brand" tags
+   come from section 6. This section adds the match cards:
+   item on the left, lost report on the right, buttons underneath.
+   ========================================================== */
+
+/* "Showing matches for found item Ref #3. Show all matches" */
+.filter-note {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--grey);
+}
+
+/* The list of cards, with a gap between each one */
+.match-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Orange outline on the card you came to from "Review claim" */
+.match-card.highlight {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+/* % circle on the left, title and tags next to it */
+.match-card-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 16px;
+}
+
+/* The found item and the lost report side by side */
+.compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+/* Light grey box for each side */
+.compare-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.compare-side h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+}
+
+.compare-side .extra-box {
+    margin-top: 4px;
+}
+
+/* Details that are the same on both sides: orange text */
+.details dt.same,
+.details dd.same {
+    color: #c2410c;
+    font-weight: 600;
+}
+
+/* Reject and Approve on the right, under the two sides */
+.match-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+/* <button>s don't get the link button styles by default */
+.match-actions .btn {
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.match-actions .btn-danger {
+    border: 1px solid #fecaca;   /* put the red outline back */
+}
+
+/* Greyed out while the approve/reject request is being sent */
+.match-actions .btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+/* Phones and small laptops: item and report stacked, buttons full width */
+@media (max-width: 800px) {
+    .compare-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .match-actions .btn {
+        flex: 1;
+    }
+}

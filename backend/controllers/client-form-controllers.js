@@ -70,7 +70,8 @@ const clientGetSingleItem = async (request, response) => {
         if (!mainDocument) {
             throw new Error ("No document found! ");
         }
-        else  if (!(request.body.email === mainDocument.email)) {
+        // GET requests have no body, so request.body can be undefined. "|| {}" stops that crashing.
+        else  if (!((request.body || {}).email === mainDocument.email)) {
             throw new Error("Item is not from your account! ");
         }
         else {
@@ -79,7 +80,7 @@ const clientGetSingleItem = async (request, response) => {
             const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, StaffForm.StaffModel);
 
             // Do pagination.
-            const pageLimit = request.body.page_limit;
+            const pageLimit = request.body.page_limit;   // request.body is always set here (checked above)
             const pageIndex = request.body.page_index;
             const paginatedDocuments = await generalControllers.paginateDocuments(matchingDocuments, pageLimit, pageIndex);
 
