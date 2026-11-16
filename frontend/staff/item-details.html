@@ -3,19 +3,19 @@
     Everything about one found item, opened from the Found items table
     like item-details.html?id=3. Admins can use it too.
     Based on the "Item details" wireframe in Figma Make: the item and its
-    details on the left, the lost reports that might match it on the right,
+    details on the left, a short summary of its possible matches on the right,
     and Edit / Delete buttons in the top bar.
 
     HOW IT WORKS
     - js/staff-common.js checks who is logged in and fills the sidebar.
     - js/staff-item-details.js does the rest:
-        GET    /staff/item/get/:id     -> the item, plus the lost reports that might
-                                          match it (best first, from matching-controllers.js)
-        PATCH  /staff/item/patch/:id   -> save changes from the Edit form
-        DELETE /staff/item/delete/:id  -> delete the item for good
+        GET    /staff/item/get/single/:id -> the item, plus the lost reports that might
+                                             match it (best first, from matching-controllers.js)
+        PATCH  /staff/item/patch/:id      -> save changes from the Edit form
+        DELETE /staff/item/delete/:id     -> delete the item for good
     - Staff can only see items from their own venue.
-    - "Review claim" on a match goes to matches.html?item=<item id>&report=<report id>.
-      TODO: that page (claim review) isn't built yet.
+    - "Review matches" goes to matches.html?item=<item id>, where staff
+      approve or reject this item's matches.
 
     NOTE: open this page through the server (localhost:8000/staff/item-details.html?id=0),
     not by double-clicking the file, or it can't reach the backend.
@@ -160,7 +160,10 @@
                     </form>
                 </section>
 
-                <!-- ---------- RIGHT: lost reports that might match ---------- -->
+                <!-- ---------- RIGHT: a short summary of the possible matches ----------
+                     The full list, with Approve and Reject, is on the Matches page.
+                     The script fills in the count and the sentence, and points the
+                     button at matches.html?item=<this item's id>. -->
                 <section class="panel">
                     <div class="panel-title">
                         <div>
@@ -169,13 +172,9 @@
                             <h3>Possible matches</h3>
                         </div>
                     </div>
-                    <p class="hint small-hint">
-                        Lost reports from your venue in the same category, best match first.
-                        The % shows how many of the item's details the report matches.
-                    </p>
-
-                    <!-- The script puts one row per lost report in here -->
-                    <ul class="match-list" id="match-list"></ul>
+                    <!-- e.g. "3 lost reports look like this item. The best match is 85%." -->
+                    <p class="hint small-hint" id="match-summary">Checking for matches...</p>
+                    <a href="matches.html" class="btn btn-orange" id="review-matches" hidden>Review matches</a>
                 </section>
 
             </div>

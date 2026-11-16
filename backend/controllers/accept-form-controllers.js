@@ -1,9 +1,15 @@
 const AcceptForm = require("../database/schema/accepted-forms-schema");
+const { isFromVenue } = require("../auth/require-login");
 
 const getAllAcceptedForms = async (request, response) => {
     try {
         // Gets all forms from accepted array.
-        const allAcceptedForms = await AcceptForm.AcceptModel.find().sort( {"matching_id": -1});
+        // .lean() gives plain objects with EVERY field saved, including venue and venueId,
+        // even though this model's schema is small and doesn't list them.
+        const everyAcceptedForm = await AcceptForm.AcceptModel.find().sort( {"matching_id": -1}).lean();
+
+        // Keep only the logged-in person's venue (request.account comes from requireLogin).
+        const allAcceptedForms = everyAcceptedForm.filter(form => isFromVenue(form, request.account));
 
         if (!allAcceptedForms) {
             throw new Error ("No documents Found! ");

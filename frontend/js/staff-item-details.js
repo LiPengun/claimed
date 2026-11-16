@@ -2,7 +2,7 @@
    Claimed - js/staff-item-details.js
    Loaded at the bottom of staff/item-details.html, AFTER js/staff-common.js.
    1. Reads the item's id from the address, e.g. item-details.html?id=3
-   2. Gets the item and its possible matches (GET /staff/item/get/:id)
+   2. Gets the item and its possible matches (GET /staff/item/get/single/:id)
       and shows them.
    3. Edit form: saves changes (PATCH /staff/item/patch/:id).
    4. Delete button: deletes the item (DELETE /staff/item/delete/:id).
@@ -38,7 +38,7 @@ async function loadPage() {
 // Gets the item and its matches from the backend, then shows them
 async function loadItem() {
     try {
-        const response = await fetch("/staff/item/get/" + itemId);
+        const response = await fetch("/staff/item/get/single/" + itemId);
         if (!response.ok) {
             showPageMessage("Couldn't find this item. It may have been deleted.", true);
             return;
@@ -54,8 +54,9 @@ async function loadItem() {
         }
 
         showItem();
-        // matchingDocuments can be missing if the matching code had a problem
-        showMatches(Array.isArray(result.matchingDocuments) ? result.matchingDocuments : []);
+        // The backend calls the matches "paginatedDocuments" (the best 10).
+        // They can be missing if the matching code had a problem.
+        showMatches(Array.isArray(result.paginatedDocuments) ? result.paginatedDocuments : []);
 
         document.getElementById("page-message").hidden = true;
         document.getElementById("item-area").hidden = false;
@@ -162,65 +163,42 @@ function fieldLabel(field, category) {
 }
 
 
-/* ---------------- Possible matches (right side) ---------------- */
+/* ---------------- Possible matches (right side) ----------------
+   Only a short summary here, e.g. "3 possible matches, best is 85%".
+   Approving and rejecting happens on the Matches page (staff/matches.html),
+   so the button opens that page showing just this item's matches. */
 
 function showMatches(reports) {
-    // Only reports from our venue, and never the item itself
-    reports = reports.filter(report => isMine(report));
+    const summary = document.getElementById("match-summary");
+    const button = document.getElementById("review-matches");
+
+    // Already approved? Say which report it went with instead.
+    if (item.matched_with_document_id !== undefined && item.matched_with_document_id !== null) {
+        document.getElementById("match-count").textContent = "Matched";
+        summary.textContent = "This item has been matched with lost report #" + item.matched_with_document_id + ".";
+        button.hidden = true;
+        return;
+    }
+
+    // Only reports from our venue that haven't already been matched with something else
+    reports = reports.filter(report => isMine(report) && report.status !== "validated");
 
     document.getElementById("match-count").textContent =
         reports.length === 1 ? "1 possible" : reports.length + " possible";
 
-    const list = document.getElementById("match-list");
-    list.innerHTML = "";
-
     if (reports.length === 0) {
-        list.innerHTML = '<li class="muted">No lost reports match this item yet.</li>';
+        summary.textContent = "No lost reports match this item yet.";
+        button.hidden = true;
         return;
     }
 
-    // Best 5 only. They already come sorted best first from the backend.
-    reports.slice(0, 5).forEach((report, index) => {
-        const row = document.createElement("li");
-        row.innerHTML =
-            '<span class="score-ring"></span>' +
-            '<div class="match-info">' +
-                '<span class="match-title"><strong></strong></span>' +
-                '<small class="match-meta"></small>' +
-                '<div class="match-tags"></div>' +
-            '</div>' +
-            '<a class="orange-link review-link">Review claim</a>';
+    // The backend sends them best first, so the first one has the top score
+    const best = getScore(reports[0]);
+    summary.textContent = (reports.length === 1 ? "1 lost report looks" : reports.length + " lost reports look") +
+        " like this item. The best match is " + best + "%.";
 
-        row.querySelector(".score-ring").textContent = getScore(report) + "%";
-        row.querySelector(".match-title strong").textContent = "#" + (index + 1) + " " + getName(report);
-
-        // "Best match" label on the first one
-        if (index === 0) {
-            const best = document.createElement("span");
-            best.className = "status orange";
-            best.textContent = "Best match";
-            row.querySelector(".match-title").appendChild(best);
-        }
-
-        // Who reported it, and where/when they lost it
-        const where = getAnswer(report, "venue_location");
-        row.querySelector(".match-meta").textContent =
-            (report.email || "No email") + " · Lost " + formatDate(report.date, report.time) + (where ? " at " + where : "");
-
-        // A little tag for each detail that matched, e.g. "✓ Brand"
-        const tags = row.querySelector(".match-tags");
-        for (const field of report.matched_with || []) {
-            if (NOT_ANSWERS.includes(field)) continue;
-            const tag = document.createElement("span");
-            tag.textContent = "✓ " + fieldLabel(field, item.category);
-            tags.appendChild(tag);
-        }
-
-        // Goes to the claim review page with both ids
-        row.querySelector(".review-link").href = "matches.html?item=" + item._id + "&report=" + report._id;
-
-        list.appendChild(row);
-    });
+    button.href = "matches.html?item=" + item._id;
+    button.hidden = false;
 }
 
 // Works out the match %: how many of the item's answers the report has the same.

@@ -22,6 +22,15 @@ const Venue = require("../database/schema/venue-schema");
 // Import the found items model (used by GET /item/get below).
 const StaffForm = require("../database/schema/staff-form-schema");
 
+// Import the lost reports model (used by GET /report/get below).
+const ClientForm = require("../database/schema/client-form-schema");
+
+// Login check for staff-only routes, and the "only my venue" filter.
+const { requireLogin, venueQuery } = require("../auth/require-login");
+
+// Matching code (used by GET /staff/matches below).
+const matchingControllers = require("../controllers/matching-controllers");
+
 // Import controllers for staff, customers and general pages.
 const staffFormControllers = require("../controllers/staff-form-controllers");
 // Handles photos uploaded with the staff found-item form.
@@ -279,13 +288,31 @@ router.get("/api/venues/:id/qr/download", async (req, res) => {
     get
  */
 
-// Get all items registered by staff.
+// Get all items registered by staff (only the logged-in person's venue).
 router.route("/staff/item/get/all")
-    .get(staffFormControllers.staffGetAllItems);
+    .get(requireLogin, staffFormControllers.staffGetAllItems);
 
-// Get one item.
+/*
+    Get one item, plus its possible matches.
+    /staff/item/get/single/3  -> found item 3 (staff must be logged in)
+    /client/item/get/single/3 -> lost report 3
+
+    This used to be written twice (once here, once in the customer section),
+    but Express only ever ran the first one, so the customer version never worked.
+    Now one route checks :user_type and sends it to the right controller.
+*/
 router.route("/:user_type/item/get/single/:id")
-    .get(staffFormControllers.staffGetSingleItem);
+    .get(async (req, res, next) => {
+        if (req.params.user_type === "staff") {
+            // Staff items need a login first
+            return requireLogin(req, res, () => staffFormControllers.staffGetSingleItem(req, res));
+        }
+        if (req.params.user_type === "client") {
+            return clientFormControllers.clientGetSingleItem(req, res);
+        }
+        // Anything else isn't a real page
+        next();
+    });
 
 // Add a found item and accept one photo with the report.
 router.route("/staff/item/post/")
@@ -293,11 +320,11 @@ router.route("/staff/item/post/")
 
 // Update an existing item.
 router.route("/staff/item/patch/:id")
-    .patch(staffFormControllers.staffPatchItem);
+    .patch(requireLogin, staffFormControllers.staffPatchItem);
 
 // Delete an item.
 router.route("/staff/item/delete/:id")
-    .delete(staffFormControllers.staffDeleteItem);
+    .delete(requireLogin, staffFormControllers.staffDeleteItem);
 
 
 
@@ -323,7 +350,7 @@ router.route("/staff/item/delete/:id")
     It's in there where reports can be set to returned.
  */
 router.route("/staff/item/:id/validate-reports")
-    .patch(staffFormControllers.staffValidateReports);
+    .patch(requireLogin, staffFormControllers.staffValidateReports);
 
 /* Staff REJECT report. Needs json fields.
     The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
@@ -343,23 +370,24 @@ router.route("/staff/item/:id/validate-reports")
     Rejected document use the "non_matching_document_ids" array field of each staff/client schema.
  */
 router.route("/:user_type/item/:id/reject-reports")
-    .patch(staffFormControllers.staffRejectReports);
+    .patch(requireLogin, staffFormControllers.staffRejectReports);
 
 
 /*
     GET /item/get
 
-    Sends every found item as JSON (not HTML like /staff/item/get).
+    Sends the found items from the logged-in person's venue as JSON.
     The staff dashboard (staff/dashboard.html) uses this for its table,
     and the admin dashboard uses it for the "Items logged" card.
 
     Shape of the reply: { data: { lost_items: [ ...items ] } }
-    Newest items come first.
+    Newest items come first. 401 if nobody is logged in.
 */
-router.get("/item/get", async (req, res) => {
+router.get("/item/get", requireLogin, async (req, res) => {
     try {
-        // staff-form-schema.js exports { StaffModel, AcceptModel }, so use StaffModel
-        const items = await StaffForm.StaffModel.find().sort({ _id: -1 });
+        // staff-form-schema.js exports { StaffModel, AcceptModel }, so use StaffModel.
+        // venueQuery keeps only this venue's items (see auth/require-login.js).
+        const items = await StaffForm.StaffModel.find(venueQuery(req.account)).sort({ _id: -1 });
 
         return res.status(200).json({
             data: {
@@ -376,6 +404,71 @@ router.get("/item/get", async (req, res) => {
 });
 
 
+/*
+    GET /report/get
+
+    Sends the lost reports from the logged-in person's venue as JSON.
+    Used by the Lost reports page (staff/reports.html).
+
+    Shape of the reply: { data: { reports: [ ...reports ] } }
+    Newest first. 401 if nobody is logged in.
+*/
+router.get("/report/get", requireLogin, async (req, res) => {
+    try {
+        const reports = await ClientForm.ClientModel.find(venueQuery(req.account)).sort({ _id: -1 });
+
+        return res.status(200).json({
+            data: {
+                reports: reports
+            }
+        });
+    } catch (error) {
+        console.error("Error getting lost reports:", error);
+
+        return res.status(500).json({
+            message: "Could not get lost reports"
+        });
+    }
+});
+
+
+/*
+    GET /staff/matches
+
+    Every suggested match between a found item and a lost report at the
+    logged-in person's venue. Used by the Matches page (staff/matches.html).
+
+    Shape of the reply:
+    {
+        data: {
+            matches: [
+                { score: 75, matched_with: ["device_brand", ...], item: {...}, report: {...} },
+                ...
+            ]
+        }
+    }
+    Best match first. Already approved or rejected pairs are left out.
+    Approve and reject use the existing validate-reports / reject-reports routes above.
+*/
+router.get("/staff/matches", requireLogin, async (req, res) => {
+    try {
+        const matches = await matchingControllers.getVenueMatches(venueQuery(req.account));
+
+        return res.status(200).json({
+            data: {
+                matches: matches
+            }
+        });
+    } catch (error) {
+        console.error("Error getting matches:", error);
+
+        return res.status(500).json({
+            message: "Could not get matches"
+        });
+    }
+});
+
+
 // ==========================================================
 // 9. CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
@@ -384,9 +477,7 @@ router.get("/item/get", async (req, res) => {
 router.route("/client/item/get/all")
     .get(clientFormControllers.clientGetAllItems);
 
-// Get one item.
-router.route("/:user_type/item/get/single/:id")
-    .get(clientFormControllers.clientGetSingleItem);
+// (Getting one lost report is handled by the /:user_type/item/get/single/:id route in section 8.)
 
 router.route("/client/item/post")
     .post(clientFormControllers.clientPostItem);
@@ -408,7 +499,7 @@ router.route("/client/item/delete/:id")
 
 // Get all documents from the collection.
 router.route("/validated/get/all")
-    .get(acceptedFormControlers.getAllAcceptedForms);
+    .get(requireLogin, acceptedFormControlers.getAllAcceptedForms);
 
 // Get validated 2 validated items. Two documents are linked by validated matching by staff.
 router.route("/validated/get/single/:id")
