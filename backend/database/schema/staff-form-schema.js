@@ -308,7 +308,7 @@ const staffFormSchema = new mongoose.Schema( {
 
     "status": {
         type: String,
-        default: "Found. "
+        default: "Found"
     },
     // Where the item is being kept, e.g. "Reception desk" (from the found item form).
     // Without these two fields MongoDB was silently dropping the answer.

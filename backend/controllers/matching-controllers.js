@@ -60,7 +60,7 @@ async function doDocumentMatches(document, ClassModel) {
             document._id === oppositeDocument._id ? matchingPoints = -1 : matchingPoints = 0;
 
             // An array holding all fields that matched with the inspected document.
-            let matched_with = [];
+            let matchedWith = [];
             let j = 0;
 
             // Checks each key of the schema.
@@ -80,13 +80,13 @@ async function doDocumentMatches(document, ClassModel) {
                     }
 
                     // Adds what fields are matched into an array.
-                    matched_with[j] = key;
+                    matchedWith[j] = key;
                     j++;
                 }
             });
 
             // Adds matched with as an array property for the document.
-            allOppositeDocuments[i].matched_with =matched_with;
+            allOppositeDocuments[i].matched_with = matchedWith;
 
             // Adds points as a property to each object of document array. Casually adding new property to an object sure is convenient.
             allOppositeDocuments[i].similarity = matchingPoints;

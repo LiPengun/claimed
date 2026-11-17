@@ -298,7 +298,7 @@ const clientFormSchema = new mongoose.Schema({
 
     "status": {
         type: String,
-        default: "Not Found. "
+        default: "Not Found"
     },
 
     // For entering deletion timer.

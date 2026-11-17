@@ -4,6 +4,11 @@
 
 const mongoose = require("mongoose");
 
+/*
+    SMALL SCHEMA.
+    The documents sent to the accepted forms collection uses either client or staff submitted forms that uses their schema.
+    This schema therefore doesn't need a lot of fields.
+ */
 const acceptedFormSchema = new mongoose.Schema({
     "_id" : {
         type: Number,
@@ -28,11 +33,6 @@ const acceptedFormSchema = new mongoose.Schema({
         default: Date.now(),
         //expires: "7d"
     }
-    /*
-        SMALL SCHEMA.
-        The documents sent to the accepted forms collection uses either client or staff submitted forms that uses their schema.
-        This schema therefore doesn't need a lot of fields.
-     */
 });
 
 const AcceptModel = mongoose.model(
