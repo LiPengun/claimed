@@ -1,7 +1,7 @@
 <!--
     REPORT A FOUND ITEM - STAFF FORM  (staff-report.html)
     The staff version of the questionnaire: staff record an item they found at their venue.
-    One plain HTML form, same style as questionnaire.html.
+    One plain HTML form, same style as report.html (the customer's lost-item form).
 
     FILES
       staff-report.html       this page (the questions)
@@ -14,9 +14,6 @@
       and hides the others.
     - Pressing "Submit found item" sends the answers AND the photo to the backend as
       multipart/form-data (fetch), then goes to staff-report-sent.html.
-    - Dropdown values use the SAME text and the SAME field names as questionnaire.html
-      (e.g. phone_brand = "Apple", wallet_colour = "Black"), so found items and lost
-      reports can be compared.
 
     FOR THE BACKEND PEOPLE
     - Request:  POST /staff/item/post  (SUBMIT_URL at the top of staff-report.js)
@@ -25,42 +22,53 @@
       The text fields arrive in request.body as plain strings and the photo in request.file.
       Example request.body for a keys report:
           {
-            "email": "jo@venue.ie",
+            "staff_email": "jo@venue.ie",
             "staff_name": "Jo",
             "category": "keys",
             "keys_count": "2–3",
             "keys_keyring": "Keyring",
             "venue": "Aviva Stadium",
+            "venueId": "585d6502-e2ea-4e4d-afe0-cf39349a9842",
             "venue_location": "Bathroom",
             "date": "2026-11-02",
             "time_period": "Evening",
             "storage_location": "Reception desk"
           }
-    - Only answered questions are sent. Empty ones are left out completely.
-    - Always sent:  staff_email, category, venue, date
-    - Optional staff fields:  staff_name, staff_id
-    - "category" is one of: phone, wallet, keys, bag, clothing, headphones, jewellery,
-      id, other  (same values as the customer form).
-    - Item questions are named  category_question,  e.g. phone_brand, bag_size.
-      Only the chosen category's fields are sent.
-    - "If other..." boxes are the dropdown name + "_other" (e.g. phone_brand_other).
-      Only use one when the dropdown value is "Other".
+    - Always sent:  staff_email, category, venue, date  (+ venueId when the venue list loaded)
+      Everything else is only sent if it was answered.
+    - Staff-only fields:  staff_email, staff_name, staff_id, storage_location
+      (+ storage_location_other), image.  Everything else is shared with the customer form.
+      (The customer form calls its contact address "email".)
+
+    FIELD NAMES ARE THE SAME ON BOTH FORMS (report.html and staff-report.html)
+    - "category" is one of: device, wallet, keys, bag, clothing, headphones, jewellery,
+      id, other.  ("device" = "Phone / electronic device".)
+    - Item questions are named  category_question,  e.g. device_brand, wallet_colour,
+      keys_count, bag_design. Only the chosen category's fields are sent.
+    - Both forms ask exactly the same item questions, with exactly the same option text,
+      so a found item and a lost report can be compared field by field.
+    - "I don't know" is the ONE "not sure" value on every dropdown, on both forms.
     - Dropdowns send the visible text, e.g. "Apple" or "I don't know".
-    - Where and when:
-          venue                    e.g. "Aviva Stadium"
-          venue_location           optional, e.g. "Bathroom"  (+ venue_location_other)
-          date                     YYYY-MM-DD (the form blocks future dates)
-          time                     HH:MM, optional
-          time_period              Morning / Afternoon / Evening / I don't know, optional
-          storage_location         optional, where it is being kept (+ storage_location_other)
-          extra_details            optional notes
+    - "If other..." boxes are the dropdown name + "_other" (e.g. device_brand_other).
+      They are only sent when the dropdown value is "Other".
+    - Follow-up questions are only sent when they apply:  device_case_colour and
+      device_case_design (device_has_case = "Yes"), headphones_case_colour
+      (headphones_has_case = "Yes"), id_holder_description (id_in_holder = "Yes").
+    - Unanswered questions are LEFT OUT completely (never sent as "").
+    - Where and when (same names on both forms):
+          venue                    registered venue name, e.g. "Aviva Stadium"
+          venueId                  that venue's id from /api/venues
+          venue_location           e.g. "Bathroom"  (+ venue_location_other)
+          date                     YYYY-MM-DD
+          time                     HH:MM (24 hour)
+          time_period              Morning / Afternoon / Evening / I don't know
+          extra_details            free text
     - Replying:  send a 2xx status (e.g. 201). The page doesn't read anything from the reply.
       Optionally send JSON { "reference": "..." } and it is shown on the confirmation page.
       Any other reply shows an error message and the staff member's answers and photo
       choice stay on the page.
-    - The venue list is sample data. It should come from the registered venues.
-
-    -> INCONSISTENCY: report "device_lock_screen_colour" vs staff report "device_case_colour" !!
+    - The venue list is loaded from /api/venues (the three hardcoded options are only a fallback
+      if that request fails; in that case venueId is not sent, so look the venue up by name).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -104,7 +112,7 @@
             <h2>Staff details</h2>
 
             <label>Your staff email address (required)
-                <input type="email" name="email" placeholder="name@venue.ie" autocomplete="email" required>
+                <input type="email" name="staff_email" placeholder="name@venue.ie" autocomplete="email" required>
             </label>
 
             <label>Your name (optional)
@@ -221,6 +229,20 @@
                         <option>Patterned</option>
                         <option>I don't know</option>
                     </select>
+                </label>
+
+                <label>What did the lock screen look like, if you can see it?
+                    <select name="device_lock_screen">
+                        <option value="">Choose...</option>
+                        <option>Photo / picture</option>
+                        <option>Plain colour</option>
+                        <option>Pattern / design</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="device_lock_screen_other">
                 </label>
             </fieldset>
 
@@ -385,6 +407,21 @@
                     </select>
                 </label>
 
+                <label>What design did it have?
+                    <select name="bag_design">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Patterned</option>
+                        <option>Logo / brand name</option>
+                        <option>Multiple colours</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="bag_design_other">
+                </label>
+
                 <label>Do you know the brand?
                     <select name="bag_brand">
                         <option value="">Choose...</option>
@@ -455,6 +492,21 @@
                         <option>Children's size</option>
                         <option>I don't know</option>
                     </select>
+                </label>
+
+                <label>What design did it have?
+                    <select name="clothing_design">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Patterned</option>
+                        <option>Logo / writing</option>
+                        <option>Multiple colours</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="clothing_design_other">
                 </label>
 
                 <label>Do you know the brand?
@@ -577,6 +629,22 @@
                 <label class="other">If other, what colour or material?
                     <input type="text" name="jewellery_colour_other">
                 </label>
+
+                <label>What style did it have?
+                    <select name="jewellery_style">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Stones / gems</option>
+                        <option>Charms</option>
+                        <option>Engraving</option>
+                        <option>Patterned</option>
+                        <option>Other</option>
+                        <option>I don't know</option>
+                    </select>
+                </label>
+                <label class="other">If other, describe it
+                    <input type="text" name="jewellery_style_other">
+                </label>
             </fieldset>
 
             <!-- ===== Branch H: ID or card ===== -->
@@ -677,6 +745,10 @@
                 </label>
                 <label class="other">If other, what material?
                     <input type="text" name="other_material_other">
+                </label>
+
+                <label class="other">Anything else distinctive? Describe it
+                    <input type="text" name="other_features">
                 </label>
             </fieldset>
 
