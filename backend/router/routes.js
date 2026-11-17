@@ -352,6 +352,11 @@ router.route("/staff/item/delete/:id")
 router.route("/staff/item/:id/validate-reports")
     .patch(requireLogin, staffFormControllers.staffValidateReports);
 
+// Mark an approved item as returned (the owner has collected it).
+// Also updates its lost report and their accepted_forms copies.
+router.route("/staff/item/:id/returned")
+    .patch(requireLogin, staffFormControllers.staffSetReturned);
+
 /* Staff REJECT report. Needs json fields.
     The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
     This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
@@ -486,11 +491,13 @@ router.route("/client/item/post")
 router.route("/report.html")
     .post(clientFormControllers.clientPostItem);
 
+// Edit and delete a lost report: staff only, and only their own venue's reports.
+// (Customers don't have accounts, so these used to be open to anyone.)
 router.route("/client/item/patch/:id")
-    .patch(clientFormControllers.clientPatchItem);
+    .patch(requireLogin, clientFormControllers.clientPatchItem);
 
 router.route("/client/item/delete/:id")
-    .delete(clientFormControllers.clientDeleteItem);
+    .delete(requireLogin, clientFormControllers.clientDeleteItem);
 
 
 // ==========================================================
@@ -502,8 +509,9 @@ router.route("/validated/get/all")
     .get(requireLogin, acceptedFormControlers.getAllAcceptedForms);
 
 // Get validated 2 validated items. Two documents are linked by validated matching by staff.
+// Staff only, and only their own venue's matches.
 router.route("/validated/get/single/:id")
-    .get(acceptedFormControlers.getCertainAcceptedForms);
+    .get(requireLogin, acceptedFormControlers.getCertainAcceptedForms);
 
 /*
     SET RETURNED STATUS.
@@ -513,8 +521,10 @@ router.route("/validated/get/single/:id")
     }
     This field can be seen from the validated reports.
  */
+// Staff only, and only their own venue's matches.
+// (The "Mark as returned" button uses PATCH /staff/item/:id/returned instead, which also updates the item and report.)
 router.route("/validated/item/:id/set-status-returned")
-    .patch(acceptedFormControlers.setReturned);
+    .patch(requireLogin, acceptedFormControlers.setReturned);
 
 
 // Export the router so server.js can use these routes.

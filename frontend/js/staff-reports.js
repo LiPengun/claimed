@@ -94,7 +94,10 @@ async function getJson(url, pickData) {
 function withStatus(report, confirmedCopy) {
     let reportStatus = "open";
 
-    if (confirmedCopy) {
+    if (report.status === "returned") {
+        // Set by "Mark as returned" on the item details page
+        reportStatus = "returned";
+    } else if (confirmedCopy) {
         // setReturned in the backend sets status to "returned" when it's handed back
         reportStatus = confirmedCopy.status === "returned" ? "returned" : "matched";
     } else if (report.matched_with_document_id !== undefined && report.matched_with_document_id !== null) {

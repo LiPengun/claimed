@@ -6,8 +6,8 @@
       Each match is { score, matched_with, item, report }:
         item   = a found item logged by staff
         report = a lost report sent in by the public
-   2. Shows each match as a card: the item and the report side by side,
-      with the details that are the same highlighted.
+   2. Shows each match as a card: the item (with its photo, if it has one)
+      and the report side by side, with the details that are the same highlighted.
    3. Approve -> PATCH /staff/item/:id/validate-reports
       Reject  -> PATCH /staff/item/:id/reject-reports
       The card is taken off the page straight away after either one.
@@ -29,7 +29,8 @@ const highlightReportId = urlParams.get("report");
 // (same list as in js/staff-item-details.js)
 const NOT_ANSWERS = ["_id", "__v", "category", "venue", "venueId", "email", "staff_name", "staff_id",
     "image", "date", "time", "time_period", "extra_details", "matched_with_document_id", "to_be_deleted",
-    "document_type", "matching_id", "non_matching_document_ids", "status", "matched_with", "similarity"];
+    "document_type", "matching_id", "non_matching_document_ids", "status", "matched_with", "similarity",
+    "storage_location", "storage_location_other", "returned_date"];
 
 // Start everything when the page opens
 loadPage();
@@ -213,6 +214,7 @@ function buildCard(match, isBest) {
         item,
         [
             ["Found at", getAnswer(item, "venue_location") || "–"],
+            ["Kept at", getAnswer(item, "storage_location") || "–"],
             ["Date found", formatDate(item.date, item.time)]
         ],
         match.matched_with,
@@ -265,6 +267,22 @@ function buildCard(match, isBest) {
 function buildSide(heading, thing, generalRows, matchedFields, linkUrl, linkText) {
     const side = document.createElement("div");
     side.className = "compare-side";
+
+    // Photo at the top, if there is one (only found items have photos).
+    // Same check as the item details page. Clicking it opens the full-size photo.
+    if (thing.image && (thing.image.startsWith("http") || thing.image.startsWith("data:image") || thing.image.startsWith("/"))) {
+        const photoLink = document.createElement("a");
+        photoLink.className = "compare-photo";
+        photoLink.href = thing.image;
+        photoLink.target = "_blank";
+
+        const img = document.createElement("img");
+        img.src = thing.image;
+        img.alt = "Photo of " + getName(thing);
+
+        photoLink.appendChild(img);
+        side.appendChild(photoLink);
+    }
 
     const eyebrow = document.createElement("span");
     eyebrow.className = "eyebrow";
@@ -376,7 +394,8 @@ async function approveMatch(match, card) {
             other.item._id !== match.item._id && other.report._id !== match.report._id
         );
         showPageMessage("Match approved. Ref #" + match.item._id + " is now matched with lost report #" +
-            match.report._id + ". Contact " + (match.report.email || "the owner") + " to arrange the return.", false);
+            match.report._id + ". Contact " + (match.report.email || "the owner") + " to arrange the return, then press " +
+            "\"Mark as returned\" on the item's page once they've collected it.", false);
         showMatches();
 
     } catch (error) {

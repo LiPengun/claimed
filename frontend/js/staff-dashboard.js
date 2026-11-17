@@ -43,7 +43,8 @@ async function loadPage() {
 function showStats() {
     // Every found item still in the database is at the venue.
     // (.filter() keeps only the items that match, .length counts them.)
-    const inStorage = allItems;
+    // Returned items have gone back to their owner, so they don't count.
+    const inStorage = allItems.filter(item => getStatus(item) !== "returned");
 
     // Need attention: items kept too long (7 days or less left, or already over).
     // getKeptTooLong is in staff-common.js, so it counts the same as the sidebar circle.

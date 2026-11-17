@@ -129,6 +129,8 @@ function getDaysKept(item) {
 // Returns only the items that are kept too long, the most overdue first
 function getKeptTooLong(items, retentionDays) {
     return items
+        // Returned items have gone back to their owner, so they're not being kept any more
+        .filter(item => getStatus(item) !== "returned")
         .filter(item => {
             const daysLeft = getDaysLeft(item, retentionDays);
             return daysLeft !== null && daysLeft <= DAYS_BEFORE_WARNING;
@@ -214,8 +216,12 @@ function getName(item) {
     return name || categoryLabel(category);
 }
 
+// "returned" once the owner has collected it,
 // "matched" once the item has been matched to a lost report, otherwise "found"
 function getStatus(item) {
+    if (item.status === "returned") {
+        return "returned";
+    }
     if (item.matched_with_document_id !== undefined && item.matched_with_document_id !== null) {
         return "matched";
     }
@@ -225,6 +231,7 @@ function getStatus(item) {
 // The colour of each status label (the colours are in css/staff.css)
 function statusColour(status) {
     if (status === "matched") return "orange";
+    if (status === "returned") return "green";   // .status.green is in admin.css
     return "grey";
 }
 
