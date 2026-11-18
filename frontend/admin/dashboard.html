@@ -14,10 +14,6 @@
         GET /api/staff    -> the venue's staff, for the "Staff accounts" card and the "Staff" card
     - If nobody is logged in, it sends you back to staff-login.html.
     - TODO: items need a "status" (found / matched / returned) in the database.
-    - TODO: From Khoi here. "found/not found", "matched" -> "validated" and "returned" are fields that have been taken care of.
-    - TODO: Validated and Returned items are actually sent to the "accepted_forms" collection, away from "client_submitted_forms" and "staff_submitted_forms".
-    - TODO: Setting the status to validated is done by staff after checking on the matching and pressing "validate" button, check VALIDATE on /router/routes.js
-    - TODO: Setting the status to returned is done by staff after checking on the validated document and pressing "returned" button. 
 
       Once they have one, "Items returned" will count the returned ones by itself.
       Later, add a "Matches to review" card too.

@@ -235,7 +235,7 @@ const staffDeleteItem = async (request, response) => {
     This is for when lost items have been physically returned to the customer.
     The idea is to have items be given an object of 2 id fields,
     function gets both documents from their respective collections using those fields.
-    Then validates those documents using the dedicated function for that.
+    Then matches those documents using the dedicated function for that.
     This function is a data sender to the frontend.
 
     Required body type: JSON array of 2 id fields.
@@ -245,7 +245,7 @@ const staffDeleteItem = async (request, response) => {
         "staff_document_id
     }
  */
-const staffValidateReports = async (request, response) => {
+const staffMatchReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
         const body = request.body || {};
@@ -265,7 +265,7 @@ const staffValidateReports = async (request, response) => {
         }
 
         // Stop the same item or report being approved twice.
-        if (clientDocument.status === "validated" || staffDocument.status === "validated") {
+        if (clientDocument.status === "matched" || staffDocument.status === "matched") {
             return response.status(400).json({
                 message: "This item or report has already been matched. "
             });
@@ -283,8 +283,8 @@ const staffValidateReports = async (request, response) => {
             : 0;
         clientDocument._id = staffDocument._id +1;
 
-        // Handles validate process for both documents.
-        const areAccepted = await matchingControllers.validateDocuments(
+        // Handles match process for both documents.
+        const areAccepted = await matchingControllers.matchDocuments(
             clientDocument,
             staffDocument
         );
@@ -304,12 +304,12 @@ const staffValidateReports = async (request, response) => {
             // Without this they'd keep showing up as open on the Found items,
             // Lost reports and Matches pages.
             await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
-                status: "validated",
+                status: "matched",
                 matched_with_document_id: originalClientId,
                 matching_id: matchingId
             });
             await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
-                status: "validated",
+                status: "matched",
                 matched_with_document_id: originalStaffId,
                 matching_id: matchingId
             });
@@ -511,7 +511,7 @@ module.exports = {
     staffPostItem,
     staffPatchItem,
     staffDeleteItem,
-    staffValidateReports,
+    staffMatchReports,
     staffRejectReports,
     staffSetReturned,
     expireDocuments

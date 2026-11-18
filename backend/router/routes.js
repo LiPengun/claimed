@@ -330,15 +330,15 @@ router.route("/staff/item/delete/:id")
 
 
 
-/* Staff VALIDATE report. Needs json fields.
+/* Staff MATCH report. Needs json fields.
     The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
     This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
-    On the frontpage there is a "validate"/"reject" button on each matching report of the array being shown.
-    When clicked on "validate", the matching document will call staffValidateReports in staffFormControllers, and must also send a json to the backend.
+    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
+    When clicked on "match", the matching document will call staffMatchReports in staffFormControllers, and must also send a json to the backend.
 
     json NEEDS fields Number "client_document_id", Number "staff_document_id"
 
-    eg. /staff/item/11/validate-reports
+    eg. /staff/item/11/match-reports
     {
         "client_document_id": 17, // equals client object of field "_id" : 17.
         "staff_document_id": 11, // equals staff object of field "_id" : 11.
@@ -347,12 +347,12 @@ router.route("/staff/item/delete/:id")
     Notice how the 11 number (which is the id param of the single document being looked at).
     Unlike with reject functionality, the id url param is not needed. It exists because the current (staff/client) document is being looked at.
 
-    Validated documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
-    All validated reports are sent to the "accepted_forms" collection of the database, with a much smaller and flexible schema.
+    matched documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
+    All matched reports are sent to the "accepted_forms" collection of the database, with a much smaller and flexible schema.
     It's in there where reports can be set to returned.
  */
-router.route("/staff/item/:id/validate-reports")
-    .patch(requireLogin, staffFormControllers.staffValidateReports);
+router.route("/staff/item/:id/match-reports")
+    .patch(requireLogin, staffFormControllers.staffMatchReports);
 
 // Mark an approved item as returned (the owner has collected it).
 // Also updates its lost report and their accepted_forms copies.
@@ -362,7 +362,7 @@ router.route("/staff/item/:id/returned")
 /* Staff REJECT report. Needs json fields.
     The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
     This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
-    On the frontpage there is a "validate"/"reject" button on each matching report of the array being shown.
+    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
     When clicked on reject, the matching document will call staffRejectReports in staffFormControllers, and must also send a json to the backend.
 
     json NEEDS fields Number "client_document_id", Number "staff_document_id", String "document_type".
@@ -455,7 +455,7 @@ router.get("/report/get", requireLogin, async (req, res) => {
         }
     }
     Best match first. Already approved or rejected pairs are left out.
-    Approve and reject use the existing validate-reports / reject-reports routes above.
+    Approve and reject use the existing match-reports / reject-reports routes above.
 */
 router.get("/staff/matches", requireLogin, async (req, res) => {
     try {
@@ -507,12 +507,12 @@ router.route("/client/item/delete/:id")
 // ==========================================================
 
 // Get all documents from the collection.
-router.route("/validated/get/all")
+router.route("/matched/get/all")
     .get(requireLogin, acceptedFormControlers.getAllAcceptedForms);
 
-// Get validated 2 validated items. Two documents are linked by validated matching by staff.
+// Get matched 2 matched items. Two documents are linked by matched matching by staff.
 // Staff only, and only their own venue's matches.
-router.route("/validated/get/single/:id")
+router.route("/matched/get/single/:id")
     .get(requireLogin, acceptedFormControlers.getCertainAcceptedForms);
 
 /*
@@ -521,11 +521,11 @@ router.route("/validated/get/single/:id")
     {
         "matching_id": Number,
     }
-    This field can be seen from the validated reports.
+    This field can be seen from the matched reports.
  */
 // Staff only, and only their own venue's matches.
 // (The "Mark as returned" button uses PATCH /staff/item/:id/returned instead, which also updates the item and report.)
-router.route("/validated/item/:id/set-status-returned")
+router.route("/matched/item/:id/set-status-returned")
     .patch(requireLogin, acceptedFormControlers.setReturned);
 
 /*

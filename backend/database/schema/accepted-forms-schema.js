@@ -15,7 +15,7 @@ const acceptedFormSchema = new mongoose.Schema({
     },
 
     // For get requests of documents through ids.
-    // MATCHING FIELD. When documents are validated.
+    // MATCHING FIELD. When documents are matched.
     "document_type": {
         type: String
     },
@@ -28,10 +28,9 @@ const acceptedFormSchema = new mongoose.Schema({
     "status" : {
         type: String
     },
-    "validated_at": {
+    "matched_on": {
         type: Date,
         default: Date.now(),
-        //expires: "7d"
     }
 });
 

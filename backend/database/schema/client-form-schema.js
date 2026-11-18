@@ -286,7 +286,7 @@ const clientFormSchema = new mongoose.Schema({
     },
 
 
-    // MATCHING FIELDS. When documents are validated.
+    // MATCHING FIELDS. When documents are matched.
     "matching_id": { // For getting documents of the same id. Should be maximum 2 per search.
         type: Number
     },

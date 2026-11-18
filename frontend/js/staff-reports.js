@@ -10,7 +10,7 @@
                                    NEEDS ADDING TO THE BACKEND (routes.js),
                                    same as GET /item/get but for ClientForm.ClientModel.
                                    Reply shape: { data: { reports: [ ...reports ] } }
-   2. GET /validated/get/all    -> reports that staff have confirmed against a
+   2. GET /matched/get/all    -> reports that staff have confirmed against a
                                    found item (accepted_forms). Already exists.
       Confirmed reports are copied into accepted_forms with a new id, so we
       match them back to the original report by their answers (see sameReport).
@@ -41,7 +41,7 @@ async function loadPage() {
     // Ask for both lists at the same time
     const [reports, confirmed] = await Promise.all([
         getJson("/report/get", data => data.data.reports),
-        getJson("/validated/get/all", data => data.allAcceptedForms)
+        getJson("/matched/get/all", data => data.allAcceptedForms)
     ]);
 
     // Only the reports (not found items) from accepted_forms
@@ -232,9 +232,7 @@ function getFilteredReports() {
 
         if (search && !text.includes(search)) return false;
         if (category && report.category !== category) return false;
-        if (status && report.reportStatus !== status) return false;
-
-        return true;
+        return !(status && report.reportStatus !== status);
     });
 }
 
