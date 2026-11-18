@@ -16,13 +16,10 @@ const ExpireForm = require("../database/schema/expire-form-schema");
 const generalControllers = require("./general-controllers");
 const matchingControllers = require("./matching-controllers");
 const clientFormControllers = require("./client-form-controllers");
-const expireFormControllers = require("./expire-form-controllers");
-
 
 const fs = require("fs");
 const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
-const {exp} = require("qrcode/lib/core/galois-field");
 
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
