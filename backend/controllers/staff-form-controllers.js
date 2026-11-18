@@ -231,7 +231,7 @@ const staffDeleteItem = async (request, response) => {
 }
 
 /*
-    REPORT/ITEM VALIDATION.
+    REPORT/ITEM MATCH.
     This is for when lost items have been physically returned to the customer.
     The idea is to have items be given an object of 2 id fields,
     function gets both documents from their respective collections using those fields.
@@ -447,6 +447,7 @@ const staffSetReturned = async (request, response) => {
     }
 }
 
+// Sends forms past 7 days to the expired forms collection. Only staff forms are sent.
 async function expireDocuments() {
     try {
         // Adds new field for the expired forms collection.

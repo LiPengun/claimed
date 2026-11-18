@@ -1,3 +1,8 @@
+/*
+    EXPIRE FORM CONTROLLERS
+
+    For handling of the "expired_form" schema/collection.
+ */
 // Schema
 const ExpireForm = require("../database/schema/expire-form-schema");
 const ClientForm = require("../database/schema/client-form-schema");

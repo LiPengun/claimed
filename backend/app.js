@@ -27,7 +27,6 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/", routes);
 
-
 // Schedules
 schedules.run().then(() => {
     console.log("Schedules have started. ");

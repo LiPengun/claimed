@@ -9,12 +9,13 @@ const clientFormControllers = require("./controllers/client-form-controllers");
 
 async function run() {
     try {
-        // Every weekday Sunday schedules.
+        // Every day schedules.
         // Change to "*/10 * * * * *" for a schedule every 10 seconds.
         // Change to "0 0 * * *" for a schedule every day.
-        cron.schedule("0 0 * * * 0", async () => {
+        // Change to "0 0 * * 0" for a schedule every Sunday. 0-6 for each day of the week starting Sunday.
+        cron.schedule("0 0 * * *", async () => {
 
-            // Only staff forms get sent to another collection.
+            // Only staff forms get sent to the other collection.
             // The venues still have the item, so we can have the option for staff to manually delete those items.
             await staffFormControllers.expireDocuments();
 
