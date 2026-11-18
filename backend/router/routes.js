@@ -532,12 +532,12 @@ router.route("/validated/item/:id/set-status-returned")
     Expire documents. Much the same like any other crud.
  */
 router.route("/expire/item/get/all")
-    .get(requireLogin, expireFormControllers.getAllItems);
+    .get(expireFormControllers.getAllItems);
 
-router.route("/expire/item/get/single/:id")
+router.route("/:user_type/item/get/single/:id")
     .get(expireFormControllers.getSingleItem);
 
-router.route("/expire/item/delete/:id")
+router.route("/expire/item/delete/single/:id")
     .get(expireFormControllers.deleteItem);
 
 
