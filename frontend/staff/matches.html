@@ -81,7 +81,7 @@
         <!-- Top bar: page title on the left, "Log found item" button on the right -->
         <header class="admin-top">
             <div>
-                <h1>Matches</h1>
+                <h1 id="page-title">Matches</h1>
             </div>
             <a href="staff-report.html" class="btn btn-orange">+ Log found item</a>
         </header>
@@ -94,19 +94,36 @@
         <div class="admin-content">
 
             <div class="page-intro">
-                <p class="hint">Found items that look like a lost report, best match first. Check the details, then approve the real matches and reject the wrong ones.</p>
+                <p class="hint" id="page-hint">Found items that look like a lost report, best match first. Check the details, then approve the real matches and reject the wrong ones.</p>
                 <!-- Messages like "Match approved" or "Can't load matches" -->
                 <p class="hint small-hint" id="page-message" hidden></p>
             </div>
+
+            <!-- ---------- One-item banner ----------
+                 Only shown when the page was opened for one item (matches.html?item=3),
+                 e.g. from "Review matches" on the item details page.
+                 js/staff-matches.js fills in the icon, name and ref. -->
+            <section class="item-banner" id="item-filter" hidden>
+                <span class="item-banner-icon" id="item-filter-icon">&#128230;</span>
+                <div class="item-banner-text">
+                    <small>Reviewing matches for this found item only</small>
+                    <strong id="item-filter-name">Found item</strong>
+                    <span id="item-filter-ref"></span>
+                </div>
+                <div class="item-banner-links">
+                    <a href="#" class="btn btn-outline" id="item-filter-details">View item</a>
+                    <a href="matches.html" class="btn btn-outline">Show all matches</a>
+                </div>
+            </section>
 
             <!-- ---------- Stat cards ----------
                  The script counts these from the matches. "–" shows until they load. -->
             <section class="stat-grid three">
                 <div class="stat-card">
                     <span class="stat-icon">&#8644;</span>   <!-- two arrows -->
-                    <small>Suggested matches</small>
+                    <small id="stat-total-label">Suggested matches</small>
                     <strong id="stat-total" class="orange-text">–</strong>
-                    <span>Waiting for a decision</span>
+                    <span id="stat-total-note">Waiting for a decision</span>
                 </div>
                 <div class="stat-card">
                     <span class="stat-icon blue">&#9733;</span>   <!-- star -->
@@ -116,17 +133,11 @@
                 </div>
                 <div class="stat-card">
                     <span class="stat-icon green">&#128230;</span>   <!-- box -->
-                    <small>Items with a match</small>
+                    <small id="stat-items-label">Items with a match</small>
                     <strong id="stat-items">–</strong>
-                    <span>Found items with at least one</span>
+                    <span id="stat-items-note">Found items with at least one</span>
                 </div>
             </section>
-
-            <!-- Only shown when the page was opened for one item (matches.html?item=3) -->
-            <p class="filter-note" id="item-filter" hidden>
-                Showing matches for found item <strong id="item-filter-ref"></strong>.
-                <a href="matches.html" class="orange-link">Show all matches</a>
-            </p>
 
             <!-- ---------- Search box and filters ---------- -->
             <section class="toolbar">

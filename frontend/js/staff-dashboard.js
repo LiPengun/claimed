@@ -37,9 +37,29 @@ async function loadPage() {
     showStats();
     fillCategoryFilter();
     showItems();
+
+    // The "Match requests" number comes from the Matches page's list, see below
+    showMatchRequests();
 }
 
-// Counts the items for the three stat cards
+// Counts the suggested matches waiting for staff to approve or reject.
+// Uses GET /staff/matches, the same list the Matches page shows, so the
+// two pages always agree. (Items only get a matched_with_document_id AFTER
+// staff approve, so counting those would always say 0 for new requests.)
+async function showMatchRequests() {
+    try {
+        const response = await fetch("/staff/matches");
+        if (!response.ok) return;   // leave the number as it is
+
+        const result = await response.json();
+        const matches = result.data.matches || [];
+        document.getElementById("stat-matches").textContent = matches.length;
+    } catch (error) {
+        // Server not reachable: leave the number as it is
+    }
+}
+
+// Counts the items for the first two stat cards
 function showStats() {
     // Every found item still in the database is at the venue.
     // (.filter() keeps only the items that match, .length counts them.)
@@ -50,14 +70,11 @@ function showStats() {
     // getKeptTooLong is in staff-common.js, so it counts the same as the sidebar circle.
     const needAttention = getKeptTooLong(inStorage, retentionDays);
 
-    // Match requests: items matched to a lost report, waiting for staff to check
-    const matches = allItems.filter(item => getStatus(item) === "matched");
-
     document.getElementById("stat-storage").textContent = inStorage.length;
     document.getElementById("stat-attention").textContent = needAttention.length;
     document.getElementById("stat-attention-note").textContent =
         "Kept for " + retentionDays + " days. 7 days or less left";
-    document.getElementById("stat-matches").textContent = matches.length;
+    // "Match requests" is filled in by showMatchRequests()
 }
 
 // Adds one option to the "All categories" dropdown for each category in the items

@@ -16,7 +16,9 @@ const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login")
 const getAllItems = async (request, response) => {
     try {
         // Gets all documents from the logged-in person's venue (request.account comes from requireLogin).
-        const expiredDocumentsArray = await ExpireForm.ExpireModel.find(venueQuery(request.account)).sort({_id: -1}); // document in bson.
+        // .lean() gives plain objects with EVERY field saved (venue, item details...),
+        // even though this model's schema is small and doesn't list them.
+        const expiredDocumentsArray = await ExpireForm.ExpireModel.find(venueQuery(request.account)).sort({_id: -1}).lean();
 
         if (!expiredDocumentsArray) {
             throw new Error ("No documents found! ");
@@ -43,7 +45,8 @@ const getAllItems = async (request, response) => {
 const getSingleItem = async (request, response) => {
     try {
         // Gets the item document from the server.
-        const mainDocument = request.params.user_type === "expire" ? await ExpireForm.ExpireModel.findById(request.params.id) : null;
+        // .lean() so isFromVenue below can read venue and venueId (they're not in this small schema).
+        const mainDocument = request.params.user_type === "expire" ? await ExpireForm.ExpireModel.findById(request.params.id).lean() : null;
 
         if (!mainDocument) {
             throw new Error ("No document found! ");
@@ -87,7 +90,7 @@ const getSingleItem = async (request, response) => {
 const deleteItem = async (request, response) => {
     try {
         // Staff can only delete items from their own venue (request.account comes from requireLogin).
-        const existingDocument = await ExpireForm.ExpireModel.findById(request.params.id);
+        const existingDocument = await ExpireForm.ExpireModel.findById(request.params.id).lean();
         if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
             return response.status(404).json({
                 message: "Item not found. "
