@@ -1,33 +1,26 @@
-/* Claimed - staff-report.css
-   Extra styles for staff-report.html only. It loads AFTER style.css
-   and reuses its colour variables (--orange, --grey, --border ...).
+/* ==========================================================
+   Claimed - css/staff-report.css  (STAFF FOUND ITEM PAGES)
+   staff/staff-report.html (the form) and staff/staff-report-sent.html
+   (the confirmation page) link to this file LAST, after css/style.css
+   and css/report.css.
+   report.css already gives these pages the narrow column, the form
+   boxes, and the hidden/shown category sections. This file only adds
+   the extra bits.
 
-   Sections:
-     1. Hiding the other categories
-     2. Small notes (intro tips and the ID warning)
-     3. "If other" boxes
-     4. Error message
-     5. Photo preview */
-
-
-/* 1. HIDING THE OTHER CATEGORIES
-   Each category's questions sit in a <fieldset>. staff-report.js
-   hides every one except the category that was picked.*/
-fieldset {
-    border: none;
-    padding: 0;
-    margin: 0;
-    min-width: 0;            /* stops long text pushing the page wider on phones */
-}
-
-fieldset[hidden] {
-    display: none;
-}
+   Sections in this file (in order):
+     1. Intro tips
+     2. Warning note (the ID section)
+     3. Error message
+     4. Photo
+     5. Reference number (confirmation page)
+   ========================================================== */
 
 
-/* 2. SMALL NOTES */
+/* ==========================================================
+   1. INTRO TIPS
+   The "It takes about 2-4 minutes" list under the intro text.
+   ========================================================== */
 
-/* The "It takes about 2-4 minutes" list under the intro */
 .tips {
     margin: 8px 0 0;
     padding-left: 20px;
@@ -36,34 +29,74 @@ fieldset[hidden] {
     line-height: 1.6;
 }
 
-/* The "don't enter card numbers" box in the ID section */
+
+/* ==========================================================
+   2. WARNING NOTE
+   The "don't enter card numbers" box in the ID section.
+   Same pale orange box as the extra details on the staff pages.
+   ========================================================== */
+
 .warning {
     margin: 16px 0 0;
-    padding: 10px 14px;
+    padding: 12px 14px;
+    border: 1px solid #fed7aa;
     border-radius: 8px;
     background: var(--orange-light);
     font-size: 14px;
 }
 
 
-/* 3. "IF OTHER" BOXES
-   The small text box under a dropdown, for when "Other" is picked.
-   style.css makes labels bold, so this one is lighter. */
-.other {
-    font-weight: 400;
-}
+/* ==========================================================
+   3. ERROR MESSAGE
+   Shown above the buttons if sending fails, or if the photo
+   is the wrong type or too big. Same look as the red message
+   boxes in style.css (.form-message.error).
+   ========================================================== */
 
-
-/* 4. ERROR MESSAGE
-   Shown above the buttons if sending fails. */
 #form-error {
-    color: #b91c1c;
+    margin: 20px 0 0;
+    padding: 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #dc2626;
+    font-size: 14px;
 }
 
 
-/* 5. PHOTO PREVIEW
-   The small picture shown after a photo is chosen, and the
-   "Remove photo" link under it. staff-report.js shows and hides them. */
+/* ==========================================================
+   4. PHOTO
+   The file box, the small picture shown after a photo is chosen,
+   and the "Remove photo" link under it. js/staff-report.js shows
+   and hides the picture and the link.
+   ========================================================== */
+
+/* The file box needs a little less padding than a text box */
+#image {
+    padding: 8px 10px;
+    cursor: pointer;
+}
+
+/* The "Choose file" button inside it looks like our outline buttons */
+#image::file-selector-button {
+    margin-right: 12px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#image:hover::file-selector-button {
+    border-color: var(--orange);
+    color: var(--orange);
+}
+
+/* The photo preview: a light grey box, so a small photo isn't stretched */
 #preview {
     display: block;
     max-width: 100%;
@@ -71,22 +104,41 @@ fieldset[hidden] {
     margin-top: 12px;
     border: 1px solid var(--border);
     border-radius: 8px;
+    background: #f7f8fa;
+    object-fit: contain;
 }
 
 /* "Remove photo" looks like a small orange link but is a real button */
 #remove-image {
     margin-top: 8px;
     padding: 0;
+    border: none;
+    background: none;
+    color: var(--orange);
     font: inherit;
     font-size: 14px;
     font-weight: 600;
-    color: var(--orange);
-    border: none;
-    background: none;
     cursor: pointer;
 }
 
-#preview[hidden],
-#remove-image[hidden] {
-    display: none;
+#remove-image:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================================================
+   5. REFERENCE NUMBER
+   "Reference number: 12" on the confirmation page. It stays hidden
+   (see [hidden] in style.css) unless the backend sends a reference.
+   ========================================================== */
+
+#reference-line {
+    display: inline-block;
+    margin: 12px 0 0;
+    padding: 8px 14px;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    background: var(--orange-light);
+    color: #c2410c;
+    font-size: 14px;
 }
