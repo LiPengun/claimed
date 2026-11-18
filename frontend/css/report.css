@@ -1,15 +1,25 @@
 /* ==========================================================
    Claimed - css/report.css  (REPORT PAGES)
-   report.html (the questions) and report-sent.html (thank you page)
+   report.html (the lost item questions) and report-sent.html (thank you page)
    link to this file, AFTER css/style.css.
+   The staff pages staff/staff-report.html and staff/staff-report-sent.html
+   link to it too, then add css/staff-report.css for their own bits.
+
+   Sections in this file (in order):
+     1. Layout (the narrow column in the middle)
+     2. Form (questions, boxes and buttons)
+     3. Category questions (shown and hidden by the script)
+     4. Thank you pages
+     5. Category links (the older report.html layout)
+     6. Smaller screens (phones)
    ========================================================== */
 
 
 /* ==========================================================
-   1. LAYOUT AND FORM
+   1. LAYOUT
+   All the report pages use one narrow column in the middle.
    ========================================================== */
 
-/* All three report pages use one narrow column in the middle */
 .report {
     max-width: 520px;
     margin: 0 auto;          /* "auto" on the left and right centres it */
@@ -26,7 +36,136 @@
     font-size: 18px;
 }
 
-/* ---------- report.html: the category links ---------- */
+
+/* ==========================================================
+   2. FORM
+   ========================================================== */
+
+/* Each question is a <label> with its text box or dropdown inside it,
+   so clicking the question text also selects the box */
+.report label {
+    display: block;          /* each question on its own line */
+    margin-top: 16px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Text boxes, dropdowns and the bigger message box */
+.report input,
+.report select,
+.report textarea {
+    display: block;
+    width: 100%;             /* fill the width of the column */
+    margin-top: 6px;         /* small gap under the question text */
+    padding: 10px 12px;
+    font: inherit;           /* inputs don't use the page font unless told to */
+    font-weight: 400;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+}
+
+/* Dropdowns show the hand cursor, like a link */
+.report select {
+    cursor: pointer;
+}
+
+/* The message box can be dragged taller, but not wider */
+.report textarea {
+    resize: vertical;
+}
+
+/* The orange ring round the box you're typing in
+   (same as the staff and admin pages) */
+.report input:focus,
+.report select:focus,
+.report textarea:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+/* The "Submit report" button is a real <button>, which has its own
+   browser styles, so remove its default border and font */
+.report button {
+    font: inherit;
+    border: none;
+    cursor: pointer;         /* hand icon on hover, like a link */
+}
+
+/* More space above the Back / Submit buttons */
+.report .buttons {
+    margin-top: 28px;
+}
+
+
+/* ==========================================================
+   3. CATEGORY QUESTIONS
+   Each category's questions sit in their own <fieldset>.
+   The script (js/report.js, js/staff-report.js) hides every one
+   except the category that was picked.
+   ========================================================== */
+
+fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;            /* stops long text pushing the page wider on phones */
+}
+
+fieldset[hidden] {
+    display: none;
+}
+
+/* Tick boxes sit on one line with their text */
+.checks label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400;
+    margin-top: 8px;
+}
+
+.checks input {
+    width: auto;
+    margin: 0;
+    accent-color: var(--orange);   /* orange tick */
+}
+
+.checks p {
+    margin: 16px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* The small "If other, ..." boxes. style.css makes labels bold,
+   so these are lighter to look like a follow-up question. */
+.other {
+    font-weight: 400;
+}
+
+
+/* ==========================================================
+   4. THANK YOU PAGES
+   report-sent.html and staff/staff-report-sent.html
+   ========================================================== */
+
+.sent {
+    text-align: center;
+}
+
+/* The buttons sit side by side with a small gap between them */
+.sent .btn {
+    margin: 24px 4px 0;
+}
+
+
+/* ==========================================================
+   5. CATEGORY LINKS
+   The older report.html showed the categories as a grid of links.
+   Nothing needs this if the page uses a dropdown instead.
+   ========================================================== */
+
 .category-list {
     display: grid;                          /* a grid of boxes */
     grid-template-columns: 1fr 1fr 1fr;     /* 3 equal columns ("1fr" = one share of the space) */
@@ -49,58 +188,10 @@
     background: var(--orange-light);
 }
 
-/* ---------- report-form.html: questions and inputs ---------- */
 
-/* Each question is a <label> with its text box or dropdown inside it,
-   so clicking the question text also selects the box */
-.report label {
-    display: block;          /* each question on its own line */
-    margin-top: 16px;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-/* Text boxes and dropdowns */
-.report input,
-.report select {
-    display: block;
-    width: 100%;             /* fill the width of the column */
-    margin-top: 6px;         /* small gap under the question text */
-    padding: 10px;
-    font: inherit;           /* inputs don't use the page font unless told to */
-    font-weight: 400;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: white;
-}
-
-/* Orange outline on the box you're typing in */
-.report input:focus,
-.report select:focus {
-    outline: 2px solid var(--orange);
-}
-
-/* The "Submit report" button is a real <button>, which has its own
-   browser styles, so remove its default border and font */
-.report button {
-    font: inherit;
-    border: none;
-    cursor: pointer;         /* hand icon on hover, like a link */
-}
-
-/* More space above the Back / Submit buttons */
-.report .buttons {
-    margin-top: 28px;
-}
-
-/* ---------- report-sent.html ---------- */
-.sent {
-    text-align: center;
-}
-
-.sent .btn {
-    margin-top: 24px;
-}
+/* ==========================================================
+   6. SMALLER SCREENS (phones)
+   ========================================================== */
 
 /* Very small phones: 2 columns of categories instead of 3 */
 @media (max-width: 400px) {
@@ -109,19 +200,13 @@
     }
 }
 
-/* ==========================================================
-   2. CATEGORY QUESTIONS (report.html)
-   These used to be in a <style> block inside report.html.
-   ========================================================== */
+/* Phones: less space at the sides and a smaller heading */
+@media (max-width: 700px) {
+    .report {
+        padding: 28px 16px;
+    }
 
-/* Other categories get hidden by the script in js/report.js */
-fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
-fieldset[hidden] { display: none; }
-
-/* Tick boxes */
-.checks label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 8px; }
-.checks input { width: auto; margin: 0; }
-.checks p { margin: 16px 0 0; font-size: 14px; font-weight: 600; }
-
-/* Small "if other" boxes */
-.other { font-weight: 400; }
+    .report h1 {
+        font-size: 28px;
+    }
+}
