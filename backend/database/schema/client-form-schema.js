@@ -14,6 +14,10 @@ const clientFormSchema = new mongoose.Schema({
         type: String,
         default: "client_form"
     },
+    "created_on": {
+        type: Date,
+        default: Date.now()
+    },
 
     "category": {
         type: String,
@@ -264,7 +268,6 @@ const clientFormSchema = new mongoose.Schema({
     "date": {
         type: Date,
         required: [true, "This is a required field. "],
-        //expires: "7d"
     },
     "time": {
         type: String

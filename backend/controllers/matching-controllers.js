@@ -118,7 +118,6 @@ async function validateDocuments(clientDocument, staffDocument) {
         const recentDocument = await AcceptForm.AcceptModel.findOne()
             .sort({ "matching_id": -1 });
 
-        console.log(recentDocument);
         const id = recentDocument ? recentDocument.matching_id+1 : 0;
 
         // adds id correlation/sharing that connects both. Attribute can be used for querying to find the same validated documents through shared id.

@@ -31,13 +31,15 @@ const { requireLogin, venueQuery } = require("../auth/require-login");
 // Matching code (used by GET /staff/matches below).
 const matchingControllers = require("../controllers/matching-controllers");
 
-// Import controllers for staff, customers and general pages.
-const staffFormControllers = require("../controllers/staff-form-controllers");
+
 // Handles photos uploaded with the staff found-item form.
 const upload = require("../uploads/photo-upload");
+// Import controllers for staff, customers and general pages.
+const staffFormControllers = require("../controllers/staff-form-controllers");
 const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
 const acceptedFormControlers = require("../controllers/accept-form-controllers");
+const expireFormControllers = require("../controllers/expire-form-controllers");
 
 // Create the Express router.
 const router = express.Router();
@@ -525,6 +527,18 @@ router.route("/validated/get/single/:id")
 // (The "Mark as returned" button uses PATCH /staff/item/:id/returned instead, which also updates the item and report.)
 router.route("/validated/item/:id/set-status-returned")
     .patch(requireLogin, acceptedFormControlers.setReturned);
+
+/*
+    Expire documents. Much the same like any other crud.
+ */
+router.route("/expire/item/get/all")
+    .get(requireLogin, expireFormControllers.getAllItems);
+
+router.route("/expire/item/get/single/:id")
+    .get(expireFormControllers.getSingleItem);
+
+router.route("/expire/item/delete/:id")
+    .get(expireFormControllers.deleteItem);
 
 
 // Export the router so server.js can use these routes.

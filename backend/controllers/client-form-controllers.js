@@ -231,10 +231,42 @@ const clientDeleteItem = async (request, response) => {
     }
 }
 
+async function scheduledDeletion() {
+    try {
+        const documents = await ClientForm.ClientModel.aggregate([
+            {
+                $match : {
+                    // documents date must be lower than current date - (days * day * hour * minute * milliseconds)
+                    "created_on" : { $lt : new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)) }
+                }
+            }
+        ]);
+
+        // If no documents, return.
+        if (documents.length<=0) {
+            console.log("No documents to expire. ");
+            return;
+        }
+
+        // For the deletion of staff documents in staff schema.
+        let ids = [];
+        for (let i = 0; i<documents.length; i++) { ids[i] = documents[i]._id; }
+        console.log(documents);
+
+        await ClientForm.ClientModel.deleteMany({
+            "_id" : ids
+        });
+    }
+    catch (error) {
+        console.log(error);
+    }
+}
+
 module.exports = {
     clientGetAllItems,
     clientGetSingleItem,
     clientPostItem,
     clientPatchItem,
-    clientDeleteItem
+    clientDeleteItem,
+    scheduledDeletion
 };

@@ -6,18 +6,23 @@
 
  */
 
+// schema
 const StaffForm = require("../database/schema/staff-form-schema");
-const generalControllers = require("./general-controllers");
-const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
 const AcceptForm = require("../database/schema/accepted-forms-schema");
-const clientFormControllers = require("./client-form-controllers");
+const ExpireForm = require("../database/schema/expire-form-schema");
 
+// controllers
+const generalControllers = require("./general-controllers");
+const matchingControllers = require("./matching-controllers");
+const clientFormControllers = require("./client-form-controllers");
+const expireFormControllers = require("./expire-form-controllers");
 
 
 const fs = require("fs");
 const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
+const {exp} = require("qrcode/lib/core/galois-field");
 
 // CRUD functionality.
 const staffGetAllItems = async (request, response)=>{
@@ -445,6 +450,64 @@ const staffSetReturned = async (request, response) => {
     }
 }
 
+async function expireDocuments() {
+    try {
+        // Adds new field for the expired forms collection.
+        StaffForm.StaffModel.schema.add({
+            "former_staff_form_id": {
+                type: Number
+            }
+        });
+
+        // Gets all documents whose actual created_on dates are over 7 days from now.
+        const documents = await StaffForm.StaffModel.aggregate([
+            {
+                $match : {
+                    // documents date must be lower than current date - (days * day * hour * minute * milliseconds)
+                    "created_on" : { $lt : new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)) }
+                }
+            }
+        ]);
+
+        // If no documents, return.
+        if (documents.length<=0) {
+            console.log("No documents to expire. ");
+            return;
+        }
+
+        const recentDocument = await ExpireForm.ExpireModel.findOne().sort({"_id": -1});
+        let id = recentDocument ? recentDocument._id+1 : 0;
+
+        // For the deletion of staff documents in staff schema.
+        let ids = [];
+
+        /*
+            Puts all local documents id into array.
+            Sets former staff form an id before sending the local documents to another collection.
+            Applies new id to the local documents
+         */
+        for (let i = 0; i<documents.length; i++) {
+            ids[i] = documents[i]._id;
+            documents[i].former_staff_form_id = documents[i]._id;
+            documents[i]._id = id;
+            id++
+        }
+        console.log(documents);
+
+        // Deletes all items using each _id element of array.
+        await StaffForm.StaffModel.deleteMany({
+            "_id" : ids
+        });
+
+        // Inserts all documents.
+        await StaffForm.ExpireModel.insertMany(documents);
+
+    }
+    catch (error) {
+        console.log(error);
+    }
+}
+
 module.exports = {
     staffGetAllItems,
     staffGetSingleItem,
@@ -453,6 +516,7 @@ module.exports = {
     staffDeleteItem,
     staffValidateReports,
     staffRejectReports,
-    staffSetReturned
+    staffSetReturned,
+    expireDocuments
 }
 

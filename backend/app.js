@@ -11,6 +11,7 @@
 const express = require("express");
 const path = require("path");
 const routes = require("../backend/router/routes");
+const schedules = require("../backend/schedules");
 
 const app = express();
 
@@ -25,5 +26,11 @@ app.use(express.static(path.join(__dirname, "../frontend")));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/", routes);
+
+
+// Schedules
+schedules.run().then(() => {
+    console.log("Schedules have started. ");
+});
 
 module.exports = app;

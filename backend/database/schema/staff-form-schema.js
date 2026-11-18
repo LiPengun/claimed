@@ -13,6 +13,10 @@ const staffFormSchema = new mongoose.Schema( {
         type: String,
         default: "staff_form"
     },
+    "created_on": {
+        type: Date,
+    default: Date.now()
+    },
 
     "staff_name": {
         type: String
@@ -322,12 +326,7 @@ const staffFormSchema = new mongoose.Schema( {
     "returned_date": {
         type: Date
     },
-
-    // For entering deletion timer.
-    "to_be_deleted" : {
-        type: Boolean
-    }
-})
+});
 
 // Mongo type model that allows interactions with the database. Addresses the collection of the database.
 const StaffModel = mongoose.model(
@@ -343,7 +342,14 @@ const AcceptModel = mongoose.model(
     "accepted_forms"
 );
 
+const ExpireModel = mongoose.model(
+    "Expire_forms",
+    staffFormSchema,
+    "expired_forms"
+);
+
 module.exports = {
     StaffModel,
-    AcceptModel
+    AcceptModel,
+    ExpireModel
 };
