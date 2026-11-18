@@ -16,8 +16,7 @@ const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login")
 const getAllItems = async (request, response) => {
     try {
         // Gets all documents from the logged-in person's venue (request.account comes from requireLogin).
-        //const itemsDocumentArray = await ExpireForm.ExpireModel.find(venueQuery(request.account)).sort({_id: -1}); // document in bson.
-        const expiredDocumentsArray = await ExpireForm.ExpireModel.find().sort({_id: -1}); // document in bson.
+        const expiredDocumentsArray = await ExpireForm.ExpireModel.find(venueQuery(request.account)).sort({_id: -1}); // document in bson.
 
         if (!expiredDocumentsArray) {
             throw new Error ("No documents found! ");
@@ -50,11 +49,11 @@ const getSingleItem = async (request, response) => {
             throw new Error ("No document found! ");
         }
         // Staff can only open items from their own venue (request.account comes from requireLogin).
-        // else if (request.account && !isFromVenue(mainDocument, request.account)) {
-        //     response.status(403).json({
-        //         message: "This item belongs to a different venue. "
-        //     });
-        // }
+        else if (!isFromVenue(mainDocument, request.account)) {
+            response.status(403).json({
+                message: "This item belongs to a different venue. "
+            });
+        }
         else {
             // Deprecated matching and pagination.
             // No longer need to do matching.
@@ -89,11 +88,11 @@ const deleteItem = async (request, response) => {
     try {
         // Staff can only delete items from their own venue (request.account comes from requireLogin).
         const existingDocument = await ExpireForm.ExpireModel.findById(request.params.id);
-        // if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
-        //     return response.status(404).json({
-        //         message: "Item not found. "
-        //     });
-        // }
+        if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
+            return response.status(404).json({
+                message: "Item not found. "
+            });
+        }
 
         const deletedDocument = await ExpireForm.ExpireModel.findByIdAndDelete(request.params.id);
         console.log(deletedDocument);

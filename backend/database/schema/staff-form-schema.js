@@ -15,7 +15,7 @@ const staffFormSchema = new mongoose.Schema( {
     },
     "created_on": {
         type: Date,
-    default: Date.now()
+    default: Date.now   // no () so it uses the time each document is saved, not when the server started
     },
 
     "staff_name": {
