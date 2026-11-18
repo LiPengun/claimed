@@ -1,13 +1,13 @@
 <!--
-    how it currrently works:
-    - The person picks a category and script at the bottom shows only
-      that category's questions and hides the others. Without it every section is visible 
+    how it currently works:
+    - The person picks a category and the script at the bottom shows only
+      that category's questions and hides the others. Without it every section is visible
       but it still works.
-     - When they press "Submit report", the second script sends the answers to the backend
+    - When they press "Submit report", report.js sends the answers to the backend
       as JSON using fetch():
           POST /report
           Content-Type: application/json
-      (the route is the URL in the fetch() call at the bottom. Change it to match the backend.)
+      (the route is SUBMIT_URL in report.js. Change it to match the backend.)
     - If the backend replies with a 2xx status (e.g. 201), the person is sent to
       report-sent.html. Any other reply (or no reply) shows an error message under the form.
 
@@ -17,38 +17,44 @@
           {
             "category": "wallet",
             "wallet_type": "Wallet",
-            "wallet_type_other": "",
             "wallet_colour": "Black",
-            "wallet_colour_other": "",
             "venue": "Aviva Stadium",
-            "venue_location": "Gate A",
-            "venue_location_other": "",
+            "venueId": "585d6502-e2ea-4e4d-afe0-cf39349a9842",
+            "venue_location": "Bathroom",
             "date": "2026-10-19",
-            "time": "",
             "time_period": "Evening",
-            "extra_details": "",
             "email": "a@b.ie"
           }
-    - Always sent (every report): category, venue, venue_location, venue_location_other,
-      date, time, time_period, extra_details, email.
-    - Item questions are named  category_question,  e.g. phone_brand, wallet_colour,
-      keys_count. Only the chosen category's fields are sent. The other categories are
-      disabled by the script, so you won't get phone_ fields on a wallet report.
-    - "category" is one of: phone, wallet, keys, bag, clothing, headphones, jewellery,
-      id, other.
-    - Dropdowns send the visible text, e.g. "Apple" or "I don't know".
-    - Unanswered questions are sent as an empty string "", not left out, so you may
-      want to ignore empty values before saving.
-    - Where a question has "If other...", there is a second field with the same name
-      + "_other" (e.g. phone_brand_other). Only use it when the dropdown value is "Other",
-      because it can contain text even if the person then picked something else.
-    - date is YYYY-MM-DD. time is HH:MM (24 hour) or "". time_period is Morning,
-      Afternoon, Evening, "I don't know" or "".
+    - Always sent (every report): category, venue, venueId, date, email.
+      Everything else is only sent if it was answered.
+    - The customer's contact address is "email". (The staff form calls theirs "staff_email".)
     - The browser won't submit unless these are filled in: category, venue, date, email.
-    - The venue list is sample data (Aviva Stadium, Maynooth University, Dublin Airport).
-      It should eventually come from the registered venues.
 
-      TODO: Phone Device Question 6: distinctive features. Fix phone device inconsistency between client/staff forms.
+    FIELD NAMES ARE THE SAME ON BOTH FORMS (report.html and staff-report.html)
+    - "category" is one of: device, wallet, keys, bag, clothing, headphones, jewellery,
+      id, other.  ("device" = "Phone / electronic device".)
+    - Item questions are named  category_question,  e.g. device_brand, wallet_colour,
+      keys_count, bag_design. Only the chosen category's fields are sent.
+    - Both forms ask exactly the same item questions, with exactly the same option text,
+      so a found item and a lost report can be compared field by field.
+    - "I don't know" is the ONE "not sure" value on every dropdown, on both forms.
+    - Dropdowns send the visible text, e.g. "Apple" or "I don't know".
+    - "If other..." boxes are the dropdown name + "_other" (e.g. device_brand_other).
+      They are only sent when the dropdown value is "Other".
+    - Follow-up questions are only sent when they apply:  device_case_colour and
+      device_case_design (device_has_case = "Yes"), headphones_case_colour
+      (headphones_has_case = "Yes"), id_holder_description (id_in_holder = "Yes").
+    - Unanswered questions are LEFT OUT completely (never sent as "").
+    - Where and when (same names on both forms):
+          venue                    registered venue name, e.g. "Aviva Stadium"
+          venueId                  that venue's id from /api/venues
+          venue_location           e.g. "Bathroom"  (+ venue_location_other)
+          date                     YYYY-MM-DD
+          time                     HH:MM (24 hour)
+          time_period              Morning / Afternoon / Evening / I don't know
+          extra_details            free text
+    - The venue list is loaded from /api/venues (the three hardcoded options are only a fallback
+      while it loads).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -74,7 +80,7 @@
         <h1>Report a lost item</h1>
         <p class="hint">Leave a question blank if you're not sure.</p>
 
-        <form method="POST" action="report.html">
+        <form method="POST" action="/report">
 
             <!--SECTION A: Q1 - what did you lose?-->
             <h2>What did you lose?</h2>
@@ -110,6 +116,7 @@
                         <option>Laptop</option>
                         <option>Smartwatch</option>
                         <option>Other</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, what type?
@@ -160,12 +167,21 @@
                         <option value="">Choose...</option>
                         <option>Yes</option>
                         <option>No</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <!-- Q6a: only matters if the answer above is yes -->
                 <label class="other">If yes, what colour was the case?
                     <input type="text" name="device_case_colour" placeholder="e.g. clear, black">
+                </label>
+
+                <label class="other">If yes, was the case plain or patterned?
+                    <select name="device_case_design">
+                        <option value="">Choose...</option>
+                        <option>Plain</option>
+                        <option>Patterned</option>
+                        <option>I don't know</option>
+                    </select>
                 </label>
 
                 <label>Do you remember the lock-screen appearance?
@@ -175,7 +191,7 @@
                         <option>Plain colour</option>
                         <option>Pattern / design</option>
                         <option>Other</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, describe it
@@ -195,6 +211,7 @@
                         <option>Cardholder</option>
                         <option>Coin purse</option>
                         <option>Other</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, what type?
@@ -243,7 +260,7 @@
                         <option>Logo / brand name</option>
                         <option>Multiple colours</option>
                         <option>Other</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, describe it
@@ -273,7 +290,7 @@
                         <option>Lanyard</option>
                         <option>Both</option>
                         <option>Neither</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
 
@@ -285,7 +302,8 @@
                         <option>Character / figure</option>
                         <option>Logo / brand</option>
                         <option>Other</option>
-                        <option>Not applicable / I don't remember</option>
+                        <option>Not applicable</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, describe it
@@ -306,6 +324,7 @@
                         <option>School / laptop bag</option>
                         <option>Suitcase</option>
                         <option>Other</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, what type?
@@ -349,7 +368,7 @@
                         <option>Logo / brand name</option>
                         <option>Multiple colours</option>
                         <option>Other</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, describe it
@@ -389,6 +408,7 @@
                         <option>Jumper</option>
                         <option>T-shirt</option>
                         <option>Other</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, what type?
@@ -435,7 +455,7 @@
                         <option>Logo / writing</option>
                         <option>Multiple colours</option>
                         <option>Other</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, describe it
@@ -474,6 +494,7 @@
                         <option>Wireless earbuds</option>
                         <option>Wired earphones</option>
                         <option>Other</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, what type?
@@ -517,7 +538,7 @@
                         <option value="">Choose...</option>
                         <option>Yes</option>
                         <option>No</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <!-- Only matters if the answer above is yes -->
@@ -539,6 +560,7 @@
                         <option>Earrings</option>
                         <option>Watch</option>
                         <option>Other</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, what type?
@@ -569,7 +591,7 @@
                         <option>Engraving</option>
                         <option>Patterned</option>
                         <option>Other</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, describe it
@@ -590,6 +612,7 @@
                         <option>Travel card</option>
                         <option>Membership card</option>
                         <option>Other</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <label class="other">If other, what type?
@@ -607,7 +630,7 @@
                         <option value="">Choose...</option>
                         <option>Yes</option>
                         <option>No</option>
-                        <option>I don't remember</option>
+                        <option>I don't know</option>
                     </select>
                 </label>
                 <!-- Only matters if the answer above is yes -->
@@ -676,7 +699,7 @@
                 </label>
 
                 <label class="other">Anything else distinctive? Describe it
-                    <input type="text" name="other_features_other">
+                    <input type="text" name="other_features">
                 </label>
             </fieldset>
 
@@ -712,12 +735,13 @@
                     <option value="">Choose...</option>
                     <option>Reception / entrance</option>
                     <option>Café / restaurant</option>
+                    <option>Classroom / meeting room</option>
                     <option>Seating area</option>
                     <option>Bathroom</option>
                     <option>Hallway / corridor</option>
                     <option>Outdoor area</option>
                     <option>Other</option>
-                    <option>I don't remember</option>
+                    <option>I don't know</option>
                 </select>
             </label>
             <label class="other">If other, where?

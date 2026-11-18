@@ -3,7 +3,8 @@
     Used by staff-report.html.
       1. Shows only the questions for the category the staff member picked.
       2. Checks and previews the photo.
-      3. Sends the finished form (answers + photo) to the backend as multipart/form-data.
+      3. Loads the registered venues, so the report carries venue and venueId like the customer form.
+      4. Sends the finished form (answers + photo) to the backend as multipart/form-data.
 
     The backend reads it with multer (see photo-upload.js): text fields in request.body,
     the photo in request.file.
@@ -39,6 +40,66 @@ function showChosenCategory() {
 
 categorySelect.addEventListener("change", showChosenCategory);
 showChosenCategory();   // run once when the page loads
+
+// Follow-up questions that only mean something for one answer of another question.
+// They are hidden, and left out of the request, unless that answer was given.
+const FOLLOW_UPS = {
+    device_case_colour:     ["device_has_case", "Yes"],
+    device_case_design:     ["device_has_case", "Yes"],
+    headphones_case_colour: ["headphones_has_case", "Yes"],
+    id_holder_description:  ["id_in_holder", "Yes"]
+};
+
+// True if this field should NOT be sent because the question it belongs to
+// was answered differently:
+//   - an "..._other" box only counts when its dropdown is "Other"
+//   - a follow-up only counts when its FOLLOW_UPS answer was given
+// answerOf(name) returns the current answer for another field.
+// (The same function is in report.js and staff-report.js. Keep them identical.)
+function isLeftover(name, answerOf) {
+    if (name.endsWith("_other")) {
+        return answerOf(name.slice(0, -"_other".length)) !== "Other";
+    }
+    if (FOLLOW_UPS[name]) {
+        return answerOf(FOLLOW_UPS[name][0]) !== FOLLOW_UPS[name][1];
+    }
+    return false;
+}
+
+
+// Show conditional questions only when they apply:
+//   - an "If other..." box only while its dropdown is "Other"
+//     (venue_location_other belongs to the venue_location dropdown, and so on)
+//   - an "If yes..." question only while its dropdown is "Yes" (see FOLLOW_UPS)
+// Hidden questions are also cleared, so a leftover answer can't be sent.
+const otherInputs = document.querySelectorAll('input[name$="_other"]');
+
+function setVisible(field, show) {
+    // style.display (not the hidden attribute) so the page's CSS can't override it
+    field.closest("label").style.display = show ? "" : "none";
+    if (!show) field.value = "";
+}
+
+function updateConditionalQuestions() {
+    otherInputs.forEach(function (input) {
+        const dropdownName = input.name.slice(0, -"_other".length);
+        const dropdown = document.querySelector('select[name="' + dropdownName + '"]');
+        setVisible(input, !!dropdown && dropdown.value === "Other");
+    });
+
+    Object.keys(FOLLOW_UPS).forEach(function (name) {
+        const field = document.querySelector('[name="' + name + '"]');
+        if (!field) return;
+        const dropdown = document.querySelector('select[name="' + FOLLOW_UPS[name][0] + '"]');
+        setVisible(field, !!dropdown && dropdown.value === FOLLOW_UPS[name][1]);
+    });
+}
+
+document.addEventListener("change", function (event) {
+    if (event.target.matches("select")) updateConditionalQuestions();
+});
+updateConditionalQuestions();   // run once when the page loads
+
 
 
 /* 2. NO FUTURE DATES
@@ -104,20 +165,65 @@ removeButton.addEventListener("click", function () {
 });
 
 
-/* 4. SENDING THE FORM */
+/* 4. VENUES
+   The venue list comes from the registered venues (/api/venues), the same list the
+   customer form uses, so the report can carry the venue's id (venueId) as well as its name.
+   If the request fails the sample venues in the HTML stay, and no venueId is sent.
+*/
+const venueSelect = form.querySelector('select[name="venue"]');
+let registeredVenues = [];
+
+fetch("/api/venues")
+    .then(function (response) {
+        if (!response.ok) throw new Error("Could not retrieve venues");
+        return response.json();
+    })
+    .then(function (data) {
+        registeredVenues = data.venues;
+
+        venueSelect.innerHTML = "";
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Choose a venue";
+        venueSelect.appendChild(defaultOption);
+
+        registeredVenues.forEach(function (venue) {
+            const option = document.createElement("option");
+            option.value = venue.name;
+            option.textContent = venue.name;
+            venueSelect.appendChild(option);
+        });
+    })
+    .catch(function (error) {
+        console.error("Could not load venues, keeping the sample list:", error);
+    });
+
+
+/* 5. SENDING THE FORM */
 
 // Turns the form into FormData (the answers and the photo) and leaves out
-// anything unanswered, including the photo field when no photo was chosen.
+// anything unanswered, including the photo field when no photo was chosen,
+// and any answer that no longer applies (see isLeftover).
 function buildFormData() {
     // FormData skips disabled fieldsets, so only the chosen category's fields appear
     const data = new FormData(form);
+    const toRemove = [];
 
     Array.from(data.keys()).forEach(function (name) {
         const value = data.get(name);
         const isEmptyFile = value instanceof File && value.size === 0;
         const isEmptyText = typeof value === "string" && value.trim() === "";
-        if (isEmptyFile || isEmptyText) data.delete(name);
+        const stale = isLeftover(name, function (other) { return data.get(other); });
+        if (isEmptyFile || isEmptyText || stale) toRemove.push(name);
     });
+    toRemove.forEach(function (name) { data.delete(name); });
+
+    // Same venue id the customer form sends, so both reports point at the same venue.
+    const selectedVenue = registeredVenues.find(function (venue) {
+        return venue.name === venueSelect.value;
+    });
+    if (selectedVenue) data.append("venueId", selectedVenue.id);
+
     return data;
 }
 
