@@ -72,7 +72,7 @@ const getCertainAcceptedForms = async (request, response) => {
 }
 
 /*
-    sets status of validated documents to return using the documents aggregated by "matching_id". 2 Documents are updated.
+    sets status of matched documents to return using the documents aggregated by "matching_id". 2 Documents are updated.
     requires "matching_id" field of the schema.
  */
 const setReturned = async (request, response) => {
@@ -86,7 +86,7 @@ const setReturned = async (request, response) => {
             });
         }
 
-        const hasSetReturned = await AcceptForm.AcceptModel.updateMany({
+        await AcceptForm.AcceptModel.updateMany({
                 "matching_id": request.body.matching_id
             },
             {$set: {"status": "returned"}}

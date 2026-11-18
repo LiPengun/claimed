@@ -10,7 +10,7 @@
         GET /api/auth/me       -> who is logged in (staff OR admin)
         GET /api/venues/:id    -> the venue's name for the sidebar
         GET /staff/matches     -> every suggested match at this venue
-    - Approve -> PATCH /staff/item/:id/validate-reports
+    - Approve -> PATCH /staff/item/:id/match-reports
                  The item and report are marked as matched and copied to accepted_forms.
     - Reject  -> PATCH /staff/item/:id/reject-reports
                  The pair is remembered as "not a match" so it never comes back.

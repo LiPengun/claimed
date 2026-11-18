@@ -6,14 +6,16 @@
 
  */
 
+// schema
 const StaffForm = require("../database/schema/staff-form-schema");
-const generalControllers = require("./general-controllers");
-const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
 const AcceptForm = require("../database/schema/accepted-forms-schema");
+const ExpireForm = require("../database/schema/expire-form-schema");
+
+// controllers
+const generalControllers = require("./general-controllers");
+const matchingControllers = require("./matching-controllers");
 const clientFormControllers = require("./client-form-controllers");
-
-
 
 const fs = require("fs");
 const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
@@ -229,11 +231,11 @@ const staffDeleteItem = async (request, response) => {
 }
 
 /*
-    REPORT/ITEM VALIDATION.
+    REPORT/ITEM MATCH.
     This is for when lost items have been physically returned to the customer.
     The idea is to have items be given an object of 2 id fields,
     function gets both documents from their respective collections using those fields.
-    Then validates those documents using the dedicated function for that.
+    Then matches those documents using the dedicated function for that.
     This function is a data sender to the frontend.
 
     Required body type: JSON array of 2 id fields.
@@ -243,7 +245,7 @@ const staffDeleteItem = async (request, response) => {
         "staff_document_id
     }
  */
-const staffValidateReports = async (request, response) => {
+const staffMatchReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
         const body = request.body || {};
@@ -263,7 +265,7 @@ const staffValidateReports = async (request, response) => {
         }
 
         // Stop the same item or report being approved twice.
-        if (clientDocument.status === "validated" || staffDocument.status === "validated") {
+        if (clientDocument.status === "matched" || staffDocument.status === "matched") {
             return response.status(400).json({
                 message: "This item or report has already been matched. "
             });
@@ -281,8 +283,8 @@ const staffValidateReports = async (request, response) => {
             : 0;
         clientDocument._id = staffDocument._id +1;
 
-        // Handles validate process for both documents.
-        const areAccepted = await matchingControllers.validateDocuments(
+        // Handles match process for both documents.
+        const areAccepted = await matchingControllers.matchDocuments(
             clientDocument,
             staffDocument
         );
@@ -302,12 +304,12 @@ const staffValidateReports = async (request, response) => {
             // Without this they'd keep showing up as open on the Found items,
             // Lost reports and Matches pages.
             await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
-                status: "validated",
+                status: "matched",
                 matched_with_document_id: originalClientId,
                 matching_id: matchingId
             });
             await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
-                status: "validated",
+                status: "matched",
                 matched_with_document_id: originalStaffId,
                 matching_id: matchingId
             });
@@ -445,14 +447,74 @@ const staffSetReturned = async (request, response) => {
     }
 }
 
+// Sends forms past 7 days to the expired forms collection. Only staff forms are sent.
+async function expireDocuments() {
+    try {
+        // Adds new field for the expired forms collection.
+        StaffForm.StaffModel.schema.add({
+            "former_staff_form_id": {
+                type: Number
+            }
+        });
+
+        // Gets all documents whose actual created_on dates are over 7 days from now.
+        const documents = await StaffForm.StaffModel.aggregate([
+            {
+                $match : {
+                    // documents date must be lower than current date - (days * day * hour * minute * milliseconds)
+                    "created_on" : { $lt : new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)) }
+                }
+            }
+        ]);
+
+        // If no documents, return.
+        if (documents.length<=0) {
+            console.log("No documents to expire. ");
+            return;
+        }
+
+        const recentDocument = await ExpireForm.ExpireModel.findOne().sort({"_id": -1});
+        let id = recentDocument ? recentDocument._id+1 : 0;
+
+        // For the deletion of staff documents in staff schema.
+        let ids = [];
+
+        /*
+            Puts all local documents id into array.
+            Sets former staff form an id before sending the local documents to another collection.
+            Applies new id to the local documents
+         */
+        for (let i = 0; i<documents.length; i++) {
+            ids[i] = documents[i]._id;
+            documents[i].former_staff_form_id = documents[i]._id;
+            documents[i]._id = id;
+            id++
+        }
+        console.log(documents);
+
+        // Deletes all items using each _id element of array.
+        await StaffForm.StaffModel.deleteMany({
+            "_id" : ids
+        });
+
+        // Inserts all documents.
+        await StaffForm.ExpireModel.insertMany(documents);
+
+    }
+    catch (error) {
+        console.log(error);
+    }
+}
+
 module.exports = {
     staffGetAllItems,
     staffGetSingleItem,
     staffPostItem,
     staffPatchItem,
     staffDeleteItem,
-    staffValidateReports,
+    staffMatchReports,
     staffRejectReports,
-    staffSetReturned
+    staffSetReturned,
+    expireDocuments
 }
 

@@ -8,7 +8,7 @@
         report = a lost report sent in by the public
    2. Shows each match as a card: the item (with its photo, if it has one)
       and the report side by side, with the details that are the same highlighted.
-   3. Approve -> PATCH /staff/item/:id/validate-reports
+   3. Approve -> PATCH /staff/item/:id/match-reports
       Reject  -> PATCH /staff/item/:id/reject-reports
       The card is taken off the page straight away after either one.
 
@@ -373,7 +373,7 @@ async function approveMatch(match, card) {
     setButtonsDisabled(card, true);
 
     try {
-        const response = await fetch("/staff/item/" + match.item._id + "/validate-reports", {
+        const response = await fetch("/staff/item/" + match.item._id + "/match-reports", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
