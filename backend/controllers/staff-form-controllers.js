@@ -116,6 +116,12 @@ const staffPostItem = async (request, response) => {
             ...request.body
         };
 
+        // The staff form calls this field staff_email,
+        // but the database schema expects it to be called email.
+        requestedBody.email = requestedBody.staff_email;
+        delete requestedBody.staff_email;
+
+
         // If staff are logged in, save THEIR venue, not whatever the form's venue dropdown said.
         // This makes sure found items and lost reports from the same venue can be matched.
         const account = await getAccount(request);
