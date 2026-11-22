@@ -55,6 +55,13 @@ const staffFormSchema = new mongoose.Schema( {
     "device_has_case": {
         type: String
     },
+    // Save the colour and design of the device case.
+    "device_case_colour": {
+        type: String
+    },
+    "device_case_design": {
+        type: String
+    },
     "device_case_other": {
         type: String
     },

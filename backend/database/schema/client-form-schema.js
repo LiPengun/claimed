@@ -49,6 +49,13 @@ const clientFormSchema = new mongoose.Schema({
     "device_has_case": {
         type: String
     },
+    // Colour and design of the device case, if it has one.
+    "device_case_colour": {
+        type: String
+    },
+    "device_case_design": {
+        type: String
+    },
     "device_case_other": {
         type: String
     },
