@@ -14,5 +14,3 @@
     script:
       - make test
 
-  deploy_project:
-    stage: deploy
