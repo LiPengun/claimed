@@ -19,7 +19,7 @@ async function run() {
             // The venues still have the item, so we can have the option for staff to manually delete those items.
             await staffFormControllers.expireDocuments();
 
-            // Client forms just get deteleted.
+            // Client forms just get deleted.
             await clientFormControllers.scheduledDeletion();
         });
     }

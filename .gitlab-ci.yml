@@ -1,0 +1,18 @@
+  stages:
+    - build
+    - test
+    - deploy
+
+  # build stage
+  build_project:
+    stage: build
+    script:
+      - make build
+
+  test_project:
+    stage: test
+    script:
+      - make test
+
+  deploy_project:
+    stage: deploy
