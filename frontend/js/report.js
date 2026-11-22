@@ -269,7 +269,7 @@ if (venueId) {
 // ==========================================================
 
 // The route in the Express backend that receives a lost-item report (JSON, POST).
-const SUBMIT_URL = "/report";
+const SUBMIT_URL = "/client/item/post";
 
 // Find the form and error message.
 const form = document.querySelector("form");
