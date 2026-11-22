@@ -342,6 +342,11 @@ const staffFormSchema = new mongoose.Schema( {
     // Record when the item was moved to the expired collection.
     "sent_on": {
         type: Date
+    },
+
+    // Save when a staff report is matched with a customer report.
+    "matched_on": {
+        type: Date
     }
 });
 

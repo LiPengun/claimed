@@ -312,8 +312,13 @@ const clientFormSchema = new mongoose.Schema({
     },
 
     // For entering deletion timer.
-    "to_be_deleted" : {
+    "to_be_deleted": {
         type: Boolean
+    },
+
+    // Save the date and time when a customer report is matched with a staff report.
+    "matched_on": {
+        type: Date
     }
 });
 

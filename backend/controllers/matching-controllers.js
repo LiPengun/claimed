@@ -127,6 +127,13 @@ async function matchDocuments(clientDocument, staffDocument) {
         staffDocument.status = "matched";
         clientDocument.status = "matched";
 
+        // Record when these two reports were matched.
+        // Both reports should have the same matching date and time.
+        const matchedOn = new Date();
+
+        staffDocument.matched_on = matchedOn;
+        clientDocument.matched_on = matchedOn;
+
         // _id field of documents are unaffected to keep documents from being duplicated. Ideally there should only be 2 connected documents.
         // For document id from the previous collection they were in.
         staffDocument.matched_with_document_id = clientDocument._id;
