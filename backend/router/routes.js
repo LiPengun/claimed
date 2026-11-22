@@ -317,8 +317,9 @@ router.route("/:user_type/item/get/single/:id")
     });
 
 // Add a found item and accept one photo with the report.
+// Staff only: requireLogin comes first, so nobody can upload a photo without logging in.
 router.route("/staff/item/post/")
-    .post(upload.single("image"), staffFormControllers.staffPostItem);
+    .post(requireLogin, upload.single("image"), staffFormControllers.staffPostItem);
 
 // Update an existing item.
 router.route("/staff/item/patch/:id")
@@ -531,14 +532,18 @@ router.route("/matched/item/:id/set-status-returned")
 /*
     Expire documents. Much the same like any other crud.
  */
+// Staff only, and only their own venue's expired items.
 router.route("/expire/item/get/all")
-    .get(expireFormControllers.getAllItems);
+    .get(requireLogin, expireFormControllers.getAllItems);
 
+// /expire/item/get/single/3 -> expired item 3.
+// (staff and client are handled by the same-looking route in section 8, which passes anything else on to here.)
 router.route("/:user_type/item/get/single/:id")
-    .get(expireFormControllers.getSingleItem);
+    .get(requireLogin, expireFormControllers.getSingleItem);
 
+// DELETE (not GET), so just opening a link in the browser can't delete anything.
 router.route("/expire/item/delete/single/:id")
-    .get(expireFormControllers.deleteItem);
+    .delete(requireLogin, expireFormControllers.deleteItem);
 
 
 // Export the router so server.js can use these routes.

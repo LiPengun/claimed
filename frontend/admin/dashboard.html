@@ -3,20 +3,16 @@
     The first page a venue admin sees after logging in.
     Based on the "Stats dashboard" wireframe in Figma Make: a sidebar on
     the left, and on the right stat cards, the venue's details and its staff.
-    (Recently logged items, matches to review and the venue QR code
-    will be added later, once more of the project is done.)
+    (A "Recently logged items" list could be added later.)
 
     HOW IT WORKS
     - The script at the bottom (js/admin-dashboard.js) asks the backend:
         GET /api/auth/me  -> who is logged in (must be an "admin")
         GET /api/venue    -> the venue's name and the "Venue details" card
         GET /item/get     -> the found items. Used for the "Items logged" and "Items returned" cards
+        GET /staff/matches -> suggested matches still waiting for a yes/no, for the "Matches to review" card
         GET /api/staff    -> the venue's staff, for the "Staff accounts" card and the "Staff" card
     - If nobody is logged in, it sends you back to staff-login.html.
-    - TODO: items need a "status" (found / matched / returned) in the database.
-
-      Once they have one, "Items returned" will count the returned ones by itself.
-      Later, add a "Matches to review" card too.
     - The "Venue QR code" card is just a link to Settings, where the QR code is shown.
 
     NOTE: open this page through the server (localhost:8000/admin/dashboard.html),
@@ -92,21 +88,29 @@
             <!-- ---------- Stat cards ----------
                  The script counts these from the real data. "–" shows until it loads
                  (or stays if the backend can't be reached). -->
-            <section class="stat-grid">
+            <!-- "five-cards" fits 5 cards in one row (css/admin.css section 4) -->
+            <section class="stat-grid five-cards">
                 <div class="stat-card">
                     <span class="stat-icon">&#128269;</span>   <!-- magnifying glass -->
                     <small>Items logged</small>
                     <strong id="stat-items">–</strong>
                     <span>Found items in the database</span>
                 </div>
-                <!-- Items returned. Counts found items whose status is "returned".
-                     Items don't have a status in the database yet, so this shows "–"
-                     until the backend adds one (see the TODO at the top). -->
+                <!-- Items returned. Counts found items whose status is "returned"
+                     (set when staff click "Mark as returned" on an item). -->
                 <div class="stat-card">
                     <span class="stat-icon green">&#10003;</span>   <!-- tick -->
                     <small>Items returned</small>
                     <strong id="stat-returned">–</strong>
                     <span>Handed back to their owners</span>
+                </div>
+                <!-- Matches to review. How many suggested matches staff haven't
+                     approved or rejected yet. -->
+                <div class="stat-card">
+                    <span class="stat-icon">&#8644;</span>   <!-- two arrows -->
+                    <small>Matches to review</small>
+                    <strong id="stat-matches">–</strong>
+                    <span>Waiting for staff to approve</span>
                 </div>
                 <div class="stat-card">
                     <span class="stat-icon blue">&#128100;</span>   <!-- person -->

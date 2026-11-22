@@ -13,7 +13,7 @@ const Venue = require("../database/schema/venue-schema");
 const StaffForm = require("../database/schema/staff-form-schema");
 const matchingControllers = require("./matching-controllers");
 const generalControllers = require("./general-controllers");
-const { isFromVenue } = require("../auth/require-login");
+const { isFromVenue, venueQuery } = require("../auth/require-login");
 
 const clientGetAllItems = async (request, response)=>{
     try {
@@ -231,16 +231,35 @@ const clientDeleteItem = async (request, response) => {
     }
 }
 
+/*
+    DELETE OLD LOST REPORTS (runs every night at midnight, see schedules.js)
+
+    A lost report is deleted once it's older than its venue's retention time
+    (retentionDays, set on the admin Settings page), so it doesn't disappear
+    while the venue could still be holding the item.
+    Matched and returned reports are kept.
+*/
 async function scheduledDeletion() {
     try {
-        const documents = await ClientForm.ClientModel.aggregate([
-            {
-                $match : {
-                    // documents date must be lower than current date - (days * day * hour * minute * milliseconds)
-                    "created_on" : { $lt : new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)) }
-                }
-            }
-        ]);
+        const ONE_DAY = 24 * 60 * 60 * 1000;   // one day in milliseconds
+
+        // Go through every venue, because each one can have its own retention time.
+        const venues = await Venue.find();
+        let documents = [];
+
+        for (const venue of venues) {
+            const cutOff = new Date(Date.now() - (venue.retentionDays || 90) * ONE_DAY);
+
+            const venueReports = await ClientForm.ClientModel.find({
+                $and: [
+                    venueQuery({ venueId: venue.id, venueName: venue.name }),
+                    { "created_on": { $lt: cutOff } },
+                    { "status": { $nin: ["matched", "returned"] } }
+                ]
+            }).lean();
+
+            documents = documents.concat(venueReports);
+        }
 
         // If no documents, return.
         if (documents.length<=0) {
@@ -251,7 +270,7 @@ async function scheduledDeletion() {
         // For the deletion of staff documents in staff schema.
         let ids = [];
         for (let i = 0; i<documents.length; i++) { ids[i] = documents[i]._id; }
-        console.log(documents);
+        console.log(documents.length + " old lost report(s) deleted. ");
 
         await ClientForm.ClientModel.deleteMany({
             "_id" : ids

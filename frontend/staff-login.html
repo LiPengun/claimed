@@ -12,9 +12,8 @@
     - When the page first opens it asks GET /api/auth/me "is anyone logged in?".
       If yes, it shows who instead of the form.
     - "Log out" sends POST /api/auth/logout, which deletes the session.
-    - The backend tells us if the account is "staff" or "admin". The staff and
-      admin dashboards aren't built yet, so for now we just show that.
-      TODO: send staff to the found items page and admins to the stats page.
+    - The backend tells us if the account is "staff" or "admin". After logging in,
+      staff go to staff/dashboard.html and admins go to admin/dashboard.html.
     - If the user came from register.html, the URL ends in ?registered=1 and we
       show a green "Venue created" note.
 

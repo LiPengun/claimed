@@ -11,6 +11,7 @@ const StaffForm = require("../database/schema/staff-form-schema");
 const ClientForm = require("../database/schema/client-form-schema");
 const AcceptForm = require("../database/schema/accepted-forms-schema");
 const ExpireForm = require("../database/schema/expire-form-schema");
+const Venue = require("../database/schema/venue-schema");
 
 // controllers
 const generalControllers = require("./general-controllers");
@@ -447,7 +448,19 @@ const staffSetReturned = async (request, response) => {
     }
 }
 
-// Sends forms past 7 days to the expired forms collection. Only staff forms are sent.
+/*
+    EXPIRE FOUND ITEMS (runs every night at midnight, see schedules.js)
+
+    Each venue picks how long it keeps unclaimed items (retentionDays: 30, 60, 90 or 180,
+    set on the admin Settings page). When an item goes past that, it shows on the
+    "Kept too long" page so staff can hand it back or remove it.
+    If nobody does anything for another GRACE_DAYS, it gets moved to the expired collection.
+
+    Matched and returned items are never moved, because they already have an owner.
+*/
+const GRACE_DAYS = 7;
+const ONE_DAY = 24 * 60 * 60 * 1000;   // one day in milliseconds
+
 async function expireDocuments() {
     try {
         // Adds new field for the expired forms collection.
@@ -457,15 +470,27 @@ async function expireDocuments() {
             }
         });
 
-        // Gets all documents whose actual created_on dates are over 7 days from now.
-        const documents = await StaffForm.StaffModel.aggregate([
-            {
-                $match : {
-                    // documents date must be lower than current date - (days * day * hour * minute * milliseconds)
-                    "created_on" : { $lt : new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)) }
-                }
-            }
-        ]);
+        // Go through every venue, because each one can have its own retention time.
+        const venues = await Venue.find();
+        let documents = [];
+
+        for (const venue of venues) {
+            const days = (venue.retentionDays || 90) + GRACE_DAYS;
+            const cutOff = new Date(Date.now() - days * ONE_DAY);
+
+            // This venue's items that are older than the cut-off and still waiting for an owner.
+            // venueQuery also finds older items that only have the venue's name saved.
+            const venueItems = await StaffForm.StaffModel.find({
+                $and: [
+                    venueQuery({ venueId: venue.id, venueName: venue.name }),
+                    // "date" is the day the item was found. The Kept too long page counts from this too.
+                    { "date": { $lt: cutOff } },
+                    { "status": { $nin: ["matched", "returned"] } }
+                ]
+            }).lean();
+
+            documents = documents.concat(venueItems);
+        }
 
         // If no documents, return.
         if (documents.length<=0) {
@@ -490,15 +515,16 @@ async function expireDocuments() {
             documents[i]._id = id;
             id++
         }
-        console.log(documents);
+        console.log(documents.length + " found item(s) moved to the expired collection. ");
+
+        // Copy them into the expired collection FIRST, then delete them,
+        // so nothing is lost if the copy fails.
+        await StaffForm.ExpireModel.insertMany(documents);
 
         // Deletes all items using each _id element of array.
         await StaffForm.StaffModel.deleteMany({
             "_id" : ids
         });
-
-        // Inserts all documents.
-        await StaffForm.ExpireModel.insertMany(documents);
 
     }
     catch (error) {
