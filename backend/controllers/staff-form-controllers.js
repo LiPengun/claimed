@@ -467,76 +467,108 @@ const staffSetReturned = async (request, response) => {
 const GRACE_DAYS = 7;
 const ONE_DAY = 24 * 60 * 60 * 1000;   // one day in milliseconds
 
+
 async function expireDocuments() {
     try {
-        // Adds new field for the expired forms collection.
-        StaffForm.StaffModel.schema.add({
-            "former_staff_form_id": {
-                type: Number
-            }
-        });
-
-        // Go through every venue, because each one can have its own retention time.
+        // Get all venues from the database.
+        // Each venue may have a different number of days for keeping lost items.
         const venues = await Venue.find();
+
+        // This array will hold all the staff reports that need to expire.
         let documents = [];
 
+        // Check the lost items belonging to each venue.
         for (const venue of venues) {
+
+            // Get the venue's retention period.
+            // Use 90 days if the venue does not have one set.
+            // Add 7 extra days as a grace period.
             const days = (venue.retentionDays || 90) + GRACE_DAYS;
+
+            // Calculate the oldest date an item can have before it expires.
             const cutOff = new Date(Date.now() - days * ONE_DAY);
 
-            // This venue's items that are older than the cut-off and still waiting for an owner.
-            // venueQuery also finds older items that only have the venue's name saved.
+            // Find items from this venue that:
+            // 1. Were found before the cut-off date.
+            // 2. Have not already been matched or returned.
+            // venueQuery also supports older reports saved using the venue name.
             const venueItems = await StaffForm.StaffModel.find({
                 $and: [
-                    venueQuery({ venueId: venue.id, venueName: venue.name }),
-                    // "date" is the day the item was found. The Kept too long page counts from this too.
+                    venueQuery({
+                        venueId: venue.id,
+                        venueName: venue.name
+                    }),
                     { "date": { $lt: cutOff } },
                     { "status": { $nin: ["matched", "returned"] } }
                 ]
             }).lean();
 
+            // Add this venue's expired items to our list.
             documents = documents.concat(venueItems);
         }
 
-        // If no documents, return.
-        if (documents.length<=0) {
-            console.log("No documents to expire. ");
+        // Stop if there are no items that need to expire.
+        if (documents.length <= 0) {
+            console.log("No documents to expire.");
             return;
         }
 
-        const recentDocument = await ExpireForm.ExpireModel.findOne().sort({"_id": -1});
-        let id = recentDocument ? recentDocument._id+1 : 0;
+        // Find the most recent expired report.
+        // We use its ID to work out the next available ID.
+        const recentDocument = await ExpireForm.ExpireModel
+            .findOne()
+            .sort({ "_id": -1 });
 
-        // For the deletion of staff documents in staff schema.
+        let id = recentDocument ? recentDocument._id + 1 : 0;
+
+        // Keep the original staff report IDs in this array.
+        // We will use these IDs to remove the originals after copying them.
         let ids = [];
 
-        /*
-            Puts all local documents id into array.
-            Sets former staff form an id before sending the local documents to another collection.
-            Applies new id to the local documents
-         */
-        for (let i = 0; i<documents.length; i++) {
-            ids[i] = documents[i]._id;
-            documents[i].former_staff_form_id = documents[i]._id;
-            documents[i]._id = id;
-            id++
-        }
-        console.log(documents.length + " found item(s) moved to the expired collection. ");
+        // Record the time when these items are being expired.
+        const expiredOn = new Date();
 
-        // Copy them into the expired collection FIRST, then delete them,
-        // so nothing is lost if the copy fails.
+        // Prepare each report before moving it to the expired collection.
+        for (let i = 0; i < documents.length; i++) {
+
+            // Save the original staff report ID for deletion later.
+            ids[i] = documents[i]._id;
+
+            // Keep the original reference number.
+            // The expired-items page uses this to display "Ref #".
+            documents[i].former_staff_form_id = documents[i]._id;
+
+            // Save the date and time the item expired.
+            // The expired-items page uses this to show the expiry date.
+            documents[i].sent_on = expiredOn;
+
+            // Give the expired copy a new ID.
+            // This avoids using the original staff report ID.
+            documents[i]._id = id;
+
+            // Increase the ID for the next expired report.
+            id++;
+        }
+
+        // Copy the reports into the expired collection first.
+        // If copying fails, the original staff reports are not deleted.
         await StaffForm.ExpireModel.insertMany(documents);
 
-        // Deletes all items using each _id element of array.
+        // Only delete the original staff reports after copying succeeds.
         await StaffForm.StaffModel.deleteMany({
-            "_id" : ids
+            "_id": { $in: ids }
         });
 
-    }
-    catch (error) {
-        console.log(error);
+        console.log(
+            documents.length + " item(s) moved to the expired collection."
+        );
+
+    } catch (error) {
+        // Display any errors so we can investigate what went wrong.
+        console.log("Error while expiring staff reports:", error);
     }
 }
+
 
 module.exports = {
     staffGetAllItems,

@@ -333,6 +333,16 @@ const staffFormSchema = new mongoose.Schema( {
     "returned_date": {
         type: Date
     },
+
+    // Keep the original reference number when an item expires.
+    "former_staff_form_id": {
+        type: Number
+    },
+
+    // Record when the item was moved to the expired collection.
+    "sent_on": {
+        type: Date
+    }
 });
 
 // Mongo type model that allows interactions with the database. Addresses the collection of the database.
