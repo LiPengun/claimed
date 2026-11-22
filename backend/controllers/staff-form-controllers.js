@@ -341,6 +341,26 @@ const staffRejectReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
         const body = request.body || {};
+
+        // Check the report type before changing the database.
+        if (body.document_type !== 'staff_form' && body.document_type !== 'client_form') {
+            return response.status(400).json({ message: 'Invalid document type.' });
+        }
+        // Check that the URL refers to the report being rejected.
+        const expectedId = body.document_type === "staff_form"
+            ? body.staff_document_id
+            : body.client_document_id;
+
+        const expectedUserType = body.document_type === "staff_form"
+            ? "staff"
+            : "client";
+
+        if (request.params.user_type !== expectedUserType ||
+            String(request.params.id) !== String(expectedId)) {
+            return response.status(400).json({
+                message: "Report ID or type does not match the URL."
+            });
+        }
         const clientDocument = await ClientForm.ClientModel.findById(body.client_document_id);
         const staffDocument = await StaffForm.StaffModel.findById(body.staff_document_id);
 
@@ -358,28 +378,25 @@ const staffRejectReports = async (request, response) => {
 
         const hasMadeNonCompatible = await matchingControllers.makeIncompatible(clientDocument, staffDocument);
 
-        if (!hasMadeNonCompatible || !request.body.document_type) {
-            response.status(404).json({
-                message: "Items have not been made incompatible or document type not specified. "
+        if (!hasMadeNonCompatible) {
+            return response.status(500).json({
+                message: "Could not reject the match."
             });
         }
-        else {
-            // Does the get request again, but with rejected id array should make opposite documents with the array incompatible.
-            if (request.body.document_type === "staff_form") {
-                await staffGetSingleItem(request, response);
-            }
-            else if (request.body.document_type === "client_form") {
-                await clientFormControllers.clientGetSingleItem(request, response);
-            }
-            console.log("Items have been rejected! ");
-        }
+
+        // The frontend removes the rejected match from the page.
+        response.status(200).json({
+            message: "Match rejected successfully."
+        });
+
+        console.log("Items have been rejected!");
     }
     catch (error) {
         console.log(error);
 
-        // Sends json error.
-        response.status(404).json({
-            message: error.message
+        // Return a server error if the rejection fails unexpectedly.
+        response.status(500).json({
+            message: "Could not reject the match."
         });
     }
 }
