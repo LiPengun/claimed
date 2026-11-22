@@ -75,40 +75,52 @@ const getCertainAcceptedForms = async (request, response) => {
     sets status of matched documents to return using the documents aggregated by "matching_id". 2 Documents are updated.
     requires "matching_id" field of the schema.
  */
+
 const setReturned = async (request, response) => {
     try {
-        // Only change matches from the logged-in staff member's venue (request.account comes from requireLogin).
+        // Get the matching ID sent by the frontend.
         const matchingId = (request.body || {}).matching_id;
-        const pair = await AcceptForm.AcceptModel.find({ "matching_id": matchingId }).lean();
+
+        // Find both reports that belong to this match.
+        const pair = await AcceptForm.AcceptModel.find({
+            "matching_id": matchingId
+        }).lean();
+
+        // Check that the reports exist and belong to the logged-in staff member's venue.
+        // Staff should not be able to update reports belonging to another venue.
         if (pair.length === 0 || !pair.every(form => isFromVenue(form, request.account))) {
             return response.status(404).json({
-                message: "No documents found! "
+                message: "No documents found!"
             });
         }
 
-        await AcceptForm.AcceptModel.updateMany({
-                "matching_id": request.body.matching_id
-            },
-            {$set: {"status": "returned"}}
+        // Mark the matched reports as returned.
+        await AcceptForm.AcceptModel.updateMany(
+            { "matching_id": matchingId },
+            { $set: { "status": "returned" } }
         );
 
-        const message = "Items have been set to returned!"
+        // Send a success message after the database update finishes.
+        const message = "Items have been set to returned!";
         console.log(message);
-        response.status(200).json({
-            message
+
+        return response.status(200).json({
+            message: message
         });
+
     } catch (error) {
-        console.log(error);
-        response.status(404).json({
-            message
+        // Log the error so we can investigate what went wrong.
+        console.error("Error setting matched items to returned:", error);
+
+        // Send an error response without exposing internal error details.
+        return response.status(500).json({
+            message: "Failed to mark items as returned."
         });
-
     }
-}
-
+};
 
 module.exports = {
     getAllAcceptedForms,
     getCertainAcceptedForms,
     setReturned
-}
+};
