@@ -113,6 +113,17 @@ const clientPostItem = async (request, response) => {
             ...request.body
         };
 
+        // These fields are managed by the backend, not by customers.
+        // Remove them so nobody can change matching or report statuses
+        // when submitting a lost item.
+        delete requestedBody.status;
+        delete requestedBody.matching_id;
+        delete requestedBody.matched_with_document_id;
+        delete requestedBody.non_matching_document_ids;
+        delete requestedBody.to_be_deleted;
+        delete requestedBody.document_type;
+        delete requestedBody.created_on;
+
         // Check whether the report includes a venue ID from a QR code.
         if (requestedBody.venueId) {
 
