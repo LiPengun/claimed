@@ -5,7 +5,9 @@
     This JavaScript file:
     1. Shows questions for the selected item category.
     2. Automatically identifies a venue from its QR code.
-    3. Sends the completed report to the backend.
+    3. Checks and previews the optional photo.
+    4. Sends the completed report (answers + photo) to the backend
+       as multipart/form-data.
 */
 
 
@@ -205,12 +207,70 @@ if (venueId) {
 
 
 // ==========================================================
-// 4. SUBMIT THE CUSTOMER'S LOST ITEM REPORT
+// 4. PHOTO: CHECK AND PREVIEW
 // ==========================================================
+
+// The photo is optional. If the file is the wrong type or too big it is
+// cleared straight away with a message, so the backend never receives it.
+// The backend checks again, this just saves the customer waiting.
+
+// Photo rules. These match photo-upload.js on the backend (JPG, PNG, WEBP, 5 MB).
+const MAX_MB = 5;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 // Find the form and error message.
 const form = document.querySelector("form");
 const errorBox = document.getElementById("form-error");
+const imageInput = document.getElementById("image");
+const preview = document.getElementById("preview");
+const removeButton = document.getElementById("remove-image");
+
+function clearImage() {
+    if (preview.src) URL.revokeObjectURL(preview.src);   // free the preview's memory
+    imageInput.value = "";
+    preview.removeAttribute("src");
+    preview.hidden = true;
+    removeButton.hidden = true;
+}
+
+function showImageError(message) {
+    clearImage();
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+}
+
+imageInput.addEventListener("change", function () {
+    errorBox.hidden = true;
+    const file = imageInput.files[0];
+    if (!file) {
+        clearImage();
+        return;
+    }
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+        showImageError("Please choose a JPG, PNG or WEBP photo.");
+        return;
+    }
+    if (file.size > MAX_MB * 1024 * 1024) {
+        showImageError("That photo is too big. The limit is " + MAX_MB + " MB.");
+        return;
+    }
+
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    removeButton.hidden = false;
+});
+
+removeButton.addEventListener("click", function () {
+    errorBox.hidden = true;
+    clearImage();
+});
+
+
+// ==========================================================
+// 5. SUBMIT THE CUSTOMER'S LOST ITEM REPORT
+// ==========================================================
 
 // Run when the customer clicks Submit report.
 form.addEventListener("submit", async function (event) {
@@ -230,8 +290,18 @@ form.addEventListener("submit", async function (event) {
         return;
     }
 
-    // Collect the customer's answers.
-    const data = Object.fromEntries(new FormData(form));
+    // Collect the customer's answers and photo. FormData skips disabled
+    // fields (other categories, and the locked QR venue), so the venue is
+    // added by hand below.
+    const data = new FormData(form);
+
+    // Leave out anything unanswered, including the photo when none was chosen.
+    Array.from(data.keys()).forEach(function (name) {
+        const value = data.get(name);
+        const isEmptyFile = value instanceof File && value.size === 0;
+        const isEmptyText = typeof value === "string" && value.trim() === "";
+        if (isEmptyFile || isEmptyText) data.delete(name);
+    });
     
     /*
         Attach the correct venue ID to the report.
@@ -245,8 +315,8 @@ form.addEventListener("submit", async function (event) {
 
         // QR code submission:
         // The venue is already verified and locked.
-        data.venue = venueSelect.value;
-        data.venueId = venueId;
+        data.set("venue", venueSelect.value);
+        data.set("venueId", venueId);
 
     } else if (venueSelect) {
 
@@ -265,7 +335,7 @@ form.addEventListener("submit", async function (event) {
         }
 
         // Include the registered venue's unique ID.
-        data.venueId = selectedVenue.id;
+        data.set("venueId", selectedVenue.id);
     }
 
 
@@ -277,16 +347,12 @@ form.addEventListener("submit", async function (event) {
 
     try {
 
-        // Send the report to our Express backend.
-        const response = await fetch("/report.html", {
+        // Send the report to our Express backend (the "client/item/post" route).
+        // No Content-Type header on purpose: the browser sets "multipart/form-data"
+        // itself, including the boundary the server needs.
+        const response = await fetch("/client/item/post", {
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            // Convert the form answers into JSON.
-            body: JSON.stringify(data)
+            body: data
         });
 
         // Check whether the backend accepted the report.

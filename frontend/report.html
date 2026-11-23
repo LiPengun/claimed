@@ -3,11 +3,13 @@
     - The person picks a category and script at the bottom shows only
       that category's questions and hides the others. Without it every section is visible 
       but it still works.
-     - When they press "Submit report", the second script sends the answers to the backend
-      as JSON using fetch():
-          POST /report
-          Content-Type: application/json
-      (the route is the URL in the fetch() call at the bottom. Change it to match the backend.)
+     - Photo: report.js checks the chosen photo (JPG/PNG/WEBP, 5 MB) and shows a preview.
+    - When they press "Submit report", report.js sends the answers AND the photo to the backend
+      as multipart/form-data using fetch():
+          POST /client/item/post
+          Content-Type: multipart/form-data   (the browser sets this itself)
+      Read it with multer: upload.single("image"). Text is in request.body, the photo in
+      request.file. Empty answers are left out. The photo field is called "image".
     - If the backend replies with a 2xx status (e.g. 201), the person is sent to
       report-sent.html. Any other reply (or no reply) shows an error message under the form.
 
@@ -74,7 +76,7 @@
         <h1>Report a lost item</h1>
         <p class="hint">Leave a question blank if you're not sure.</p>
 
-        <form method="POST" action="report.html">
+        <form id="report-form" method="POST" action="/client/item/post" enctype="multipart/form-data">
 
             <!--SECTION A: Q1 - what did you lose?-->
             <h2>What did you lose?</h2>
@@ -747,14 +749,26 @@
             </label>
 
 
-            <!--SECTION D: email and submit (Q46-Q47), the browser form is the review page for now-->
+            <!--SECTION D: photo (optional). The field is called "image", same as the staff form.
+                js/report.js checks the type and size and shows a preview.-->
+            <h2>Add a photo (optional)</h2>
+            <p class="hint">A photo of the same item, or a similar one, can help staff recognise it. Please avoid people, passwords, payment card details, ID numbers or other sensitive information.</p>
+
+            <label>Photo (JPG, PNG or WEBP, up to 5 MB)
+                <input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp">
+            </label>
+            <img id="preview" alt="Preview of the chosen photo" hidden>
+            <button type="button" id="remove-image" hidden>Remove photo</button>
+
+
+            <!--SECTION E: email and submit (Q46-Q47), the browser form is the review page for now-->
             <h2>Your email</h2>
 
             <label>Where should we send updates?
                 <input type="email" name="email" placeholder="you@example.com" required>
             </label>
 
-             <p id="form-error" style="color:#b91c1c" hidden></p>
+             <p id="form-error" role="alert" hidden></p>
 
             <div class="buttons">
                 <a href="home.html" class="btn btn-outline">Cancel</a>
