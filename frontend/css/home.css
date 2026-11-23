@@ -105,6 +105,21 @@
     box-shadow: 0 12px 30px rgba(249, 115, 22, 0.08);  /* soft orange shadow underneath */
 }
 
+/* The bits of the card that change (js/home.js swaps the example item).
+   "swapping" fades them out, the new example goes in, then they fade back in. */
+.match-item,
+.match-tags,
+.match-top .badge {
+    transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.match-card.swapping .match-item,
+.match-card.swapping .match-tags,
+.match-card.swapping .match-top .badge {
+    opacity: 0;
+    transform: translateY(6px);    /* drops down a tiny bit as it fades */
+}
+
 /* Remove the default gaps around every paragraph inside the card */
 .match-card p {
     margin: 0;

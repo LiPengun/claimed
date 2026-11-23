@@ -104,8 +104,9 @@
 
             <!-- ---------- Right half: the "smart matching" example card ----------
                  This is only a picture of the idea, with made-up example data.
-                 It isn't connected to the database. Hidden on phones to save space. -->
-            <div class="match-card">
+                 It isn't connected to the database. Hidden on phones to save space.
+                 js/home.js swaps the example every few seconds (the ids below are what it changes). -->
+            <div class="match-card" id="demoCard">
 
                 <!-- Top row: title on the left, match score on the right -->
                 <div class="match-top">
@@ -113,19 +114,19 @@
                         <p class="match-label">Smart matching</p>
                         <p class="match-title">We compare the details</p>
                     </div>
-                    <span class="badge">92% match</span>
+                    <span class="badge" id="demoScore">92% match</span>
                 </div>
 
                 <!-- What the owner reported (grey icon = lost) -->
                 <div class="match-item">
-                    <span class="match-icon grey">
+                    <span class="match-icon grey" id="demoLostIcon">
                         <!-- Phone icon -->
                         <svg class="icon" width="26" height="26" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
                     </span>
                     <div>
                         <p class="match-label">You reported</p>
-                        <p class="match-name">Black iPhone 14</p>
-                        <p class="match-meta">Gate B · Sat 14 Oct</p>
+                        <p class="match-name" id="demoLostName">Black iPhone 14</p>
+                        <p class="match-meta" id="demoLostMeta">Gate B · Sat 14 Oct</p>
                     </div>
                 </div>
 
@@ -142,19 +143,19 @@
 
                 <!-- What the staff found ("found" makes it orange) -->
                 <div class="match-item found">
-                    <span class="match-icon">
+                    <span class="match-icon" id="demoFoundIcon">
                         <!-- Phone icon -->
                         <svg class="icon" width="26" height="26" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
                     </span>
                     <div>
                         <p class="match-label">Staff found</p>
-                        <p class="match-name">Black smartphone</p>
-                        <p class="match-meta">Gate B · Sat 14 Oct, 14:30</p>
+                        <p class="match-name" id="demoFoundName">Black smartphone</p>
+                        <p class="match-meta" id="demoFoundMeta">Gate B · Sat 14 Oct, 14:30</p>
                     </div>
                 </div>
 
                 <!-- The details that matched, shown as small orange tags -->
-                <div class="match-tags">
+                <div class="match-tags" id="demoTags">
                     <span>Brand</span>
                     <span>Colour</span>
                     <span>Location</span>

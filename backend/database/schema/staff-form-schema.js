@@ -13,6 +13,10 @@ const staffFormSchema = new mongoose.Schema( {
         type: String,
         default: "staff_form"
     },
+    "created_on": {
+        type: Date,
+    default: Date.now   // no () so it uses the time each document is saved, not when the server started
+    },
 
     "staff_name": {
         type: String
@@ -293,7 +297,7 @@ const staffFormSchema = new mongoose.Schema( {
         required: [true, "This is a required field. "]
     },
 
-    // MATCHING FIELDS. When documents are validated.
+    // MATCHING FIELDS. When documents are matched.
     "matching_id": { // For getting documents of the same id. Should be maximum 2 per search.
         type: Number
     },
@@ -308,7 +312,7 @@ const staffFormSchema = new mongoose.Schema( {
 
     "status": {
         type: String,
-        default: "Found. "
+        default: "Found"
     },
     // Where the item is being kept, e.g. "Reception desk" (from the found item form).
     // Without these two fields MongoDB was silently dropping the answer.
@@ -322,12 +326,7 @@ const staffFormSchema = new mongoose.Schema( {
     "returned_date": {
         type: Date
     },
-
-    // For entering deletion timer.
-    "to_be_deleted" : {
-        type: Boolean
-    }
-})
+});
 
 // Mongo type model that allows interactions with the database. Addresses the collection of the database.
 const StaffModel = mongoose.model(
@@ -343,7 +342,14 @@ const AcceptModel = mongoose.model(
     "accepted_forms"
 );
 
+const ExpireModel = mongoose.model(
+    "Expire_forms",
+    staffFormSchema,
+    "expired_forms"
+);
+
 module.exports = {
     StaffModel,
-    AcceptModel
+    AcceptModel,
+    ExpireModel
 };

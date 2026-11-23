@@ -8,11 +8,17 @@
         - past the retention period (0 days or less left)
         - ending in the next 7 days (1 to 7 days left)
    3. "Remove" deletes an item for good (DELETE /staff/item/delete/:id).
+   4. The "Expired" table shows items the midnight job has moved off the
+      Found items list (GET /expire/item/get/all). "Remove" deletes those
+      for good too (DELETE /expire/item/delete/single/:id).
    ========================================================== */
 
 // Every found item at the venue, and how many days the venue keeps them
 let allItems = [];
 let retentionDays = 90;
+
+// Items the midnight job has moved to the expired collection
+let expiredItems = [];
 
 // Start everything when the page opens
 loadPage();
@@ -39,6 +45,7 @@ async function loadPage() {
     document.getElementById("page-message").hidden = true;
     document.getElementById("kept-area").hidden = false;
     showItems();
+    loadExpired();
 }
 
 // Fills both tables (and is run again after an item is removed)
@@ -118,6 +125,82 @@ function fillTable(tableId, items, emptyText) {
         row.querySelector(".remove-button").addEventListener("click", () => removeItem(item));
 
         table.appendChild(row);
+    }
+}
+
+/* ---------------- Expired items ---------------- */
+
+// Gets the venue's expired items from the backend
+async function loadExpired() {
+    try {
+        const response = await fetch("/expire/item/get/all");
+        if (!response.ok) throw new Error("Couldn't load expired items");
+
+        const result = await response.json();
+        expiredItems = result.itemsDocumentArray;
+        showExpired();
+    } catch (error) {
+        const table = document.getElementById("expired-table");
+        table.innerHTML = '<tr><td colspan="6" class="table-message">Couldn\'t load expired items.</td></tr>';
+    }
+}
+
+// Fills the "Expired" table (and is run again after one is removed)
+function showExpired() {
+    const table = document.getElementById("expired-table");
+    table.innerHTML = "";
+    document.getElementById("expired-count").textContent = expiredItems.length;
+
+    if (expiredItems.length === 0) {
+        table.innerHTML = '<tr><td colspan="6" class="table-message">No expired items.</td></tr>';
+        return;
+    }
+
+    for (const item of expiredItems) {
+        const row = document.createElement("tr");
+
+        // Same layout as the other tables, but no "View" link
+        // (the item details page only opens items still on the Found items list)
+        row.innerHTML =
+            '<td><div class="item-cell">' +
+                '<span class="table-thumb"></span>' +
+                '<span><strong class="item-name"></strong><small class="item-sub"></small></span>' +
+            '</div></td>' +
+            '<td class="item-location"></td>' +
+            '<td class="item-date"></td>' +
+            '<td class="item-expired"></td>' +
+            '<td><span class="status grey">Expired</span></td>' +
+            '<td class="row-actions">' +
+                '<button type="button" class="remove-button">Remove</button>' +
+            '</td>';
+
+        row.querySelector(".table-thumb").textContent = getIcon(item);
+        row.querySelector(".item-name").textContent = getName(item);
+        // former_staff_form_id is the Ref # it had on the Found items list
+        row.querySelector(".item-sub").textContent = "Ref #" + item.former_staff_form_id + " · " + categoryLabel(item.category);
+        row.querySelector(".item-location").textContent = getAnswer(item, "venue_location") || "–";
+        row.querySelector(".item-date").textContent = formatDate(item.date, item.time);
+        row.querySelector(".item-expired").textContent = item.sent_on ? formatDate(item.sent_on) : "–";
+
+        row.querySelector(".remove-button").addEventListener("click", () => removeExpired(item));
+
+        table.appendChild(row);
+    }
+}
+
+// "Remove" on an expired item: deletes it for good
+async function removeExpired(item) {
+    if (!confirm('Remove "' + getName(item) + '" for good? Only do this once it\'s been donated or thrown out.')) return;
+
+    try {
+        const response = await fetch("/expire/item/delete/single/" + item._id, { method: "DELETE" });
+        if (!response.ok) throw new Error("Delete failed");
+
+        expiredItems = expiredItems.filter(other => other._id !== item._id);
+        showExpired();
+        showPageMessage('"' + getName(item) + '" was removed.', false);
+    } catch (error) {
+        showPageMessage("Couldn't remove the item. Please try again.", true);
     }
 }
 

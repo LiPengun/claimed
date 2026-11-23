@@ -60,7 +60,7 @@ async function doDocumentMatches(document, ClassModel) {
             document._id === oppositeDocument._id ? matchingPoints = -1 : matchingPoints = 0;
 
             // An array holding all fields that matched with the inspected document.
-            let matched_with = [];
+            let matchedWith = [];
             let j = 0;
 
             // Checks each key of the schema.
@@ -80,13 +80,13 @@ async function doDocumentMatches(document, ClassModel) {
                     }
 
                     // Adds what fields are matched into an array.
-                    matched_with[j] = key;
+                    matchedWith[j] = key;
                     j++;
                 }
             });
 
             // Adds matched with as an array property for the document.
-            allOppositeDocuments[i].matched_with =matched_with;
+            allOppositeDocuments[i].matched_with = matchedWith;
 
             // Adds points as a property to each object of document array. Casually adding new property to an object sure is convenient.
             allOppositeDocuments[i].similarity = matchingPoints;
@@ -106,9 +106,9 @@ async function doDocumentMatches(document, ClassModel) {
 }
 
 // ==========================================================
-// Validate Documents
+// Match Documents
 // ==========================================================
-async function validateDocuments(clientDocument, staffDocument) {
+async function matchDocuments(clientDocument, staffDocument) {
     try {
         // Needed to stringify then parse document into json object. This is because
         // using the document object returned from the model.find() as parameter makes the create function do some weird querying instead of inserting.
@@ -118,15 +118,14 @@ async function validateDocuments(clientDocument, staffDocument) {
         const recentDocument = await AcceptForm.AcceptModel.findOne()
             .sort({ "matching_id": -1 });
 
-        console.log(recentDocument);
         const id = recentDocument ? recentDocument.matching_id+1 : 0;
 
-        // adds id correlation/sharing that connects both. Attribute can be used for querying to find the same validated documents through shared id.
+        // adds id correlation/sharing that connects both. Attribute can be used for querying to find the same matched documents through shared id.
         staffDocument.matching_id = id;
         clientDocument.matching_id = id;
 
-        staffDocument.status = "validated";
-        clientDocument.status = "validated";
+        staffDocument.status = "matched";
+        clientDocument.status = "matched";
 
         // _id field of documents are unaffected to keep documents from being duplicated. Ideally there should only be 2 connected documents.
         // For document id from the previous collection they were in.
@@ -150,7 +149,7 @@ async function validateDocuments(clientDocument, staffDocument) {
     }
     catch (error) {
         console.log(error);
-        console.error("Failed to have documents validated. ");
+        console.error("Failed to have documents set as matched. ");
 
         return false;
     }
@@ -226,7 +225,7 @@ function getMatchScore(item, matchedFields) {
 
 // Has this item/report already been confirmed with something?
 function isAlreadyMatched(document) {
-    return document.status === "validated" ||
+    return document.status === "matched" ||
         (document.matched_with_document_id !== undefined && document.matched_with_document_id !== null);
 }
 
@@ -274,7 +273,7 @@ async function getVenueMatches(venueFilter) {
 
 module.exports = {
     doDocumentMatches,
-    validateDocuments,
+    matchDocuments,
     makeIncompatible,
     getVenueMatches
 }

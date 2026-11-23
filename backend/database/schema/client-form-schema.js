@@ -14,6 +14,10 @@ const clientFormSchema = new mongoose.Schema({
         type: String,
         default: "client_form"
     },
+    "created_on": {
+        type: Date,
+        default: Date.now   // no () so it uses the time each document is saved, not when the server started
+    },
 
     "category": {
         type: String,
@@ -264,7 +268,6 @@ const clientFormSchema = new mongoose.Schema({
     "date": {
         type: Date,
         required: [true, "This is a required field. "],
-        //expires: "7d"
     },
     "time": {
         type: String
@@ -283,7 +286,7 @@ const clientFormSchema = new mongoose.Schema({
     },
 
 
-    // MATCHING FIELDS. When documents are validated.
+    // MATCHING FIELDS. When documents are matched.
     "matching_id": { // For getting documents of the same id. Should be maximum 2 per search.
         type: Number
     },
@@ -298,7 +301,7 @@ const clientFormSchema = new mongoose.Schema({
 
     "status": {
         type: String,
-        default: "Not Found. "
+        default: "Not Found"
     },
 
     // For entering deletion timer.

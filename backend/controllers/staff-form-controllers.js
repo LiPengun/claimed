@@ -6,14 +6,17 @@
 
  */
 
+// schema
 const StaffForm = require("../database/schema/staff-form-schema");
-const generalControllers = require("./general-controllers");
-const matchingControllers = require("./matching-controllers");
 const ClientForm = require("../database/schema/client-form-schema");
 const AcceptForm = require("../database/schema/accepted-forms-schema");
+const ExpireForm = require("../database/schema/expire-form-schema");
+const Venue = require("../database/schema/venue-schema");
+
+// controllers
+const generalControllers = require("./general-controllers");
+const matchingControllers = require("./matching-controllers");
 const clientFormControllers = require("./client-form-controllers");
-
-
 
 const fs = require("fs");
 const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
@@ -113,6 +116,12 @@ const staffPostItem = async (request, response) => {
         const requestedBody = {
             ...request.body
         };
+
+        // The staff form calls this field staff_email,
+        // but the database schema expects it to be called email.
+        requestedBody.email = requestedBody.staff_email;
+        delete requestedBody.staff_email;
+
 
         // If staff are logged in, save THEIR venue, not whatever the form's venue dropdown said.
         // This makes sure found items and lost reports from the same venue can be matched.
@@ -229,11 +238,11 @@ const staffDeleteItem = async (request, response) => {
 }
 
 /*
-    REPORT/ITEM VALIDATION.
+    REPORT/ITEM MATCH.
     This is for when lost items have been physically returned to the customer.
     The idea is to have items be given an object of 2 id fields,
     function gets both documents from their respective collections using those fields.
-    Then validates those documents using the dedicated function for that.
+    Then matches those documents using the dedicated function for that.
     This function is a data sender to the frontend.
 
     Required body type: JSON array of 2 id fields.
@@ -243,7 +252,7 @@ const staffDeleteItem = async (request, response) => {
         "staff_document_id
     }
  */
-const staffValidateReports = async (request, response) => {
+const staffMatchReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
         const body = request.body || {};
@@ -263,7 +272,7 @@ const staffValidateReports = async (request, response) => {
         }
 
         // Stop the same item or report being approved twice.
-        if (clientDocument.status === "validated" || staffDocument.status === "validated") {
+        if (clientDocument.status === "matched" || staffDocument.status === "matched") {
             return response.status(400).json({
                 message: "This item or report has already been matched. "
             });
@@ -281,8 +290,8 @@ const staffValidateReports = async (request, response) => {
             : 0;
         clientDocument._id = staffDocument._id +1;
 
-        // Handles validate process for both documents.
-        const areAccepted = await matchingControllers.validateDocuments(
+        // Handles match process for both documents.
+        const areAccepted = await matchingControllers.matchDocuments(
             clientDocument,
             staffDocument
         );
@@ -302,12 +311,12 @@ const staffValidateReports = async (request, response) => {
             // Without this they'd keep showing up as open on the Found items,
             // Lost reports and Matches pages.
             await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
-                status: "validated",
+                status: "matched",
                 matched_with_document_id: originalClientId,
                 matching_id: matchingId
             });
             await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
-                status: "validated",
+                status: "matched",
                 matched_with_document_id: originalStaffId,
                 matching_id: matchingId
             });
@@ -445,14 +454,99 @@ const staffSetReturned = async (request, response) => {
     }
 }
 
+/*
+    EXPIRE FOUND ITEMS (runs every night at midnight, see schedules.js)
+
+    Each venue picks how long it keeps unclaimed items (retentionDays: 30, 60, 90 or 180,
+    set on the admin Settings page). When an item goes past that, it shows on the
+    "Kept too long" page so staff can hand it back or remove it.
+    If nobody does anything for another GRACE_DAYS, it gets moved to the expired collection.
+
+    Matched and returned items are never moved, because they already have an owner.
+*/
+const GRACE_DAYS = 7;
+const ONE_DAY = 24 * 60 * 60 * 1000;   // one day in milliseconds
+
+async function expireDocuments() {
+    try {
+        // Adds new field for the expired forms collection.
+        StaffForm.StaffModel.schema.add({
+            "former_staff_form_id": {
+                type: Number
+            }
+        });
+
+        // Go through every venue, because each one can have its own retention time.
+        const venues = await Venue.find();
+        let documents = [];
+
+        for (const venue of venues) {
+            const days = (venue.retentionDays || 90) + GRACE_DAYS;
+            const cutOff = new Date(Date.now() - days * ONE_DAY);
+
+            // This venue's items that are older than the cut-off and still waiting for an owner.
+            // venueQuery also finds older items that only have the venue's name saved.
+            const venueItems = await StaffForm.StaffModel.find({
+                $and: [
+                    venueQuery({ venueId: venue.id, venueName: venue.name }),
+                    // "date" is the day the item was found. The Kept too long page counts from this too.
+                    { "date": { $lt: cutOff } },
+                    { "status": { $nin: ["matched", "returned"] } }
+                ]
+            }).lean();
+
+            documents = documents.concat(venueItems);
+        }
+
+        // If no documents, return.
+        if (documents.length<=0) {
+            console.log("No documents to expire. ");
+            return;
+        }
+
+        const recentDocument = await ExpireForm.ExpireModel.findOne().sort({"_id": -1});
+        let id = recentDocument ? recentDocument._id+1 : 0;
+
+        // For the deletion of staff documents in staff schema.
+        let ids = [];
+
+        /*
+            Puts all local documents id into array.
+            Sets former staff form an id before sending the local documents to another collection.
+            Applies new id to the local documents
+         */
+        for (let i = 0; i<documents.length; i++) {
+            ids[i] = documents[i]._id;
+            documents[i].former_staff_form_id = documents[i]._id;
+            documents[i]._id = id;
+            id++
+        }
+        console.log(documents.length + " found item(s) moved to the expired collection. ");
+
+        // Copy them into the expired collection FIRST, then delete them,
+        // so nothing is lost if the copy fails.
+        await StaffForm.ExpireModel.insertMany(documents);
+
+        // Deletes all items using each _id element of array.
+        await StaffForm.StaffModel.deleteMany({
+            "_id" : ids
+        });
+
+    }
+    catch (error) {
+        console.log(error);
+    }
+}
+
 module.exports = {
     staffGetAllItems,
     staffGetSingleItem,
     staffPostItem,
     staffPatchItem,
     staffDeleteItem,
-    staffValidateReports,
+    staffMatchReports,
     staffRejectReports,
-    staffSetReturned
+    staffSetReturned,
+    expireDocuments
 }
 

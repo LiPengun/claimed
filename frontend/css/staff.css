@@ -753,6 +753,88 @@
     color: var(--grey);
 }
 
+/* Orange banner at the top when the page is showing one item's matches
+   (matches.html?item=3): icon, the item's name and ref, then the two buttons */
+.item-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border: 1px solid #fed7aa;
+    border-left: 4px solid var(--orange);   /* thicker orange edge so it stands out */
+    border-radius: 8px;
+    background: var(--orange-light);
+}
+
+/* "hidden" has to win over display: flex above */
+.item-banner[hidden] {
+    display: none;
+}
+
+/* The white square the category picture sits in */
+.item-banner-icon {
+    width: 44px;
+    height: 44px;
+    flex: none;                    /* stops it getting squashed */
+    display: flex;                 /* these 3 lines centre the picture */
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: white;
+    font-size: 22px;
+}
+
+/* Small label, the item's name, then its ref and location, stacked */
+.item-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.item-banner-text small {
+    color: #c2410c;                /* darker orange, easier to read on the pale background */
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.item-banner-text strong {
+    font-size: 17px;
+}
+
+.item-banner-text span {
+    color: var(--grey);
+    font-size: 13px;
+}
+
+/* The two buttons, pushed to the right-hand end */
+.item-banner-links {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.item-banner-links .btn {
+    padding: 8px 14px;
+    background: white;
+    white-space: nowrap;
+}
+
+/* On phones the buttons go underneath instead of squashing the text */
+@media (max-width: 700px) {
+    .item-banner {
+        flex-wrap: wrap;
+    }
+
+    .item-banner-links {
+        margin-left: 0;
+        width: 100%;
+    }
+}
+
 /* The list of cards, with a gap between each one */
 .match-cards {
     display: flex;

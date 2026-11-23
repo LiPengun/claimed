@@ -8,7 +8,7 @@
         report = a lost report sent in by the public
    2. Shows each match as a card: the item (with its photo, if it has one)
       and the report side by side, with the details that are the same highlighted.
-   3. Approve -> PATCH /staff/item/:id/validate-reports
+   3. Approve -> PATCH /staff/item/:id/match-reports
       Reject  -> PATCH /staff/item/:id/reject-reports
       The card is taken off the page straight away after either one.
 
@@ -57,11 +57,11 @@ async function loadPage() {
         return;
     }
 
-    // Opened from an item's page? Only keep that item's matches.
+    // Opened from an item's page? Only keep that item's matches,
+    // and change the page so it's clear you're looking at one item.
     if (onlyItemId !== null) {
         allMatches = allMatches.filter(match => String(match.item._id) === onlyItemId);
-        document.getElementById("item-filter-ref").textContent = "Ref #" + onlyItemId;
-        document.getElementById("item-filter").hidden = false;
+        showOneItemView(page.items);
     }
 
     fillCategoryFilter();
@@ -74,11 +74,54 @@ async function loadPage() {
 }
 
 
+/* ---------------- One item view (matches.html?item=3) ---------------- */
+
+// Shows the banner at the top, and changes the title and stat card
+// labels so they talk about this one item instead of the whole venue.
+function showOneItemView(venueItems) {
+    // Find the item: from its matches if it has any, otherwise from the venue's items
+    let item = allMatches.length > 0 ? allMatches[0].item : null;
+    if (item === null && Array.isArray(venueItems)) {
+        item = venueItems.find(venueItem => String(venueItem._id) === onlyItemId) || null;
+    }
+
+    const name = item ? getName(item) : "Found item";
+    const ref = "Ref #" + onlyItemId;
+
+    // Banner
+    document.getElementById("item-filter-icon").textContent = item ? getIcon(item) : "📦";
+    document.getElementById("item-filter-name").textContent = name;
+    document.getElementById("item-filter-ref").textContent =
+        item && getAnswer(item, "venue_location") ? ref + " · Found at " + getAnswer(item, "venue_location") : ref;
+    document.getElementById("item-filter-details").href = "item-details.html?id=" + onlyItemId;
+    document.getElementById("item-filter").hidden = false;
+
+    // Title, intro line and the browser tab
+    document.getElementById("page-title").textContent = "Matches for " + name;
+    document.getElementById("page-hint").textContent =
+        "Lost reports that look like this item, best match first. Approve the real owner's report and reject the wrong ones.";
+    document.title = "Matches for " + name + " - Claimed";
+
+    // Stat card labels. "Items with a match" would always be 1 here,
+    // so that card shows which item this is instead.
+    document.getElementById("stat-total-label").textContent = "Matches for this item";
+    document.getElementById("stat-total-note").textContent = "Lost reports waiting for a decision";
+    document.getElementById("stat-items-label").textContent = "Found item";
+    document.getElementById("stat-items-note").textContent = name;
+}
+
+
 /* ---------------- Stat cards and filters ---------------- */
 
 function showStats() {
     document.getElementById("stat-total").textContent = allMatches.length;
     document.getElementById("stat-strong").textContent = allMatches.filter(match => match.score >= 70).length;
+
+    // One item view: the third card shows the item's ref instead of a count
+    if (onlyItemId !== null) {
+        document.getElementById("stat-items").textContent = "#" + onlyItemId;
+        return;
+    }
 
     // A Set only keeps each item id once
     const itemIds = new Set(allMatches.map(match => match.item._id));
@@ -373,7 +416,7 @@ async function approveMatch(match, card) {
     setButtonsDisabled(card, true);
 
     try {
-        const response = await fetch("/staff/item/" + match.item._id + "/validate-reports", {
+        const response = await fetch("/staff/item/" + match.item._id + "/match-reports", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

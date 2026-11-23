@@ -4,8 +4,9 @@
    1. Checks who is logged in (GET /api/auth/me). Not logged in -> login page.
    2. Puts the venue name in the sidebar and fills the "Venue details" card (GET /api/venue).
    3. Counts the found items for the stat cards (GET /item/get).
-   4. Counts the active staff accounts and fills the "Staff" card (GET /api/staff).
-   5. Handles the "Log out" button (POST /api/auth/logout).
+   4. Counts the matches waiting for review (GET /staff/matches).
+   5. Counts the active staff accounts and fills the "Staff" card (GET /api/staff).
+   6. Handles the "Log out" button (POST /api/auth/logout).
 
    If a request fails (e.g. a route isn't finished yet), the stat cards
    just show "–".
@@ -35,6 +36,7 @@ async function loadPage() {
 
     loadVenue();
     loadItems();
+    loadMatches();
     loadStaff();
 }
 
@@ -100,9 +102,25 @@ async function loadItems() {
         document.getElementById("stat-items").textContent = items.length;
 
         // Count the returned ones. .filter() keeps only the items whose status is "returned".
-        // (Items don't have a status yet, so this will be 0 until the backend adds one.)
         const returned = items.filter(item => item.status === "returned").length;
         document.getElementById("stat-returned").textContent = returned;
+    } catch (error) {
+        // Leave the "–"
+    }
+}
+
+// Counts the suggested matches for the "Matches to review" card.
+// The backend already leaves out pairs that were approved or rejected,
+// so every match in the list is still waiting for staff.
+async function loadMatches() {
+    try {
+        const response = await fetch("/staff/matches");
+        if (!response.ok) return;
+
+        const result = await response.json();
+        const matches = result.data.matches;
+
+        document.getElementById("stat-matches").textContent = matches.length;
     } catch (error) {
         // Leave the "–"
     }

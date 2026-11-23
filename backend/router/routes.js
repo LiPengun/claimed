@@ -25,19 +25,27 @@ const StaffForm = require("../database/schema/staff-form-schema");
 // Import the lost reports model (used by GET /report/get below).
 const ClientForm = require("../database/schema/client-form-schema");
 
+// Import the Contact model so we can save messages
+// sent through the Contact Us form.
+const Contact = require("../database/schema/contact-schema");
+
+
+
 // Login check for staff-only routes, and the "only my venue" filter.
 const { requireLogin, venueQuery } = require("../auth/require-login");
 
 // Matching code (used by GET /staff/matches below).
 const matchingControllers = require("../controllers/matching-controllers");
 
-// Import controllers for staff, customers and general pages.
-const staffFormControllers = require("../controllers/staff-form-controllers");
+
 // Handles photos uploaded with the staff found-item form.
 const upload = require("../uploads/photo-upload");
+// Import controllers for staff, customers and general pages.
+const staffFormControllers = require("../controllers/staff-form-controllers");
 const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
 const acceptedFormControlers = require("../controllers/accept-form-controllers");
+const expireFormControllers = require("../controllers/expire-form-controllers");
 
 // Create the Express router.
 const router = express.Router();
@@ -49,6 +57,60 @@ const router = express.Router();
 
 // Display the homepage.
 router.route("/").get(generalControllers.getHome);
+
+// Receives messages sent from the Contact Us form.
+router.post("/api/contact", async (request, response) => {
+    try {
+        // Get the details that the user entered in the form.
+        const { name, email, message } = request.body || {};
+
+        // Check that all three fields contain text.
+        if (
+            typeof name !== "string" || !name.trim() ||
+            typeof email !== "string" || !email.trim() ||
+            typeof message !== "string" || !message.trim()
+        ) {
+            return response.status(400).json({
+                message: "Please fill in all fields."
+            });
+        }
+
+        // Check that the details are not too long.
+        if (name.length > 100 || email.length > 254 || message.length > 2000) {
+            return response.status(400).json({
+                message: "One or more fields are too long."
+            });
+        }
+
+        // Check that the email has a basic valid format.
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            return response.status(400).json({
+                message: "Please enter a valid email address."
+            });
+        }
+
+        // Save the contact message in MongoDB.
+        await Contact.ContactModel.create({
+            name: name.trim(),
+            email: email.trim(),
+            message: message.trim()
+        });
+
+        // Tell the frontend that the message was saved.
+        return response.status(201).json({
+            message: "Your message has been received."
+        });
+
+    } catch (error) {
+        // If something goes wrong, show the error in the server terminal.
+        console.error("Error saving contact message:", error);
+
+        // Tell the frontend that the message could not be saved.
+        return response.status(500).json({
+            message: "Could not send your message. Please try again."
+        });
+    }
+});
 
 
 // ==========================================================
@@ -315,8 +377,9 @@ router.route("/:user_type/item/get/single/:id")
     });
 
 // Add a found item and accept one photo with the report.
+// Staff only: requireLogin comes first, so nobody can upload a photo without logging in.
 router.route("/staff/item/post/")
-    .post(upload.single("image"), staffFormControllers.staffPostItem);
+    .post(requireLogin, upload.single("image"), staffFormControllers.staffPostItem);
 
 // Update an existing item.
 router.route("/staff/item/patch/:id")
@@ -328,15 +391,15 @@ router.route("/staff/item/delete/:id")
 
 
 
-/* Staff VALIDATE report. Needs json fields.
+/* Staff MATCH report. Needs json fields.
     The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
     This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
-    On the frontpage there is a "validate"/"reject" button on each matching report of the array being shown.
-    When clicked on "validate", the matching document will call staffValidateReports in staffFormControllers, and must also send a json to the backend.
+    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
+    When clicked on "match", the matching document will call staffMatchReports in staffFormControllers, and must also send a json to the backend.
 
     json NEEDS fields Number "client_document_id", Number "staff_document_id"
 
-    eg. /staff/item/11/validate-reports
+    eg. /staff/item/11/match-reports
     {
         "client_document_id": 17, // equals client object of field "_id" : 17.
         "staff_document_id": 11, // equals staff object of field "_id" : 11.
@@ -345,12 +408,12 @@ router.route("/staff/item/delete/:id")
     Notice how the 11 number (which is the id param of the single document being looked at).
     Unlike with reject functionality, the id url param is not needed. It exists because the current (staff/client) document is being looked at.
 
-    Validated documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
-    All validated reports are sent to the "accepted_forms" collection of the database, with a much smaller and flexible schema.
+    matched documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
+    All matched reports are sent to the "accepted_forms" collection of the database, with a much smaller and flexible schema.
     It's in there where reports can be set to returned.
  */
-router.route("/staff/item/:id/validate-reports")
-    .patch(requireLogin, staffFormControllers.staffValidateReports);
+router.route("/staff/item/:id/match-reports")
+    .patch(requireLogin, staffFormControllers.staffMatchReports);
 
 // Mark an approved item as returned (the owner has collected it).
 // Also updates its lost report and their accepted_forms copies.
@@ -360,7 +423,7 @@ router.route("/staff/item/:id/returned")
 /* Staff REJECT report. Needs json fields.
     The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
     This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
-    On the frontpage there is a "validate"/"reject" button on each matching report of the array being shown.
+    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
     When clicked on reject, the matching document will call staffRejectReports in staffFormControllers, and must also send a json to the backend.
 
     json NEEDS fields Number "client_document_id", Number "staff_document_id", String "document_type".
@@ -453,7 +516,7 @@ router.get("/report/get", requireLogin, async (req, res) => {
         }
     }
     Best match first. Already approved or rejected pairs are left out.
-    Approve and reject use the existing validate-reports / reject-reports routes above.
+    Approve and reject use the existing match-reports / reject-reports routes above.
 */
 router.get("/staff/matches", requireLogin, async (req, res) => {
     try {
@@ -505,12 +568,12 @@ router.route("/client/item/delete/:id")
 // ==========================================================
 
 // Get all documents from the collection.
-router.route("/validated/get/all")
+router.route("/matched/get/all")
     .get(requireLogin, acceptedFormControlers.getAllAcceptedForms);
 
-// Get validated 2 validated items. Two documents are linked by validated matching by staff.
+// Get matched 2 matched items. Two documents are linked by matched matching by staff.
 // Staff only, and only their own venue's matches.
-router.route("/validated/get/single/:id")
+router.route("/matched/get/single/:id")
     .get(requireLogin, acceptedFormControlers.getCertainAcceptedForms);
 
 /*
@@ -519,12 +582,28 @@ router.route("/validated/get/single/:id")
     {
         "matching_id": Number,
     }
-    This field can be seen from the validated reports.
+    This field can be seen from the matched reports.
  */
 // Staff only, and only their own venue's matches.
 // (The "Mark as returned" button uses PATCH /staff/item/:id/returned instead, which also updates the item and report.)
-router.route("/validated/item/:id/set-status-returned")
+router.route("/matched/item/:id/set-status-returned")
     .patch(requireLogin, acceptedFormControlers.setReturned);
+
+/*
+    Expire documents. Much the same like any other crud.
+ */
+// Staff only, and only their own venue's expired items.
+router.route("/expire/item/get/all")
+    .get(requireLogin, expireFormControllers.getAllItems);
+
+// /expire/item/get/single/3 -> expired item 3.
+// (staff and client are handled by the same-looking route in section 8, which passes anything else on to here.)
+router.route("/:user_type/item/get/single/:id")
+    .get(requireLogin, expireFormControllers.getSingleItem);
+
+// DELETE (not GET), so just opening a link in the browser can't delete anything.
+router.route("/expire/item/delete/single/:id")
+    .delete(requireLogin, expireFormControllers.deleteItem);
 
 
 // Export the router so server.js can use these routes.

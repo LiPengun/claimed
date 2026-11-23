@@ -10,11 +10,14 @@
       gets the venue's found items (GET /item/get). It also works out which
       ones are kept too long (getKeptTooLong), so this page, the orange circle
       in the sidebar and the "Need attention" card all count the same items.
-    - js/staff-kept-too-long.js shows them in two tables:
+    - js/staff-kept-too-long.js shows them in three tables:
         "Past the retention period" -> the time is already up (0 days or less left)
         "Ending soon"               -> 1 to 7 days left
-    - "Remove" deletes an item for good (DELETE /staff/item/delete/:id),
-      e.g. once it's been donated or thrown out.
+        "Expired"                   -> items nobody dealt with for 7 days after the retention period.
+                                       The midnight job (backend/schedules.js) moves these off the
+                                       Found items list. They come from GET /expire/item/get/all.
+    - "Remove" deletes an item for good, e.g. once it's been donated or thrown out
+      (DELETE /staff/item/delete/:id, or DELETE /expire/item/delete/single/:id for expired items).
     - Items with no date found can't be checked, so they're left out (the page says how many).
 
     NOTE: open this page through the server (localhost:8000/staff/kept-too-long.html),
@@ -149,6 +152,35 @@
                                     </tr>
                                 </thead>
                                 <tbody id="soon-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ---------- Expired: moved off the Found items list ---------- -->
+                <section>
+                    <div class="section-title">
+                        <h3>Expired</h3>
+                        <span class="status grey" id="expired-count">0</span>
+                    </div>
+                    <p class="hint small-hint">
+                        Items still unclaimed 7 days after the retention period. They're taken off
+                        the Found items list automatically. Remove them once they've been donated or thrown out.
+                    </p>
+                    <div class="table-card">
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Found at</th>
+                                        <th>Date found</th>
+                                        <th>Expired on</th>
+                                        <th></th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expired-table"></tbody>
                             </table>
                         </div>
                     </div>

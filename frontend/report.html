@@ -10,8 +10,6 @@
           Content-Type: multipart/form-data   (the browser sets this itself)
       Read it with multer: upload.single("image"). Text is in request.body, the photo in
       request.file. Empty answers are left out. The photo field is called "image".
-    - If the backend replies with a 2xx status (e.g. 201), the person is sent to
-      report-sent.html. Any other reply (or no reply) shows an error message under the form.
 
     FOR THE BACKEND GUYS:  WHAT YOU RECEIVE
     - It's one flat JSON object. The keys are the "name" of each form field, and the

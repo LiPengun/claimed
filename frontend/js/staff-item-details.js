@@ -203,7 +203,7 @@ function showMatches(reports) {
     }
 
     // Only reports from our venue that haven't already been matched with something else
-    reports = reports.filter(report => isMine(report) && report.status !== "validated");
+    reports = reports.filter(report => isMine(report) && report.status !== "matched");
 
     document.getElementById("match-count").textContent =
         reports.length === 1 ? "1 possible" : reports.length + " possible";

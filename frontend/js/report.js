@@ -1,4 +1,3 @@
-
 /*
     Claimed - Report a Lost Item
 
@@ -39,6 +38,66 @@ categorySelect.addEventListener("change", showChosenCategory);
 
 // Set the correct questions when the page first loads.
 showChosenCategory();
+
+// Follow-up questions that only mean something for one answer of another question.
+// They are hidden, and left out of the request, unless that answer was given.
+const FOLLOW_UPS = {
+    device_case_colour:     ["device_has_case", "Yes"],
+    device_case_design:     ["device_has_case", "Yes"],
+    headphones_case_colour: ["headphones_has_case", "Yes"],
+    id_holder_description:  ["id_in_holder", "Yes"]
+};
+
+// True if this field should NOT be sent because the question it belongs to
+// was answered differently:
+//   - an "..._other" box only counts when its dropdown is "Other"
+//   - a follow-up only counts when its FOLLOW_UPS answer was given
+// answerOf(name) returns the current answer for another field.
+// (The same function is in report.js and staff-report.js. Keep them identical.)
+function isLeftover(name, answerOf) {
+    if (name.endsWith("_other")) {
+        return answerOf(name.slice(0, -"_other".length)) !== "Other";
+    }
+    if (FOLLOW_UPS[name]) {
+        return answerOf(FOLLOW_UPS[name][0]) !== FOLLOW_UPS[name][1];
+    }
+    return false;
+}
+
+
+// Show conditional questions only when they apply:
+//   - an "If other..." box only while its dropdown is "Other"
+//     (venue_location_other belongs to the venue_location dropdown, and so on)
+//   - an "If yes..." question only while its dropdown is "Yes" (see FOLLOW_UPS)
+// Hidden questions are also cleared, so a leftover answer can't be sent.
+const otherInputs = document.querySelectorAll('input[name$="_other"]');
+
+function setVisible(field, show) {
+    // style.display (not the hidden attribute) so the page's CSS can't override it
+    field.closest("label").style.display = show ? "" : "none";
+    if (!show) field.value = "";
+}
+
+function updateConditionalQuestions() {
+    otherInputs.forEach(function (input) {
+        const dropdownName = input.name.slice(0, -"_other".length);
+        const dropdown = document.querySelector('select[name="' + dropdownName + '"]');
+        setVisible(input, !!dropdown && dropdown.value === "Other");
+    });
+
+    Object.keys(FOLLOW_UPS).forEach(function (name) {
+        const field = document.querySelector('[name="' + name + '"]');
+        if (!field) return;
+        const dropdown = document.querySelector('select[name="' + FOLLOW_UPS[name][0] + '"]');
+        setVisible(field, !!dropdown && dropdown.value === FOLLOW_UPS[name][1]);
+    });
+}
+
+document.addEventListener("change", function (event) {
+    if (event.target.matches("select")) updateConditionalQuestions();
+});
+updateConditionalQuestions();   // run once when the page loads
+
 
 
 // ==========================================================
@@ -218,6 +277,10 @@ if (venueId) {
 const MAX_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+// The route in the Express backend that receives a lost-item report
+// (multipart/form-data, POST).
+const SUBMIT_URL = "/client/item/post";
+
 // Find the form and error message.
 const form = document.querySelector("form");
 const errorBox = document.getElementById("form-error");
@@ -295,14 +358,19 @@ form.addEventListener("submit", async function (event) {
     // added by hand below.
     const data = new FormData(form);
 
-    // Leave out anything unanswered, including the photo when none was chosen.
+    // A plain copy of the answers, used only to look up other answers in isLeftover.
+    const answers = Object.fromEntries(new FormData(form));
+
+    // Leave out unanswered questions (including the photo when none was chosen)
+    // and answers that no longer apply (see isLeftover), so the backend only gets real data.
     Array.from(data.keys()).forEach(function (name) {
         const value = data.get(name);
         const isEmptyFile = value instanceof File && value.size === 0;
         const isEmptyText = typeof value === "string" && value.trim() === "";
-        if (isEmptyFile || isEmptyText) data.delete(name);
+        const stale = isLeftover(name, function (other) { return answers[other]; });
+        if (isEmptyFile || isEmptyText || stale) data.delete(name);
     });
-    
+
     /*
         Attach the correct venue ID to the report.
 
@@ -347,10 +415,9 @@ form.addEventListener("submit", async function (event) {
 
     try {
 
-        // Send the report to our Express backend (the "client/item/post" route).
-        // No Content-Type header on purpose: the browser sets "multipart/form-data"
-        // itself, including the boundary the server needs.
-        const response = await fetch("/client/item/post", {
+        // Send the report to our Express backend. No Content-Type header on purpose:
+        // the browser sets "multipart/form-data" itself, including the boundary.
+        const response = await fetch(SUBMIT_URL, {
             method: "POST",
             body: data
         });
