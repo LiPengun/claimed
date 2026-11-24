@@ -184,10 +184,11 @@ router.get("/api/venues", async (req, res) => {
     try {
 
         // Find all registered venues in MongoDB.
-        // Only retrieve their application IDs and names.
+        // Include the address so customers can distinguish
+        // between venues that have the same name.
         const venues = await Venue.find(
             {},
-            { _id: 0, id: 1, name: 1 }
+            { _id: 0, id: 1, name: 1, address: 1 }
         ).sort({ name: 1 });
 
         // Send the list of venues to the frontend.

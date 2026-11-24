@@ -124,26 +124,31 @@ const clientPostItem = async (request, response) => {
         delete requestedBody.document_type;
         delete requestedBody.created_on;
 
-        // Check whether the report includes a venue ID from a QR code.
-        if (requestedBody.venueId) {
-
-            // Look for the venue using our application's unique ID.
-            // We use "id", not MongoDB's "_id".
-            const venue = await Venue.findOne({
-                id: requestedBody.venueId
+        // Every lost item report must belong to a registered venue.
+        // The venue ID comes from a QR code or manual venue selection.
+        if (typeof requestedBody.venueId !== "string" ||
+            !requestedBody.venueId.trim()) {
+            return response.status(400).json({
+                message: "Please select a valid venue"
             });
-
-            // Reject the report if the venue does not exist.
-            if (!venue) {
-                return response.status(400).json({
-                    message: "Invalid venue ID"
-                });
-            }
-
-            // Use the actual venue name stored in MongoDB.
-            // This prevents a different venue name being submitted.
-            requestedBody.venue = venue.name;
         }
+
+        // Find the registered venue using its unique ID.
+        const venue = await Venue.findOne({
+            id: requestedBody.venueId
+        });
+
+        // Reject the report if the venue does not exist.
+        if (!venue) {
+            return response.status(400).json({
+                message: "Invalid venue ID"
+            });
+        }
+
+        // Use the verified venue details from the database.
+        // Do not trust the venue name submitted by the customer.
+        requestedBody.venueId = venue.id;
+        requestedBody.venue = venue.name;
 
         // Find the report with the highest numeric ID.
         const mostRecentDocument = await ClientForm.ClientModel.findOne()

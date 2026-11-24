@@ -80,30 +80,30 @@ async function requireLogin(request, response, next) {
 
 /*
     MongoDB filter for documents from the account's venue.
-    - Documents with a venueId must have OUR venueId.
-    - Older documents with no venueId are matched by the venue name instead.
+    Uses the unique venue ID instead of the venue name
+    because different venues can have the same name.
 */
 function venueQuery(account) {
+    // Do not return any reports if the account or its venue ID is missing.
+    if (!account || !account.venueId) {
+        return { _id: { $exists: false } };
+    }
+
     return {
-        $or: [
-            { venueId: account.venueId },
-            { venueId: { $in: [null, ""] }, venue: account.venueName }
-        ]
+        venueId: account.venueId
     };
 }
 
 
-// Same check as venueQuery, but for one document we already have
+// Checks whether a single document belongs to the account's venue.
 function isFromVenue(document, account) {
-    if (!document) {
+    // Ownership cannot be verified if either venue ID is missing.
+    if (!document || !account || !document.venueId || !account.venueId) {
         return false;
     }
 
-    if (document.venueId) {
-        return document.venueId === account.venueId;
-    }
-
-    return document.venue === account.venueName;
+    // Compare unique venue IDs instead of venue names.
+    return document.venueId === account.venueId;
 }
 
 
