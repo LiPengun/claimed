@@ -11,10 +11,11 @@
 // Make a config.env file and make the environment variables necessary for the project to work.
 const dotenv = require("dotenv");
 const mongoose = require("mongoose");
+const path = require("path");
 
-const app = require("./app");
+const app = require(path.join(__dirname, "app"));
 
-dotenv.config({ path: "../config.env" });
+dotenv.config({path:path.join(__dirname, "../config.env")} );
 
 const DB_URL = process.env.DB_URL;
 const DB_NAME = process.env.DB_NAME;

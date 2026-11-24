@@ -18,24 +18,11 @@ const { isFromVenue, venueQuery } = require("../auth/require-login");
 const clientGetAllItems = async (request, response)=>{
     try {
         // Gets an array of documents through only an email. Clients can only see their submitted forms, not all.
-        const itemsDocumentArray = await ClientForm.ClientModel.aggregate([
-            {
-                $match: {
-                    // Necessary field.
-                    "email": request.body.email
-                }
-            }
-        ]);
+        const itemsDocumentArray = await ClientForm.ClientModel.find();
         if (!itemsDocumentArray) {
             throw new Error ("No documents found! ");
         }
         else {
-            // const htmlString = generalControllers.documentArrayToHtml(itemsDocumentArray);
-            // // Sends the html.
-            // response.status(200);
-            // response.setHeader("Content-Type", "text/html; charset=utf-8");
-            // response.send(htmlString);
-
             // Sends main document and matching documents.
             response.status(200).json({
                 itemsDocumentArray,
@@ -45,10 +32,6 @@ const clientGetAllItems = async (request, response)=>{
         }
     }
     catch (error) {
-        // response.status(404);
-        // response.setHeader("Content-Type", "text/html; charset=utf-8");
-        // response.end(error.message);
-        // console.log(error);
 
         response.status(404).json({
             message: error.message
@@ -71,10 +54,6 @@ const clientGetSingleItem = async (request, response) => {
         if (!mainDocument) {
             throw new Error ("No document found! ");
         }
-        // GET requests have no body, so request.body can be undefined. "|| {}" stops that crashing.
-        else  if (!((request.body || {}).email === mainDocument.email)) {
-            throw new Error("Item is not from your account! ");
-        }
         else {
             // Should clients see matching? Staff would preferably be seeing the matching documents.
             // Do matching. Opposite model is necessary second parameter.
@@ -95,10 +74,6 @@ const clientGetSingleItem = async (request, response) => {
         }
     }
     catch (error) {
-        // console.log(error);
-        // response.status(404);
-        // response.setHeader("Content-Type", "text/html; charset=utf-8");
-        // response.end(error.message);
         response.status(404).json({
             message: error.message
         });
