@@ -19,6 +19,13 @@ const AcceptForm = require("../database/schema/accepted-forms-schema");
  */
 async function doDocumentMatches(document, ClassModel) {
     try {
+        // Older reports without a venue ID cannot be matched safely.
+        // This prevents reports from different venues with the same name
+        // from being matched together.
+        if (!document.venueId) {
+            return [];
+        }
+
         // Only gets documents fit within the aggregation. Aggregation grabs documents through certain fields.
         const allOppositeDocuments = await ClassModel.aggregate([
             {
@@ -37,8 +44,9 @@ async function doDocumentMatches(document, ClassModel) {
                     "jewellery_type": document.jewellery_type,
                     "id_type": document.id_type,
 
-                    // Only shows reports from a venue.
-                    "venue": document.venue,
+                    // Only match reports belonging to the same venue.
+                    // Use the unique venue ID instead of the venue name.
+                    "venueId": document.venueId,
 
                     // Excludes all documents that have a rejected id number matching the document's id field.
                     "non_matching_document_ids": {$not: {$elemMatch: {$eq : document._id} }}

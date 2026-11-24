@@ -19,7 +19,7 @@ const matchingControllers = require("./matching-controllers");
 const clientFormControllers = require("./client-form-controllers");
 
 const fs = require("fs");
-const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
+const { isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
 
 // CRUD functionality.
@@ -123,15 +123,18 @@ const staffPostItem = async (request, response) => {
         delete requestedBody.staff_email;
 
 
-        // If staff are logged in, save THEIR venue, not whatever the form's venue dropdown said.
-        // This makes sure found items and lost reports from the same venue can be matched.
-        const account = await getAccount(request);
-        if (account) {
-            requestedBody.venueId = account.venueId;
-            if (account.venueName) {
-                requestedBody.venue = account.venueName;
-            }
+        // Use the account already verified by requireLogin.
+        const account = request.account;
+
+        // Every found item must belong to a registered venue.
+        if (!account || !account.venueId || !account.venueName) {
+            throw new Error("Could not verify the staff member's venue.");
         }
+
+        // Always use the logged-in account's venue details.
+        // This prevents staff from submitting items for another venue.
+        requestedBody.venueId = account.venueId;
+        requestedBody.venue = account.venueName;
 
         // If a photo was uploaded, save its path with the item details.
         if (request.file) {
@@ -508,7 +511,7 @@ async function expireDocuments() {
             // Find items from this venue that:
             // 1. Were found before the cut-off date.
             // 2. Have not already been matched or returned.
-            // venueQuery also supports older reports saved using the venue name.
+            // Only include reports belonging to this venue using its unique venue ID.
             const venueItems = await StaffForm.StaffModel.find({
                 $and: [
                     venueQuery({
