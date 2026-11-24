@@ -258,7 +258,11 @@ const staffFormSchema = new mongoose.Schema( {
     "other_material_other": {
         type: String
     },
-    "other_features_other": {
+
+    // Stores any extra details that staff notice about the found item.
+    // This uses the same field name as staff-report.html so the
+    // additional details are not lost when the report is created.
+    "other_features": {
         type: String
     },
 
