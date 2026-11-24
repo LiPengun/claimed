@@ -43,3 +43,6 @@ Pushing this file onto gitlab would expose your information.
 The function call in /backend/server.js dotenv.config() should automatically pick up the environmental variables in your config.env in project root.
 It then injects the information into the build.
 If you have problems trying to run from /, move into /backend/ so the project would work when the server.js is executed.
+
+
+Test commit.
