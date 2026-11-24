@@ -10,12 +10,7 @@
  */
 
 const fs = require("fs");
-const jsonControllers = require("./json-controllers");
 const homePage = fs.readFileSync("../frontend/home.html", "utf-8");
-const lostItemsArray = JSON.parse(fs.readFileSync("../backend/database/lost-items.json", "utf-8")); // Parse json to js object array. lostItemsArray is an array of multiple json data.
-const dummyPage = fs.readFileSync("../frontend/dummy-data-page.html", "utf-8"); // THIS PAGE IS ONLY A PROTOTYPE PAGE FOR SHOWING DATA.
-const prototypeItemsArrayHtml = fs.readFileSync("../frontend/items_code/items-list.html", "utf-8"); // Modulated html code. All Items Detail showcase.
-const prototypeItemHtml = fs.readFileSync("../frontend/items_code/item-details.html", "utf-8"); // Modulated html code. Single Item Detail showcase.
 
 // Sending homepage functionality.
 const getHome = (request, response) =>{

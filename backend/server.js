@@ -9,7 +9,6 @@
  */
 
 // Make a config.env file and make the environment variables necessary for the project to work.
-// Read the readme.txt
 const dotenv = require("dotenv");
 const mongoose = require("mongoose");
 
