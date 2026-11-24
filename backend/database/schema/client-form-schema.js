@@ -252,7 +252,11 @@ const clientFormSchema = new mongoose.Schema({
     "other_material_other": {
         type: String
     },
-    "other_features_other": {
+
+    // Stores any extra details the customer enters about their lost item.
+    // The field name must match the input in report.html, otherwise
+    // Mongoose will ignore the value when creating the report.
+    "other_features": {
         type: String
     },
 
