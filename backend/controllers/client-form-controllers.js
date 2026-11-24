@@ -27,7 +27,6 @@ const clientGetAllItems = async (request, response)=>{
             response.status(200).json({
                 itemsDocumentArray,
             });
-
             console.log("Documents have been shown to the front page! ");
         }
     }
