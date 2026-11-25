@@ -14,6 +14,9 @@ const StaffForm = require("../database/schema/staff-form-schema");
 const matchingControllers = require("./matching-controllers");
 const generalControllers = require("./general-controllers");
 const { isFromVenue, venueQuery } = require("../auth/require-login");
+// Sends a confirmation email containing the customer's
+// submitted answers after their lost item report is saved.
+const { sendReportConfirmationEmail } = require("../auth/customer-email-service");
 
 const clientGetAllItems = async (request, response)=>{
     try {
@@ -135,6 +138,22 @@ const clientPostItem = async (request, response) => {
 
         // Save the completed report in MongoDB.
         const savedReport = await ClientForm.ClientModel.create(requestedBody);
+        // Send the customer a confirmation email containing
+        // the answers from their saved lost item report.
+        // Only send the email after MongoDB saves the report.
+        try {
+            await sendReportConfirmationEmail(savedReport, venue);
+        } catch (emailError) {
+
+            // The report has already been saved successfully.
+            // An email failure should not cause the customer
+            // to think their report was not submitted.
+            console.error(
+                "Could not send confirmation email for report:",
+                savedReport._id,
+                emailError.message
+            );
+        }
 
         // Tell the frontend that the report was saved.
         return response.status(201).json({
