@@ -150,12 +150,11 @@ const staffPostItem = async (request, response) => {
             : 0;
 
         // Save the item details and photo path to MongoDB.
-        const savedReport = await StaffForm.StaffModel.create(requestedBody);
+        await StaffForm.StaffModel.create(requestedBody);
 
-        response.status(201).json({
-            data: {
-                staff_submitted_form: savedReport
-            }
+        // Sends back the reference number to the frontend.
+        response.status(200).json({
+            ref_number: requestedBody._id
         });
 
     } catch (error) {
@@ -325,6 +324,7 @@ const staffMatchReports = async (request, response) => {
             });
 
             response.status(200).json({
+                matching_ref_number: matchingId,
                 message: "Items have been successfully accepted. "
             });
         }
