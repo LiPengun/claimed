@@ -1,0 +1,176 @@
+const { sendNotificationEmail } = require("./notification-email-service");
+
+// These are the customer answers that can be included in
+// the confirmation email. Internal fields such as matching
+// IDs, report statuses and deletion timers are not included.
+const reportFields = {
+    category: "Item category",
+
+    // Device details
+    device_type: "Device type",
+    device_type_other: "Other device type",
+    device_brand: "Device brand",
+    device_brand_other: "Other device brand",
+    device_model: "Device model",
+    device_colour: "Device colour",
+    device_colour_other: "Other device colour",
+    device_has_case: "Has a case",
+    device_case_colour: "Case colour",
+    device_case_design: "Case design",
+    device_case_other: "Other case details",
+    device_lock_screen: "Lock screen",
+    device_lock_screen_other: "Other lock screen details",
+
+    // Wallet details
+    wallet_type: "Wallet type",
+    wallet_type_other: "Other wallet type",
+    wallet_colour: "Wallet colour",
+    wallet_colour_other: "Other wallet colour",
+    wallet_material: "Wallet material",
+    wallet_material_other: "Other wallet material",
+    wallet_design: "Wallet design",
+    wallet_design_other: "Other wallet design",
+
+    // Key details
+    keys: "Key type",
+    keys_count: "Number of keys",
+    keys_keyring: "Has a keyring",
+    keys_keyring_look: "Keyring appearance",
+    keys_keyring_look_other: "Other keyring details",
+
+    // Bag details
+    bag_type: "Bag type",
+    bag_type_other: "Other bag type",
+    bag_colour: "Bag colour",
+    bag_colour_other: "Other bag colour",
+    bag_size: "Bag size",
+    bag_design: "Bag design",
+    bag_design_other: "Other bag design",
+    bag_brand: "Bag brand",
+    bag_brand_other: "Other bag brand",
+
+    // Clothing details
+    clothing_type: "Clothing type",
+    clothing_type_other: "Other clothing type",
+    clothing_colour: "Clothing colour",
+    clothing_colour_other: "Other clothing colour",
+    clothing_size: "Clothing size",
+    clothing_design: "Clothing design",
+    clothing_design_other: "Other clothing design",
+    clothing_brand: "Clothing brand",
+    clothing_brand_other: "Other clothing brand",
+
+    // Headphone details
+    headphones_type: "Headphone type",
+    headphones_type_other: "Other headphone type",
+    headphones_brand: "Headphone brand",
+    headphones_brand_other: "Other headphone brand",
+    headphones_colour: "Headphone colour",
+    headphones_colour_other: "Other headphone colour",
+    headphones_has_case: "Has a case",
+    headphones_case_colour: "Case colour",
+
+    // Jewellery details
+    jewellery_type: "Jewellery type",
+    jewellery_type_other: "Other jewellery type",
+    jewellery_colour: "Jewellery colour",
+    jewellery_colour_other: "Other jewellery colour",
+    jewellery_style: "Jewellery style",
+    jewellery_style_other: "Other jewellery style",
+
+    // ID details
+    id_type: "ID type",
+    id_type_other: "Other ID type",
+    id_issuer: "ID issuer",
+    id_in_holder: "ID in a holder",
+    id_holder_description: "ID holder description",
+
+    // Other item details
+    other_item_name: "Item name",
+    other_colour: "Item colour",
+    other_colour_other: "Other item colour",
+    other_size: "Item size",
+    other_size_other: "Other item size",
+    other_material: "Item material",
+    other_material_other: "Other item material",
+
+    other_features: "Other features",
+
+    // Where and when the item was lost
+    venue: "Venue",
+    venue_location: "Location within venue",
+    venue_location_other: "Other location",
+    date: "Date lost",
+    time: "Time lost",
+    time_period: "Time period",
+
+    extra_details: "Additional details"
+};
+
+// Turn the saved customer report into readable text for
+// the confirmation email.
+function formatReportDetails(report) {
+    const details = [];
+
+    for (const field of Object.keys(reportFields)) {
+        let value = report[field];
+
+        // Skip unanswered questions so customers only see
+        // the information they actually provided.
+        if (value === undefined || value === null || value === "") {
+            continue;
+        }
+
+        // Display the lost date without the MongoDB timestamp.
+        if (field === "date" && value instanceof Date) {
+            value = value.toISOString().split("T")[0];
+        }
+
+        details.push(reportFields[field] + ": " + value);
+    }
+
+    return details.join("\n");
+}
+
+// Send a confirmation email after a customer's lost item
+// report has been successfully saved in MongoDB.
+async function sendReportConfirmationEmail(report, venue) {
+
+    const details = formatReportDetails(report);
+
+    let message =
+        "Hello,\n\n" +
+        "Thank you for submitting your lost item report through Claimed.\n\n" +
+        "Your report has been successfully registered.\n\n" +
+        "YOUR REPORT DETAILS\n" +
+        "--------------------\n" +
+        "Report reference: " + report._id + "\n" +
+        details + "\n\n" +
+        "The venue's staff will review your report. " +
+        "We will notify you if a match is confirmed.\n\n";
+
+    // If the venue has configured a contact email, allow
+    // the customer to reply directly to the venue's staff.
+    if (venue.contactEmail) {
+        message +=
+            "If you have any questions about your report, " +
+            "you can reply directly to this email.\n\n";
+    } else {
+        message +=
+            "Please contact the venue directly if you have " +
+            "any questions about your report.\n\n";
+    }
+
+    message += "Kind regards,\nThe Claimed Team";
+
+    return sendNotificationEmail(
+        report.email,
+        "Claimed - Lost Item Report Confirmation",
+        message,
+        venue.contactEmail || undefined
+    );
+}
+
+module.exports = {
+    sendReportConfirmationEmail
+};
