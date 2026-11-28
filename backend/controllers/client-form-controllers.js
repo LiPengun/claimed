@@ -16,7 +16,12 @@ const generalControllers = require("./general-controllers");
 const { isFromVenue, venueQuery } = require("../auth/require-login");
 // Sends a confirmation email containing the customer's
 // submitted answers after their lost item report is saved.
-const { sendReportConfirmationEmail } = require("../auth/customer-email-service");
+// Import the emails sent when a customer submits
+// a lost report or when their report expires.
+const {
+    sendReportConfirmationEmail,
+    sendExpiryNotificationEmail
+} = require("../auth/customer-email-service");
 
 const clientGetAllItems = async (request, response)=>{
     try {
@@ -250,42 +255,94 @@ const clientDeleteItem = async (request, response) => {
 */
 async function scheduledDeletion() {
     try {
-        const ONE_DAY = 24 * 60 * 60 * 1000;   // one day in milliseconds
+        const ONE_DAY = 24 * 60 * 60 * 1000;
 
-        // Go through every venue, because each one can have its own retention time.
+        // Get all venues because each venue can have
+        // a different retention period for lost reports.
         const venues = await Venue.find();
-        let documents = [];
+
+        let deletedCount = 0;
 
         for (const venue of venues) {
-            const cutOff = new Date(Date.now() - (venue.retentionDays || 90) * ONE_DAY);
 
-            const venueReports = await ClientForm.ClientModel.find({
-                $and: [
-                    venueQuery({ venueId: venue.id, venueName: venue.name }),
-                    { "created_on": { $lt: cutOff } },
-                    { "status": { $nin: ["matched", "returned"] } }
-                ]
-            }).lean();
+            // Calculate the date before which unmatched
+            // customer reports should be deleted.
+            const cutOff = new Date(
+                Date.now() - (venue.retentionDays || 90) * ONE_DAY
+            );
 
-            documents = documents.concat(venueReports);
+            // Only select old reports belonging to this venue.
+            // Matched and returned reports must be kept.
+            const expiryFilter = {
+                venueId: venue.id,
+                created_on: { $lt: cutOff },
+                status: { $nin: ["matched", "returned"] }
+            };
+
+            const venueReports = await ClientForm.ClientModel
+                .find(expiryFilter).lean();
+
+            for (const report of venueReports) {
+
+                // Check the expiry conditions again when deleting.
+                // The report may have been matched since we first
+                // retrieved it from the database.
+                const deletedReport = await ClientForm.ClientModel
+                    .findOneAndDelete({
+                        ...expiryFilter,
+                        _id: report._id
+                    });
+
+                // If nothing was deleted, skip the email.
+                // This also prevents repeated expiry notifications
+                // if another scheduled task deleted the report first.
+                if (!deletedReport) {
+                    continue;
+                }
+
+                deletedCount++;
+
+                // Notify the customer only after their report
+                // has been successfully deleted.
+                try {
+
+                    if (deletedReport.email) {
+
+                        await sendExpiryNotificationEmail(
+                            deletedReport,
+                            venue
+                        );
+
+                    } else {
+                        console.error(
+                            "Expiry email skipped for report:",
+                            deletedReport._id
+                        );
+                    }
+
+                } catch (emailError) {
+
+                    // If an email fails, continue processing
+                    // the remaining expired customer reports.
+                    console.error(
+                        "Failed to send expiry email for report:",
+                        deletedReport._id,
+                        emailError.message
+                    );
+                }
+            }
         }
 
-        // If no documents, return.
-        if (documents.length<=0) {
+        // Log how many customer reports were actually deleted.
+        if (deletedCount === 0) {
             console.log("No documents to expire. ");
-            return;
+        } else {
+            console.log(
+                deletedCount + " old lost report(s) deleted. "
+            );
         }
 
-        // For the deletion of staff documents in staff schema.
-        let ids = [];
-        for (let i = 0; i<documents.length; i++) { ids[i] = documents[i]._id; }
-        console.log(documents.length + " old lost report(s) deleted. ");
-
-        await ClientForm.ClientModel.deleteMany({
-            "_id" : ids
-        });
-    }
-    catch (error) {
+    } catch (error) {
         console.log(error);
     }
 }

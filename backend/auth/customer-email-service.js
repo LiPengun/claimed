@@ -295,10 +295,66 @@ async function sendReturnedConfirmationEmail(report, venue, matchingId) {
     );
 }
 
-// Export all three customer email functions so they
-// can be used by the customer and staff controllers.
+// Send an email when an unmatched customer report expires
+// after reaching the venue's chosen retention period.
+async function sendExpiryNotificationEmail(report, venue) {
+
+    // Use the venue's retention period, or 90 days
+    // if the venue has not selected a different period.
+    const retentionDays = venue.retentionDays || 90;
+
+    // Explain why the customer's report has been closed.
+    let message =
+        "Hello,\n\n" +
+        "Your lost item report submitted to " + venue.name +
+        " has reached the end of its retention period.\n\n" +
+
+        // Include the original report details so the customer
+        // knows which report has expired.
+        "REPORT DETAILS\n" +
+        "--------------------\n" +
+        "Report reference: " + report._id + "\n" +
+        "Venue: " + venue.name + "\n" +
+        "Item category: " + report.category + "\n" +
+        "Retention period: " + retentionDays + " days\n\n" +
+
+        // Explain that no match was confirmed before
+        // the report reached its expiry date.
+        "Unfortunately, no match was confirmed during this period. " +
+        "Your lost item report has now been closed.\n\n";
+
+    // Give the customer a way to contact the venue
+    // if they still need help finding their item.
+    if (venue.contactEmail) {
+        message +=
+            "If you need further assistance, please reply " +
+            "directly to this email to contact the venue.\n\n";
+    } else {
+        message +=
+            "If you need further assistance, please contact " +
+            "the venue directly.\n\n";
+    }
+
+    // Finish the email with a polite closing message.
+    message +=
+        "Thank you for using Claimed.\n\n" +
+        "Kind regards,\nThe Claimed Team";
+
+    // Use the existing notification service and send
+    // replies to the venue's contact email if available.
+    return sendNotificationEmail(
+        report.email,
+        "Claimed - Your Lost Item Report Has Expired",
+        message,
+        venue.contactEmail || undefined
+    );
+}
+
+// Export all four customer email functions so they
+// can be used throughout the lost item workflow.
 module.exports = {
     sendReportConfirmationEmail,
     sendMatchConfirmationEmail,
-    sendReturnedConfirmationEmail
+    sendReturnedConfirmationEmail,
+    sendExpiryNotificationEmail
 };
