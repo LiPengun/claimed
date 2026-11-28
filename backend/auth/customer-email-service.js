@@ -238,9 +238,67 @@ async function sendMatchConfirmationEmail(report, venue, matchingId) {
     );
 }
 
-// Export both email functions so they can be used
-// by the customer and staff controllers.
+
+
+// Send a final confirmation email when staff mark
+// the customer's lost item as returned.
+async function sendReturnedConfirmationEmail(report, venue, matchingId) {
+
+    // Let the customer know that the venue has recorded
+    // their item as successfully returned.
+    let message =
+        "Hello,\n\n" +
+        "The staff at " + venue.name +
+        " have marked your lost item as successfully returned.\n\n" +
+
+        // Include the details of the returned item so the
+        // customer knows which lost report has been completed.
+        "RETURN DETAILS\n" +
+        "--------------------\n" +
+        "Venue: " + venue.name + "\n" +
+        "Item category: " + report.category + "\n";
+
+    // Include the matching reference if one exists.
+    // Older matched reports might not have this reference.
+    if (matchingId !== undefined && matchingId !== null) {
+        message += "Matching reference: " + matchingId + "\n";
+    }
+
+    // Explain that the lost item report is now completed.
+    message +=
+        "\nYour lost item report has now been completed.\n\n";
+
+    // If the customer believes the item was incorrectly
+    // marked as returned, they can contact the venue.
+    if (venue.contactEmail) {
+        message +=
+            "If you have any questions or believe this is incorrect, " +
+            "please reply directly to this email.\n\n";
+    } else {
+        message +=
+            "If you have any questions or believe this is incorrect, " +
+            "please contact the venue directly.\n\n";
+    }
+
+    // Finish the email by thanking the customer.
+    message +=
+        "Thank you for using Claimed.\n\n" +
+        "Kind regards,\nThe Claimed Team";
+
+    // Send the email using our existing notification service.
+    // Replies will go to the venue's contact email if available.
+    return sendNotificationEmail(
+        report.email,
+        "Claimed - Your Lost Item Has Been Returned",
+        message,
+        venue.contactEmail || undefined
+    );
+}
+
+// Export all three customer email functions so they
+// can be used by the customer and staff controllers.
 module.exports = {
     sendReportConfirmationEmail,
-    sendMatchConfirmationEmail
+    sendMatchConfirmationEmail,
+    sendReturnedConfirmationEmail
 };

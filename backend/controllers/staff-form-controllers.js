@@ -20,7 +20,10 @@ const clientFormControllers = require("./client-form-controllers");
 
 // Import the customer email function so we can notify
 // the customer when staff successfully approve a match.
-const { sendMatchConfirmationEmail } = require("../auth/customer-email-service");
+const {
+    sendMatchConfirmationEmail,
+    sendReturnedConfirmationEmail
+} = require("../auth/customer-email-service");
 
 const fs = require("fs");
 const { isFromVenue, venueQuery } = require("../auth/require-login");
@@ -484,53 +487,165 @@ const staffSetReturned = async (request, response) => {
     try {
         const item = await StaffForm.StaffModel.findById(request.params.id);
 
-        // Staff can only change items from their own venue (request.account comes from requireLogin).
+        // Staff can only return items belonging to their own venue.
         if (!item || !isFromVenue(item, request.account)) {
             return response.status(404).json({
                 message: "Item not found. "
             });
         }
 
+        // Stop staff from returning the same item twice.
         if (item.status === "returned") {
             return response.status(400).json({
                 message: "This item has already been returned. "
             });
         }
 
-        // It has to be matched with a lost report first, so we know who it went back to.
-        if (item.matched_with_document_id === undefined || item.matched_with_document_id === null) {
+        // Make sure a match has been approved before returning
+        // the item so we know which customer it belongs to.
+        if (item.status !== "matched" ||
+            item.matched_with_document_id === undefined ||
+            item.matched_with_document_id === null) {
             return response.status(400).json({
                 message: "Approve a match for this item first. "
             });
         }
 
+        // Find the original customer report before changing
+        // anything in the database.
+        const customerReport = await ClientForm.ClientModel.findById(
+            item.matched_with_document_id
+        );
+
+        // Make sure the linked customer report belongs to
+        // the same venue as the staff member and found item.
+        if (!customerReport ||
+            !isFromVenue(customerReport, request.account)) {
+            return response.status(404).json({
+                message: "Matched customer report not found. "
+            });
+        }
+
+        // Check that both reports are linked to each other.
+        // This prevents returning an unrelated customer report.
+        if (customerReport.status !== "matched" ||
+            customerReport.matched_with_document_id !== item._id ||
+            customerReport.matching_id !== item.matching_id) {
+            return response.status(400).json({
+                message: "The matched reports do not agree. "
+            });
+        }
+
         const returnedDate = new Date();
 
-        // 1. The found item
-        await StaffForm.StaffModel.findByIdAndUpdate(item._id, {
-            status: "returned",
-            returned_date: returnedDate
-        });
+        // Only update the found item if it is still matched.
+        // This helps prevent two return requests from processing
+        // the same item and sending two confirmation emails.
+        const updatedItem = await StaffForm.StaffModel.findOneAndUpdate(
+            {
+                _id: item._id,
+                venueId: item.venueId,
+                status: "matched"
+            },
+            {
+                status: "returned",
+                returned_date: returnedDate
+            }
+        );
 
-        // 2. The lost report it was matched with
-        await ClientForm.ClientModel.findByIdAndUpdate(item.matched_with_document_id, {
-            status: "returned"
-        });
+        if (!updatedItem) {
+            return response.status(400).json({
+                message: "This item could not be returned. "
+            });
+        }
 
-        // 3. Their copies in accepted_forms. Items approved before matching_id was
-        //    saved on them won't have one, so this part is skipped for those.
-        if (item.matching_id !== undefined && item.matching_id !== null) {
-            await AcceptForm.AcceptModel.updateMany(
-                { "matching_id": item.matching_id },
-                { $set: { "status": "returned" } }
+        // Update the original customer report to show that
+        // the lost item has now been returned.
+        const updatedCustomer = await ClientForm.ClientModel.findOneAndUpdate(
+            {
+                _id: customerReport._id,
+                venueId: item.venueId,
+                status: "matched"
+            },
+            {
+                status: "returned"
+            }
+        );
+
+        // Do not send a confirmation email if the customer's
+        // report could not be updated successfully.
+        if (!updatedCustomer) {
+            return response.status(500).json({
+                message: "Could not update the customer report. "
+            });
+        }
+
+        // Update the accepted copies using both the matching
+        // reference and venue ID to protect other venues' reports.
+        // Older reports may not have a matching reference.
+        if (item.matching_id !== undefined &&
+            item.matching_id !== null) {
+
+            const acceptedResult = await AcceptForm.AcceptModel.updateMany(
+                {
+                    matching_id: item.matching_id,
+                    venueId: item.venueId
+                },
+                {
+                    $set: { status: "returned" }
+                }
+            );
+
+            // Each match should have two accepted reports:
+            // the customer report and the staff report.
+            if (acceptedResult.matchedCount !== 2) {
+                return response.status(500).json({
+                    message: "Could not update both accepted reports. "
+                });
+            }
+        }
+
+        // Send the final confirmation email only after
+        // the database updates have been completed.
+        try {
+            const venue = await Venue.findOne({
+                id: item.venueId
+            });
+
+            // We need both the venue details and the customer's
+            // email address before sending the notification.
+            if (venue && customerReport.email) {
+
+                await sendReturnedConfirmationEmail(
+                    customerReport,
+                    venue,
+                    item.matching_id
+                );
+
+            } else {
+                console.error(
+                    "Returned confirmation email skipped for item:",
+                    item._id
+                );
+            }
+
+        } catch (emailError) {
+
+            // An email failure should not undo the return.
+            // The item has already been returned successfully
+            // and its status has been updated in the database.
+            console.error(
+                "Failed to send returned confirmation email:",
+                item._id,
+                emailError.message
             );
         }
 
         response.status(200).json({
             message: "Item has been marked as returned. "
         });
-    }
-    catch (error) {
+
+    } catch (error) {
         console.log(error);
 
         response.status(500).json({
