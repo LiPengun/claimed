@@ -124,6 +124,10 @@ const staffPostItem = async (request, response) => {
             ...request.body
         };
 
+        // Ignore manually submitted image paths.
+        // Only a successfully uploaded photo can set this field.
+        delete requestedBody.image;
+
         // The staff form calls this field staff_email,
         // but the database schema expects it to be called email.
         requestedBody.email = requestedBody.staff_email;
@@ -193,11 +197,27 @@ const staffPatchItem = async (request, response) => {
             });
         }
 
-        // Don't let an edit move the item to another venue or change its id.
+        // Copy the fields submitted by the staff member.
         const changes = { ...(request.body || {}) };
+
+        // Block MongoDB update operators and nested field paths
+        // so staff cannot bypass the protected field checks.
+        for (const field of Object.keys(changes)) {
+            if (field.startsWith("$") || field.includes(".")) {
+                return response.status(400).json({
+                    message: "Invalid item update."
+                });
+            }
+        }
+
+        // Prevent edits from changing the item's identity or venue.
         delete changes._id;
         delete changes.venue;
         delete changes.venueId;
+
+        // Photographs must be assigned through the upload process.
+        // This prevents staff from attaching another venue's photo.
+        delete changes.image;
 
         const updatedDocument = await StaffForm.StaffModel.findByIdAndUpdate(request.params.id, changes);
 

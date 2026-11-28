@@ -1,8 +1,17 @@
 
 const multer = require("multer");
-const path = require("path");
+
 const crypto = require("crypto");
 const fs = require("fs");
+
+// Give each supported image type a safe file extension.
+// We use these extensions instead of trusting the original
+// filename provided by the person uploading the photo.
+const imageExtensions = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp"
+};
 
 // Set where the uploaded photos will be saved.
 const storage = multer.diskStorage({
@@ -10,9 +19,18 @@ const storage = multer.diskStorage({
         cb(null, __dirname);
     },
 
-    filename: function (req, file, cb) {
-        // Give each photo a different name so files don't overwrite each other.
-        const extension = path.extname(file.originalname).toLowerCase();
+        filename: function (req, file, cb) {
+        // Choose the extension from the permitted image types.
+        // Do not trust the extension in the original filename.
+        const extension = imageExtensions[file.mimetype];
+
+        // Reject the file if its image type is not supported.
+        if (!extension) {
+            return cb(new Error("Unsupported image type."));
+        }
+
+        // Give each uploaded photo a unique name so that
+        // existing photos are not accidentally overwritten.
         const filename = crypto.randomUUID() + extension;
 
         cb(null, filename);

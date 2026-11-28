@@ -11,6 +11,13 @@
 const ClientForm = require("../database/schema/client-form-schema");
 const Venue = require("../database/schema/venue-schema");
 const { isFromVenue } = require("../auth/require-login");
+// Used to delete uploaded photos if a customer report
+// fails validation or cannot be saved to MongoDB.
+const fs = require("fs");
+
+// Reuse the existing image validation function used by
+// staff reports to check the contents of customer photos.
+const { isValidImage } = require("../uploads/photo-upload");
 // Sends a confirmation email containing the customer's
 // submitted answers after their lost item report is saved.
 // Import the emails sent when a customer submits
@@ -24,11 +31,40 @@ const {
 
 // Save a customer's lost item report to MongoDB.
 const clientPostItem = async (request, response) => {
+
+    // Track whether the report was successfully saved.
+    // If submission fails, we need to remove any uploaded
+    // photo that is no longer needed.
+    let reportSaved = false;
+
     try {
         // Copy the answers submitted by the customer.
         const requestedBody = {
             ...request.body
         };
+
+        // Customers cannot provide their own image path.
+        // Only the backend should set this after validating
+        // an uploaded photograph.
+        delete requestedBody.image;
+
+        // A photograph is optional, so only validate it
+        // when the customer has actually uploaded one.
+        if (request.file) {
+            const validImage = await isValidImage(request.file.path);
+
+            // Check the actual contents of the uploaded file,
+            // rather than relying only on its name or MIME type.
+                if (!validImage) {
+                return response.status(400).json({
+                    message: "The uploaded file is not a valid JPG, PNG or WebP image."
+                });
+            }
+
+            // Save the backend-generated photo path with
+            // the customer's lost item report.
+            requestedBody.image = "/uploads/" + request.file.filename;
+        }
 
         // These fields are managed by the backend, not by customers.
         // Remove them so nobody can change matching or report statuses
@@ -78,6 +114,9 @@ const clientPostItem = async (request, response) => {
 
         // Save the completed report in MongoDB.
         const savedReport = await ClientForm.ClientModel.create(requestedBody);
+        // The report now exists in MongoDB, so its uploaded
+        // photograph must be kept even if sending the email fails.
+        reportSaved = true;
         // Send the customer a confirmation email containing
         // the answers from their saved lost item report.
         // Only send the email after MongoDB saves the report.
@@ -107,9 +146,27 @@ const clientPostItem = async (request, response) => {
         console.error("Error saving client report:", error);
 
         // Return an error if the report could not be saved.
-        return response.status(500).json({
+            return response.status(500).json({
             message: "Could not save the report"
         });
+
+    } finally {
+
+        // This runs whether submission succeeds or fails,
+        // including when venue validation returns an error.
+        if (request.file && !reportSaved) {
+            try {
+                await fs.promises.unlink(request.file.path);
+            } catch (fileError) {
+
+                // Log cleanup errors without changing the
+                // original response sent to the customer.
+                console.error(
+                    "Could not delete uploaded customer photo:",
+                    fileError.message
+                );
+            }
+        }
     }
 };
 
@@ -128,11 +185,27 @@ const clientPatchItem = async (request, response) => {
             });
         }
 
-        // Don't let an edit move the report to another venue or change its id.
+        // Copy the fields submitted by the staff member.
         const changes = { ...(request.body || {}) };
+
+        // Do not allow MongoDB update operators or nested field paths
+        // because they could bypass the protected field checks below.
+        for (const field of Object.keys(changes)) {
+            if (field.startsWith("$") || field.includes(".")) {
+                return response.status(400).json({
+                    message: "Invalid report update."
+                });
+            }
+        }
+
+        // Prevent edits from changing the report's identity or venue.
         delete changes._id;
         delete changes.venue;
         delete changes.venueId;
+
+        // Only the photo upload process can assign a photograph.
+        // Staff cannot manually attach another venue's image path.
+        delete changes.image;
 
         // { new: true } sends back the report AFTER the change
         const updatedDocument = await ClientForm.ClientModel.findByIdAndUpdate(request.params.id, changes, { new: true });

@@ -9,9 +9,11 @@
      1. Layout (the narrow column in the middle)
      2. Form (questions, boxes and buttons)
      3. Category questions (shown and hidden by the script)
-     4. Thank you pages
-     5. Category links (the older report.html layout)
-     6. Smaller screens (phones)
+     4. Error message
+     5. Photo
+     6. Thank you pages
+     7. Category links (the older report.html layout)
+     8. Smaller screens (phones)
    ========================================================== */
 
 
@@ -146,7 +148,87 @@ fieldset[hidden] {
 
 
 /* ==========================================================
-   4. THANK YOU PAGES
+   4. ERROR MESSAGE
+   Shown above the buttons if sending fails, or if the photo
+   is the wrong type or too big. Same look as the red message
+   boxes in style.css (.form-message.error).
+   ========================================================== */
+
+#form-error {
+    margin: 20px 0 0;
+    padding: 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #dc2626;
+    font-size: 14px;
+}
+
+
+/* ==========================================================
+   5. PHOTO
+   The file box, the small picture shown after a photo is chosen,
+   and the "Remove photo" link under it. js/report.js and js/staff-report.js show
+   and hides the picture and the link.
+   ========================================================== */
+
+/* The file box needs a little less padding than a text box */
+#image {
+    padding: 8px 10px;
+    cursor: pointer;
+}
+
+/* The "Choose file" button inside it looks like our outline buttons */
+#image::file-selector-button {
+    margin-right: 12px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#image:hover::file-selector-button {
+    border-color: var(--orange);
+    color: var(--orange);
+}
+
+/* The photo preview: a light grey box, so a small photo isn't stretched */
+#preview {
+    display: block;
+    max-width: 100%;
+    max-height: 240px;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f7f8fa;
+    object-fit: contain;
+}
+
+/* "Remove photo" looks like a small orange link but is a real button */
+#remove-image {
+    margin-top: 8px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--orange);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#remove-image:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================================================
+   6. THANK YOU PAGES
    report-sent.html and staff/staff-report-sent.html
    ========================================================== */
 
@@ -161,7 +243,7 @@ fieldset[hidden] {
 
 
 /* ==========================================================
-   5. CATEGORY LINKS
+   7. CATEGORY LINKS
    The older report.html showed the categories as a grid of links.
    Nothing needs this if the page uses a dropdown instead.
    ========================================================== */
@@ -190,7 +272,7 @@ fieldset[hidden] {
 
 
 /* ==========================================================
-   6. SMALLER SCREENS (phones)
+   8. SMALLER SCREENS (phones)
    ========================================================== */
 
 /* Very small phones: 2 columns of categories instead of 3 */

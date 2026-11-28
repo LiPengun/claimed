@@ -260,6 +260,13 @@ const clientFormSchema = new mongoose.Schema({
         type: String
     },
 
+    // Store the path to the photo uploaded by the customer.
+    // This field is optional because customers can submit
+    // lost item reports without including a photograph.
+    "image": {
+        type: String
+    },
+
     // VENUE INFORMATION
     "venue": {
         type: String,

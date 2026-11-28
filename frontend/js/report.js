@@ -1,11 +1,12 @@
-
 /*
     Claimed - Report a Lost Item
 
     This JavaScript file:
     1. Shows questions for the selected item category.
     2. Automatically identifies a venue from its QR code.
-    3. Sends the completed report to the backend.
+    3. Checks and previews the optional photo.
+    4. Sends the completed report (answers + photo) to the backend
+       as multipart/form-data.
 */
 
 
@@ -266,15 +267,74 @@ if (venueId) {
 
 
 // ==========================================================
-// 4. SUBMIT THE CUSTOMER'S LOST ITEM REPORT
+// 4. PHOTO: CHECK AND PREVIEW
 // ==========================================================
 
-// The route in the Express backend that receives a lost-item report (JSON, POST).
+// The photo is optional. If the file is the wrong type or too big it is
+// cleared straight away with a message, so the backend never receives it.
+// The backend checks again, this just saves the customer waiting.
+
+// Photo rules. These match photo-upload.js on the backend (JPG, PNG, WEBP, 5 MB).
+const MAX_MB = 5;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+// The route in the Express backend that receives a lost-item report
+// (multipart/form-data, POST).
 const SUBMIT_URL = "/client/item/post";
 
 // Find the form and error message.
 const form = document.querySelector("form");
 const errorBox = document.getElementById("form-error");
+const imageInput = document.getElementById("image");
+const preview = document.getElementById("preview");
+const removeButton = document.getElementById("remove-image");
+
+function clearImage() {
+    if (preview.src) URL.revokeObjectURL(preview.src);   // free the preview's memory
+    imageInput.value = "";
+    preview.removeAttribute("src");
+    preview.hidden = true;
+    removeButton.hidden = true;
+}
+
+function showImageError(message) {
+    clearImage();
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+}
+
+imageInput.addEventListener("change", function () {
+    errorBox.hidden = true;
+    const file = imageInput.files[0];
+    if (!file) {
+        clearImage();
+        return;
+    }
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+        showImageError("Please choose a JPG, PNG or WEBP photo.");
+        return;
+    }
+    if (file.size > MAX_MB * 1024 * 1024) {
+        showImageError("That photo is too big. The limit is " + MAX_MB + " MB.");
+        return;
+    }
+
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    removeButton.hidden = false;
+});
+
+removeButton.addEventListener("click", function () {
+    errorBox.hidden = true;
+    clearImage();
+});
+
+
+// ==========================================================
+// 5. SUBMIT THE CUSTOMER'S LOST ITEM REPORT
+// ==========================================================
 
 // Run when the customer clicks Submit report.
 form.addEventListener("submit", async function (event) {
@@ -294,15 +354,22 @@ form.addEventListener("submit", async function (event) {
         return;
     }
 
-    // Collect the customer's answers. Unanswered questions, and answers that no
-    // longer apply (see isLeftover), are left out so the backend only gets real data.
-    const answers = Object.fromEntries(new FormData(form));
-    const data = {};
+    // Collect the customer's answers and photo. FormData skips disabled
+    // fields (other categories, and the locked QR venue), so the venue is
+    // added by hand below.
+    const data = new FormData(form);
 
-    Object.keys(answers).forEach(function (name) {
-        const isEmpty = String(answers[name]).trim() === "";
+    // A plain copy of the answers, used only to look up other answers in isLeftover.
+    const answers = Object.fromEntries(new FormData(form));
+
+    // Leave out unanswered questions (including the photo when none was chosen)
+    // and answers that no longer apply (see isLeftover), so the backend only gets real data.
+    Array.from(data.keys()).forEach(function (name) {
+        const value = data.get(name);
+        const isEmptyFile = value instanceof File && value.size === 0;
+        const isEmptyText = typeof value === "string" && value.trim() === "";
         const stale = isLeftover(name, function (other) { return answers[other]; });
-        if (!isEmpty && !stale) data[name] = answers[name];
+        if (isEmptyFile || isEmptyText || stale) data.delete(name);
     });
 
     /*
@@ -317,8 +384,8 @@ form.addEventListener("submit", async function (event) {
 
         // QR code submission:
         // The venue is already verified and locked.
-        data.venue = venueSelect.value;
-        data.venueId = venueId;
+        data.set("venue", venueSelect.value);
+        data.set("venueId", venueId);
 
     } else if (venueSelect) {
 
@@ -337,10 +404,13 @@ form.addEventListener("submit", async function (event) {
             return;
         }
 
-        // Include the registered venue's unique ID.
-        data.venueId = selectedVenue.id;
-        // Include the venue's actual name for display purposes.
-        data.venue = selectedVenue.name;
+        // Include the unique ID of the venue selected by the customer.
+        // This allows us to identify venues even if they have the same name.
+        data.set("venueId", selectedVenue.id);
+
+        // Send the actual venue name instead of the dropdown value,
+        // because the dropdown now uses the venue's unique ID.
+        data.set("venue", selectedVenue.name);
     }
 
 
@@ -352,16 +422,11 @@ form.addEventListener("submit", async function (event) {
 
     try {
 
-        // Send the report to our Express backend.
+        // Send the report to our Express backend. No Content-Type header on purpose:
+        // the browser sets "multipart/form-data" itself, including the boundary.
         const response = await fetch(SUBMIT_URL, {
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            // Convert the form answers into JSON.
-            body: JSON.stringify(data)
+            body: data
         });
 
         // Check whether the backend accepted the report.

@@ -8,7 +8,11 @@
     or function in the backend.
 */
 
+// Import Express to create the router.
 const express = require("express");
+
+// Used to locate uploaded photographs on the server.
+const path = require("path");
 
 // Import authentication controllers and routes.
 const handleAuth = require("../auth/auth-routes");
@@ -539,12 +543,44 @@ router.get("/staff/matches", requireLogin, async (req, res) => {
 
 
 
-router.route("/client/item/post")
-    .post(clientFormControllers.clientPostItem);
+// Process the customer's form answers and optional photo
+// before passing the report to the customer controller.
+function customerPhotoUpload(req, res, next) {
 
-// Submit a report from the report.html page.
+    // Reuse the existing Multer configuration so customer
+    // and staff photos follow the same upload restrictions.
+    upload.single("image")(req, res, function (error) {
+
+        // Return a JSON error if Multer rejects the photo,
+        // instead of sending an HTML error page.
+        if (error) {
+
+            // Give the customer a clear message if their
+            // photograph exceeds the maximum allowed size.
+            if (error.code === "LIMIT_FILE_SIZE") {
+                return res.status(400).json({
+                    message: "The photo must be 5 MB or smaller."
+                });
+            }
+
+            return res.status(400).json({
+                message: "Please upload one valid JPG, PNG or WebP image."
+            });
+        }
+
+        // Continue to the controller once the form answers
+        // and optional photograph have been processed.
+        next();
+    });
+}
+
+// Submit a customer lost item report with or without a photo.
+router.route("/client/item/post")
+    .post(customerPhotoUpload, clientFormControllers.clientPostItem);
+
+// Support submissions directly from the report.html page.
 router.route("/report.html")
-    .post(clientFormControllers.clientPostItem);
+    .post(customerPhotoUpload, clientFormControllers.clientPostItem);
 
 // Edit and delete a lost report: staff only, and only their own venue's reports.
 // (Customers don't have accounts, so these used to be open to anyone.)
@@ -611,6 +647,86 @@ router.route("/:user_type/item/get/single/:id")
 router.route("/expire/item/delete/single/:id")
     .delete(requireLogin, expireFormControllers.deleteItem);
 
+
+
+
+// ==========================================================
+// PROTECTED PHOTO ACCESS
+// ==========================================================
+
+// Only logged-in venue accounts can access uploaded photographs.
+router.get("/uploads/:filename", requireLogin, async (req, res) => {
+    try {
+        const filename = req.params.filename;
+
+        // Only allow UUID filenames with supported image extensions.
+        // This prevents people from requesting JavaScript files
+        // or accessing files outside the uploads directory.
+        const validFilename = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(jpg|jpeg|png|webp)$/i;
+
+        if (!validFilename.test(filename)) {
+            return res.status(404).json({
+                message: "Photo not found."
+            });
+        }
+
+        // Build the same image path that is saved in the reports.
+        const imagePath = "/uploads/" + filename;
+
+        // Only search reports belonging to the logged-in venue.
+        // Knowing another photograph's filename is not enough
+        // to gain access to it.
+        const photoQuery = {
+            ...venueQuery(req.account),
+            image: imagePath
+        };
+
+        // Check the original reports as well as accepted and expired
+        // reports because photographs may still be needed later.
+        const reports = await Promise.all([
+            StaffForm.StaffModel.exists(photoQuery),
+            ClientForm.ClientModel.exists(photoQuery),
+            StaffForm.AcceptModel.exists(photoQuery),
+            StaffForm.ExpireModel.exists(photoQuery)
+        ]);
+
+        // If none of this venue's reports contain the photograph,
+        // do not allow the account to access the file.
+        if (!reports.some(report => report !== null)) {
+            return res.status(404).json({
+                message: "Photo not found."
+            });
+        }
+
+        // Locate the photograph inside the backend uploads folder.
+        const filePath = path.join(__dirname, "../uploads", filename);
+
+        // Prevent private photographs from being publicly cached
+        // or interpreted as a different type of file.
+        res.setHeader("Cache-Control", "private, no-store");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+
+        // Send the photograph only after checking venue ownership.
+        return res.sendFile(filePath, function (error) {
+            if (error && !res.headersSent) {
+                return res.status(404).json({
+                    message: "Photo not found."
+                });
+            }
+
+            if (error) {
+                res.end();
+            }
+        });
+
+    } catch (error) {
+        console.error("Error retrieving photograph:", error);
+
+        return res.status(500).json({
+            message: "Could not retrieve photograph."
+        });
+    }
+});
 
 // Export the router so server.js can use these routes.
 module.exports = router;
