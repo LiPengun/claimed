@@ -10,10 +10,7 @@
 
 const ClientForm = require("../database/schema/client-form-schema");
 const Venue = require("../database/schema/venue-schema");
-const StaffForm = require("../database/schema/staff-form-schema");
-const matchingControllers = require("./matching-controllers");
-const generalControllers = require("./general-controllers");
-const { isFromVenue, venueQuery } = require("../auth/require-login");
+const { isFromVenue } = require("../auth/require-login");
 // Sends a confirmation email containing the customer's
 // submitted answers after their lost item report is saved.
 // Import the emails sent when a customer submits
@@ -23,69 +20,7 @@ const {
     sendExpiryNotificationEmail
 } = require("../auth/customer-email-service");
 
-const clientGetAllItems = async (request, response)=>{
-    try {
-        // Gets an array of documents through only an email. Clients can only see their submitted forms, not all.
-        const itemsDocumentArray = await ClientForm.ClientModel.find();
-        if (!itemsDocumentArray) {
-            throw new Error ("No documents found! ");
-        }
-        else {
-            // Sends main document and matching documents.
-            response.status(200).json({
-                itemsDocumentArray,
-            });
-            console.log("Documents have been shown to the front page! ");
-        }
-    }
-    catch (error) {
 
-        response.status(404).json({
-            message: error.message
-        });
-    }
-}
-
-/*
-    parameters:
-    {
-        "_id" : NUMBER,
-        "page_index": NUMBER, // For pagination.
-        "page_limit": NUMBER, // For pagination.
-    }
- */
-const clientGetSingleItem = async (request, response) => {
-    try {
-        // Gets the item document from the server.
-        const mainDocument = request.params.user_type === "client" ? await ClientForm.ClientModel.findById(request.params.id) : null;
-        if (!mainDocument) {
-            throw new Error ("No document found! ");
-        }
-        else {
-            // Should clients see matching? Staff would preferably be seeing the matching documents.
-            // Do matching. Opposite model is necessary second parameter.
-            const matchingDocuments = await matchingControllers.doDocumentMatches(mainDocument, StaffForm.StaffModel);
-
-            // Do pagination.
-            const pageLimit = request.body.page_limit;   // request.body is always set here (checked above)
-            const pageIndex = request.body.page_index;
-            const paginatedDocuments = await generalControllers.paginateDocuments(matchingDocuments, pageLimit, pageIndex);
-
-            // Sends main document and matching documents.
-            response.status(200).json({
-                mainDocument,
-                paginatedDocuments
-            });
-
-            console.log("Document has been shown to the front page! ");
-        }
-    }
-    catch (error) {
-        response.status(404).json({
-            message: error.message
-        });
-    }
-}
 
 // Save a customer's lost item report to MongoDB.
 const clientPostItem = async (request, response) => {
@@ -348,8 +283,6 @@ async function scheduledDeletion() {
 }
 
 module.exports = {
-    clientGetAllItems,
-    clientGetSingleItem,
     clientPostItem,
     clientPatchItem,
     clientDeleteItem,

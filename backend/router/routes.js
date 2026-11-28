@@ -355,25 +355,20 @@ router.get("/api/venues/:id/qr/download", async (req, res) => {
 router.route("/staff/item/get/all")
     .get(requireLogin, staffFormControllers.staffGetAllItems);
 
-/*
-    Get one item, plus its possible matches.
-    /staff/item/get/single/3  -> found item 3 (staff must be logged in)
-    /client/item/get/single/3 -> lost report 3
-
-    This used to be written twice (once here, once in the customer section),
-    but Express only ever ran the first one, so the customer version never worked.
-    Now one route checks :user_type and sends it to the right controller.
-*/
+// Get one found item and its possible matches.
+// Only logged-in staff can access this information.
 router.route("/:user_type/item/get/single/:id")
     .get(async (req, res, next) => {
+
+        // Keep user_type because the staff controller
+        // uses it to identify the type of report.
         if (req.params.user_type === "staff") {
-            // Staff items need a login first
-            return requireLogin(req, res, () => staffFormControllers.staffGetSingleItem(req, res));
+            return requireLogin(req, res, () =>
+                staffFormControllers.staffGetSingleItem(req, res)
+            );
         }
-        if (req.params.user_type === "client") {
-            return clientFormControllers.clientGetSingleItem(req, res);
-        }
-        // Anything else isn't a real page
+
+        // Let other report types reach their own routes.
         next();
     });
 
@@ -542,11 +537,7 @@ router.get("/staff/matches", requireLogin, async (req, res) => {
 // 9. CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
 
-// Gets the customer's lost item report through the API.
-router.route("/client/item/get/all")
-    .get(clientFormControllers.clientGetAllItems);
 
-// (Getting one lost report is handled by the /:user_type/item/get/single/:id route in section 8.)
 
 router.route("/client/item/post")
     .post(clientFormControllers.clientPostItem);
@@ -597,10 +588,24 @@ router.route("/matched/item/:id/set-status-returned")
 router.route("/expire/item/get/all")
     .get(requireLogin, expireFormControllers.getAllItems);
 
-// /expire/item/get/single/3 -> expired item 3.
-// (staff and client are handled by the same-looking route in section 8, which passes anything else on to here.)
+// Get one expired item using its report ID.
 router.route("/:user_type/item/get/single/:id")
-    .get(requireLogin, expireFormControllers.getSingleItem);
+    .get(async (req, res, next) => {
+
+        // Only expired report requests should reach this controller.
+        // Keep user_type because the controller checks this parameter.
+        if (req.params.user_type === "expire") {
+
+            // Check that the user is logged in before retrieving
+            // the expired report from their venue.
+            return requireLogin(req, res, () =>
+                expireFormControllers.getSingleItem(req, res)
+            );
+        }
+
+        // Unsupported report types should not return any report data.
+        next();
+    });
 
 // DELETE (not GET), so just opening a link in the browser can't delete anything.
 router.route("/expire/item/delete/single/:id")
