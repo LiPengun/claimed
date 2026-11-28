@@ -18,6 +18,10 @@ const generalControllers = require("./general-controllers");
 const matchingControllers = require("./matching-controllers");
 const clientFormControllers = require("./client-form-controllers");
 
+// Import the customer email function so we can notify
+// the customer when staff successfully approve a match.
+const { sendMatchConfirmationEmail } = require("../auth/customer-email-service");
+
 const fs = require("fs");
 const { isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
@@ -304,24 +308,85 @@ const staffMatchReports = async (request, response) => {
             });
         }
         else {
-            // The accepted copies we just made share a matching_id (the newest one).
-            // Saving it on the originals too lets "Mark as returned" find the copies later.
-            const newestAccepted = await AcceptForm.AcceptModel.findOne().sort({ "matching_id": -1 });
-            const matchingId = newestAccepted ? newestAccepted.matching_id : undefined;
+            // Get the matching ID directly from the matching function.
+            // This makes sure we use the reference assigned to these two reports,
+            // rather than accidentally getting the reference from another match.
+            // The same reference is saved on the original reports so that
+            // staff can find the accepted copies when returning the item.
+            const matchingId = areAccepted.matchingId;
 
             // Mark the original item and report as matched with each other.
             // Without this they'd keep showing up as open on the Found items,
             // Lost reports and Matches pages.
-            await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
+            // Update the original found item and keep the result
+            // so we can check whether MongoDB found the item.
+            const updatedStaffReport = await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
                 status: "matched",
                 matched_with_document_id: originalClientId,
                 matching_id: matchingId
             });
-            await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
+
+            // Update the original customer report using the
+            // same matching reference as the found item.
+            const updatedClientReport = await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
                 status: "matched",
                 matched_with_document_id: originalStaffId,
                 matching_id: matchingId
             });
+
+            // MongoDB returns null if a report could not be found.
+            // Stop here if either report was missing so the customer
+            // does not receive an incorrect match confirmation email.
+            if (!updatedStaffReport || !updatedClientReport) {
+                return response.status(500).json({
+                    message: "Could not update both matched reports."
+                });
+            }
+
+
+            // Send the confirmation email after both original reports
+            // have been updated to show that they are matched.
+            try {
+
+                // Find the venue using its unique ID so we get
+                // the correct venue and its contact email.
+                const venue = await Venue.findOne({
+                    id: clientDocument.venueId
+                });
+
+                // Only send the email if the venue exists and
+                // the customer has provided an email address.
+                if (venue && clientDocument.email) {
+
+                    // Send the matching reference and collection
+                    // instructions to the customer's email address.
+                    await sendMatchConfirmationEmail(
+                        clientDocument,
+                        venue,
+                        matchingId
+                    );
+
+                } else {
+
+                    // Log that the email was skipped because
+                    // the venue or customer email was missing.
+                    console.error(
+                        "Match confirmation email skipped for reference:",
+                        matchingId
+                    );
+                }
+
+            } catch (emailError) {
+
+                // If sending the email fails, the match should
+                // still remain successful in the database.
+                // Log the error and continue with the response.
+                console.error(
+                    "Failed to send match confirmation email for reference:",
+                    matchingId,
+                    emailError.message
+                );
+            }
 
             response.status(200).json({
                 matching_ref_number: matchingId,

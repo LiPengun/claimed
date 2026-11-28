@@ -159,8 +159,10 @@ async function matchDocuments(clientDocument, staffDocument) {
         console.log(clientDocument);
         console.log("Documents successfully sent to accepted collection. ");
 
-        // Returns true for finished or false for failure.
-        return true;
+        // Return the matching ID that was assigned to both reports.
+        // The staff controller can use this exact reference instead
+        // of searching for the newest match in the database.
+        return { matchingId: id };
     }
     catch (error) {
         console.log(error);
