@@ -5,20 +5,16 @@
  */
 // Schema
 const ExpireForm = require("../database/schema/expire-form-schema");
-const ClientForm = require("../database/schema/client-form-schema");
-const StaffForm = require("../database/schema/staff-form-schema");
 
 // Controllers
-const matchingControllers = require("./matching-controllers");
-const generalControllers = require("./general-controllers");
-const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
+const login = require("../auth/require-login");
 
 const getAllItems = async (request, response) => {
     try {
         // Gets all documents from the logged-in person's venue (request.account comes from requireLogin).
         // .lean() gives plain objects with EVERY field saved (venue, item details...),
         // even though this model's schema is small and doesn't list them.
-        const expiredDocumentsArray = await ExpireForm.ExpireModel.find(venueQuery(request.account)).sort({_id: -1}).lean();
+        const expiredDocumentsArray = await ExpireForm.ExpireModel.find(login.venueQuery(request.account)).sort({_id: -1}).lean();
 
         if (!expiredDocumentsArray) {
             throw new Error ("No documents found! ");
@@ -52,7 +48,7 @@ const getSingleItem = async (request, response) => {
             throw new Error ("No document found! ");
         }
         // Staff can only open items from their own venue (request.account comes from requireLogin).
-        else if (!isFromVenue(mainDocument, request.account)) {
+        else if (!login.isFromVenue(mainDocument, request.account)) {
             response.status(403).json({
                 message: "This item belongs to a different venue. "
             });
@@ -91,7 +87,7 @@ const deleteItem = async (request, response) => {
     try {
         // Staff can only delete items from their own venue (request.account comes from requireLogin).
         const existingDocument = await ExpireForm.ExpireModel.findById(request.params.id).lean();
-        if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
+        if (!existingDocument || !login.isFromVenue(existingDocument, request.account)) {
             return response.status(404).json({
                 message: "Item not found. "
             });
