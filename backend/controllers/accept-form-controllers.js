@@ -1,5 +1,5 @@
 const AcceptForm = require("../database/schema/accepted-forms-schema");
-const { isFromVenue } = require("../auth/require-login");
+const login = require("../auth/require-login");
 
 const getAllAcceptedForms = async (request, response) => {
     try {
@@ -9,7 +9,7 @@ const getAllAcceptedForms = async (request, response) => {
         const everyAcceptedForm = await AcceptForm.AcceptModel.find().sort( {"matching_id": -1}).lean();
 
         // Keep only the logged-in person's venue (request.account comes from requireLogin).
-        const allAcceptedForms = everyAcceptedForm.filter(form => isFromVenue(form, request.account));
+        const allAcceptedForms = everyAcceptedForm.filter(form => login.isFromVenue(form, request.account));
 
         if (!allAcceptedForms) {
             throw new Error ("No documents Found! ");
@@ -39,7 +39,7 @@ const getCertainAcceptedForms = async (request, response) => {
         const document = await AcceptForm.AcceptModel.findById(request.params.id).lean();
 
         // Staff only see their own venue's matches (request.account comes from requireLogin).
-        if (!document || !isFromVenue(document, request.account)) {
+        if (!document || !login.isFromVenue(document, request.account)) {
             return response.status(404).json({
                 message: "No documents found! "
             });
@@ -96,7 +96,7 @@ const setReturned = async (request, response) => {
 
         // Check that the reports exist and belong to the logged-in staff member's venue.
         // Staff should not be able to update reports belonging to another venue.
-        if (pair.length === 0 || !pair.every(form => isFromVenue(form, request.account))) {
+        if (pair.length === 0 || !pair.every(form => login.isFromVenue(form, request.account))) {
             return response.status(404).json({
                 message: "No documents found!"
             });
