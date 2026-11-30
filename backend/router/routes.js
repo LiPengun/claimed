@@ -84,246 +84,60 @@ router.get("/api/venues/:id/qr/download", venueControllers.downloadVenueQrCode);
 // Only logged-in staff can access this information.
 // ==========================================================
 router.get("/staff/item/get/all", login.requireLogin, staffFormControllers.staffGetAllItems); // Get all items registered by staff (only the logged-in person's venue).
-router.get("/:user_type/item/get/single/:id", login.requireLogin, staffFormControllers.staffGetSingleItem);
+router.get("/staff/item/get/single/:id", login.requireLogin, staffFormControllers.staffGetSingleItem);
 router.post("/staff/item/post/", login.requireLogin, upload.single("image"), staffFormControllers.staffPostItem);
 router.patch("/staff/item/patch/:id", login.requireLogin, staffFormControllers.staffPatchItem); // Update an existing item.
 router.delete("/staff/item/delete/:id", login.requireLogin, staffFormControllers.staffDeleteItem); // Delete an item.
 
-// Staff MATCH/REJECT/RETURNED report. Needs json fields.
+// Staff MATCH/REJECT/RETURNED report. Every function needs json fields, except staffGetMatchingItems.
 router.patch("/staff/item/:id/match-reports", login.requireLogin, staffFormControllers.staffMatchReports)
 router.patch("/:user_type/item/:id/reject-reports", login.requireLogin, staffFormControllers.staffRejectReports);
 router.patch("/staff/item/:id/returned", login.requireLogin, staffFormControllers.staffSetReturned);
-
-/*
-    GET /staff/matches
-
-    Every suggested match between a found item and a lost report at the
-    logged-in person's venue. Used by the Matches page (staff/matches.html).
-
-    Shape of the reply:
-    {
-        data: {
-            matches: [
-                { score: 75, matched_with: ["device_brand", ...], item: {...}, report: {...} },
-                ...
-            ]
-        }
-    }
-    Best match first. Already approved or rejected pairs are left out.
-    Approve and reject use the existing match-reports / reject-reports routes above.
-*/
-router.get("/staff/matches", login.requireLogin, async (req, res) => {
-    try {
-        const matches = await matchingControllers.getVenueMatches(login.venueQuery(req.account));
-
-        return res.status(200).json({
-            data: {
-                matches: matches
-            }
-        });
-    } catch (error) {
-        console.error("Error getting matches:", error);
-
-        return res.status(500).json({
-            message: "Could not get matches"
-        });
-    }
-});
+router.get("/staff/matches", login.requireLogin, staffFormControllers.staffGetMatchingItems);
 
 
 // ==========================================================
 // CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
-
 router.get("/client/get/item/all", login.requireLogin, clientFormControllers.clientGetAllItems);
-
-// Process the customer's form answers and optional photo
-// before passing the report to the customer controller.
-function customerPhotoUpload(req, res, next) {
-
-    // Reuse the existing Multer configuration so customer
-    // and staff photos follow the same upload restrictions.
-    upload.single("image")(req, res, function (error) {
-
-        // Return a JSON error if Multer rejects the photo,
-        // instead of sending an HTML error page.
-        if (error) {
-
-            // Give the customer a clear message if their
-            // photograph exceeds the maximum allowed size.
-            if (error.code === "LIMIT_FILE_SIZE") {
-                return res.status(400).json({
-                    message: "The photo must be 5 MB or smaller."
-                });
-            }
-
-            return res.status(400).json({
-                message: "Please upload one valid JPG, PNG or WebP image."
-            });
-        }
-
-        // Continue to the controller once the form answers
-        // and optional photograph have been processed.
-        next();
-    });
-}
-
-// Submit a customer lost item report with or without a photo.
-router.route("/client/item/post")
-    .post(customerPhotoUpload, clientFormControllers.clientPostItem);
-
-// Support submissions directly from the report.html page.
-router.route("/report.html")
-    .post(customerPhotoUpload, clientFormControllers.clientPostItem);
-
-// Edit and delete a lost report: staff only, and only their own venue's reports.
-// (Customers don't have accounts, so these used to be open to anyone.)
-router.route("/client/item/patch/:id")
-    .patch(login.requireLogin, clientFormControllers.clientPatchItem);
-
-router.route("/client/item/delete/:id")
-    .delete(login.requireLogin, clientFormControllers.clientDeleteItem);
+router.post("/client/item/post", generalControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Submit a customer lost item report with or without a photo.
+router.post("/report.html", generalControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Support submissions directly from the report.html page.
+router.patch("/client/item/patch/:id", login.requireLogin, clientFormControllers.clientPatchItem); // Edit and delete a lost report: staff only, and only their own venue's reports.
+router.delete("/client/item/delete/:id", login.requireLogin, clientFormControllers.clientDeleteItem);
 
 
 // ==========================================================
-// 8. ACCEPTED ITEM ROUTES
+// ACCEPTED ITEM ROUTES
+// From the accepted form controllers using the accepted form schema.
+// Contains all reports (staff and client) where status are set to "status" and "returned".
+// Staff only, and only their own venue's matches.
 // ==========================================================
+router.get("/matched/get/all", login.requireLogin, acceptedFormControllers.getAllAcceptedForms);
+router.get("/matched/get/single/:id", login.requireLogin, acceptedFormControllers.getCertainAcceptedForms); // Get matched 2 matched items. Two documents are linked by matched matching by staff.
+router.patch("/matched/item/:id/set-status-returned", login.requireLogin, acceptedFormControllers.setReturned); // Needs json fields. See function setreturned.
 
-// Get all documents from the collection.
-router.route("/matched/get/all")
-    .get(login.requireLogin, acceptedFormControllers.getAllAcceptedForms);
-
-// Get matched 2 matched items. Two documents are linked by matched matching by staff.
-// Staff only, and only their own venue's matches.
-router.route("/matched/get/single/:id")
-    .get(login.requireLogin, acceptedFormControllers.getCertainAcceptedForms);
-
-/*
-    SET RETURNED STATUS.
-    Needs json request fields:
-    {
-        "matching_id": Number,
-    }
-    This field can be seen from the matched reports.
- */
-// Staff only, and only their own venue's matches.
-// (The "Mark as returned" button uses PATCH /staff/item/:id/returned instead, which also updates the item and report.)
-router.route("/matched/item/:id/set-status-returned")
-    .patch(login.requireLogin, acceptedFormControllers.setReturned);
-
-/*
-    Expire documents. Much the same like any other crud.
- */
+// ==========================================================
+// Expire documents. Much the same like any other crud.
 // Staff only, and only their own venue's expired items.
-router.route("/expire/item/get/all")
-    .get(login.requireLogin, expireFormControllers.getAllItems);
-
-// Get one expired item using its report ID.
-router.route("/:user_type/item/get/single/:id")
-    .get(async (req, res, next) => {
-
-        // Only expired report requests should reach this controller.
-        // Keep user_type because the controller checks this parameter.
-        if (req.params.user_type === "expire") {
-
-            // Check that the user is logged in before retrieving
-            // the expired report from their venue.
-            return login.requireLogin(req, res, () =>
-                expireFormControllers.getSingleItem(req, res)
-            );
-        }
-
-        // Unsupported report types should not return any report data.
-        next();
-    });
-
-// DELETE (not GET), so just opening a link in the browser can't delete anything.
-router.route("/expire/item/delete/single/:id")
-    .delete(login.requireLogin, expireFormControllers.deleteItem);
-
+// ==========================================================
+router.get("/expire/item/get/all", login.requireLogin, expireFormControllers.getAllItems);
+router.get("/expire/item/get/single/:id", login.requireLogin, expireFormControllers.getSingleItem); // Get one expired item using its report ID.
+router.delete("/expire/item/delete/single/:id", login.requireLogin, expireFormControllers.deleteItem);
 
 
 
 // ==========================================================
 // PROTECTED PHOTO ACCESS
 // ==========================================================
+router.get("/uploads/:filename", login.requireLogin, generalControllers.viewUploadedPhoto);
 
-// Only logged-in venue accounts can access uploaded photographs.
-router.get("/uploads/:filename", login.requireLogin, async (req, res) => {
-    try {
-        const filename = req.params.filename;
-
-        // Only allow UUID filenames with supported image extensions.
-        // This prevents people from requesting JavaScript files
-        // or accessing files outside the uploads directory.
-        const validFilename = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(jpg|jpeg|png|webp)$/i;
-
-        if (!validFilename.test(filename)) {
-            return res.status(404).json({
-                message: "Photo not found."
-            });
-        }
-
-        // Build the same image path that is saved in the reports.
-        const imagePath = "/uploads/" + filename;
-
-        // Only search reports belonging to the logged-in venue.
-        // Knowing another photograph's filename is not enough
-        // to gain access to it.
-        const photoQuery = {
-            ...login.venueQuery(req.account),
-            image: imagePath
-        };
-
-        // Check the original reports as well as accepted and expired
-        // reports because photographs may still be needed later.
-        const reports = await Promise.all([
-            StaffForm.StaffModel.exists(photoQuery),
-            ClientForm.ClientModel.exists(photoQuery),
-            StaffForm.AcceptModel.exists(photoQuery),
-            StaffForm.ExpireModel.exists(photoQuery)
-        ]);
-
-        // If none of this venue's reports contain the photograph,
-        // do not allow the account to access the file.
-        if (!reports.some(report => report !== null)) {
-            return res.status(404).json({
-                message: "Photo not found."
-            });
-        }
-
-        // Locate the photograph inside the backend uploads folder.
-        const filePath = path.join(__dirname, "../uploads", filename);
-
-        // Prevent private photographs from being publicly cached
-        // or interpreted as a different type of file.
-        res.setHeader("Cache-Control", "private, no-store");
-        res.setHeader("X-Content-Type-Options", "nosniff");
-
-        // Send the photograph only after checking venue ownership.
-        return res.sendFile(filePath, function (error) {
-            if (error && !res.headersSent) {
-                return res.status(404).json({
-                    message: "Photo not found."
-                });
-            }
-
-            if (error) {
-                res.end();
-            }
-        });
-
-    } catch (error) {
-        console.error("Error retrieving photograph:", error);
-
-        return res.status(500).json({
-            message: "Could not retrieve photograph."
-        });
-    }
-});
 
 // Export the router so server.js can use these routes.
 module.exports = router;
+
+
+
+
 
 
 
@@ -580,3 +394,94 @@ module.exports = router;
 //     }
 // });
 
+
+// router.get("/:user_type/item/get/single/:id", async (req, res, next) => {
+//
+//         // Only expired report requests should reach this controller.
+//         // Keep user_type because the controller checks this parameter.
+//         if (req.params.user_type === "expire") {
+//
+//             // Check that the user is logged in before retrieving
+//             // the expired report from their venue.
+//             return login.requireLogin(req, res, () =>
+//                 expireFormControllers.getSingleItem(req, res)
+//             );
+//         }
+//
+//         // Unsupported report types should not return any report data.
+//         next();
+//     });
+
+
+// router.get("/uploads/:filename", login.requireLogin, async (req, res) => {
+//     try {
+//         const filename = req.params.filename;
+//
+//         // Only allow UUID filenames with supported image extensions.
+//         // This prevents people from requesting JavaScript files
+//         // or accessing files outside the uploads directory.
+//         const validFilename = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(jpg|jpeg|png|webp)$/i;
+//
+//         if (!validFilename.test(filename)) {
+//             return res.status(404).json({
+//                 message: "Photo not found."
+//             });
+//         }
+//
+//         // Build the same image path that is saved in the reports.
+//         const imagePath = "/uploads/" + filename;
+//
+//         // Only search reports belonging to the logged-in venue.
+//         // Knowing another photograph's filename is not enough
+//         // to gain access to it.
+//         const photoQuery = {
+//             ...login.venueQuery(req.account),
+//             image: imagePath
+//         };
+//
+//         // Check the original reports as well as accepted and expired
+//         // reports because photographs may still be needed later.
+//         const reports = await Promise.all([
+//             StaffForm.StaffModel.exists(photoQuery),
+//             ClientForm.ClientModel.exists(photoQuery),
+//             StaffForm.AcceptModel.exists(photoQuery),
+//             StaffForm.ExpireModel.exists(photoQuery)
+//         ]);
+//
+//         // If none of this venue's reports contain the photograph,
+//         // do not allow the account to access the file.
+//         if (!reports.some(report => report !== null)) {
+//             return res.status(404).json({
+//                 message: "Photo not found."
+//             });
+//         }
+//
+//         // Locate the photograph inside the backend uploads folder.
+//         const filePath = path.join(__dirname, "../uploads", filename);
+//
+//         // Prevent private photographs from being publicly cached
+//         // or interpreted as a different type of file.
+//         res.setHeader("Cache-Control", "private, no-store");
+//         res.setHeader("X-Content-Type-Options", "nosniff");
+//
+//         // Send the photograph only after checking venue ownership.
+//         return res.sendFile(filePath, function (error) {
+//             if (error && !res.headersSent) {
+//                 return res.status(404).json({
+//                     message: "Photo not found."
+//                 });
+//             }
+//
+//             if (error) {
+//                 res.end();
+//             }
+//         });
+//
+//     } catch (error) {
+//         console.error("Error retrieving photograph:", error);
+//
+//         return res.status(500).json({
+//             message: "Could not retrieve photograph."
+//         });
+//     }
+// });

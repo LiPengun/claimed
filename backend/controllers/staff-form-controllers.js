@@ -28,6 +28,7 @@ const {
 const fs = require("fs");
 const { isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
+const login = require("../auth/require-login");
 
 // CRUD functionality.
 
@@ -78,7 +79,7 @@ const staffGetAllItems = async (request, response)=>{
 const staffGetSingleItem = async (request, response) => {
     try {
         // Gets the item document from the server.
-        const mainDocument = request.params.user_type === "staff" ? await StaffForm.StaffModel.findById(request.params.id) : null;
+        const mainDocument = await StaffForm.StaffModel.findById(request.params.id);
         if (!mainDocument) {
             throw new Error ("No document found! ");
         }
@@ -826,6 +827,40 @@ async function expireDocuments() {
     }
 }
 
+/*
+    Every suggested match between a found item and a lost report at the
+    logged-in person's venue. Used by the Matches page (staff/matches.html).
+
+    Shape of the reply:
+    {
+        data: {
+            matches: [
+                { score: 75, matched_with: ["device_brand", ...], item: {...}, report: {...} },
+                ...
+            ]
+        }
+    }
+    Best match first. Already approved or rejected pairs are left out.
+    Approve and reject use the existing match-reports / reject-reports routes above.
+*/
+const staffGetMatchingItems = async (request, response) => {
+    try {
+        const matches = await matchingControllers.getVenueMatches(login.venueQuery(request.account));
+
+        return response.status(200).json({
+            data: {
+                matches: matches
+            }
+        });
+    } catch (error) {
+        console.error("Error getting matches:", error);
+
+        return response.status(500).json({
+            message: "Could not get matches"
+        });
+    }
+}
+
 
 module.exports = {
     staffGetAllItems,
@@ -836,6 +871,7 @@ module.exports = {
     staffMatchReports,
     staffRejectReports,
     staffSetReturned,
-    expireDocuments
+    expireDocuments,
+    staffGetMatchingItems
 }
 

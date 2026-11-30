@@ -75,7 +75,15 @@ const getCertainAcceptedForms = async (request, response) => {
     sets status of matched documents to return using the documents aggregated by "matching_id". 2 Documents are updated.
     requires "matching_id" field of the schema.
  */
-
+/*
+    SET RETURNED STATUS.
+    Needs json request fields:
+    {
+        "matching_id": Number,
+    }
+    This field can be seen from the matched reports.
+ */
+// (The "Mark as returned" button uses PATCH /staff/item/:id/returned instead, which also updates the item and report.)
 const setReturned = async (request, response) => {
     try {
         // Get the matching ID sent by the frontend.

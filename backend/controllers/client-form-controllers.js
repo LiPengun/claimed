@@ -39,7 +39,7 @@ const login = require("../auth/require-login");
 */
 const clientGetAllItems = async (request, response) => {
     try {
-        const reports = await ClientForm.ClientModel.find(login.venueQuery(req.account)).sort({ _id: -1 });
+        const reports = await ClientForm.ClientModel.find(login.venueQuery(request.account)).sort({ _id: -1 });
 
         if (!reports) {
             throw new Error ("No documents found! ");
