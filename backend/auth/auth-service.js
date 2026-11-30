@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const Venue = require("../database/schema/venue-schema");
 const Account = require("../database/schema/account-schema");
 // Send password reset links by email
-const { sendPasswordResetEmail } = require("./email-service");
+const emailService = require("./email-service");
 
 const sessions = new Map();
 
@@ -641,7 +641,7 @@ async function requestPasswordReset(email) {
         console.log("DEV PASSWORD RESET LINK: " + resetLink);
     } else {
         // Send the reset link by email
-        await sendPasswordResetEmail(account.email, resetLink);
+        await emailService.sendPasswordResetEmail(account.email, resetLink);
     }
 
     return {
