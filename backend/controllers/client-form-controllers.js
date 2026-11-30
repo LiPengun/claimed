@@ -10,23 +10,19 @@
 
 const ClientForm = require("../database/schema/client-form-schema");
 const Venue = require("../database/schema/venue-schema");
-const { isFromVenue } = require("../auth/require-login");
-// Used to delete uploaded photos if a customer report
-// fails validation or cannot be saved to MongoDB.
-const fs = require("fs");
+const login = require("../auth/require-login");
+const fs = require("fs"); // Used to delete uploaded photos if a customer report
 
 // Reuse the existing image validation function used by
 // staff reports to check the contents of customer photos.
-const { isValidImage } = require("../uploads/photo-upload");
+const upload = require("../uploads/photo-upload");
+
 // Sends a confirmation email containing the customer's
 // submitted answers after their lost item report is saved.
 // Import the emails sent when a customer submits
 // a lost report or when their report expires.
-const {
-    sendReportConfirmationEmail,
-    sendExpiryNotificationEmail
-} = require("../auth/customer-email-service");
-const login = require("../auth/require-login");
+const customerEmail = require("../auth/customer-email-service");
+
 
 /*
     GET /client/get/item/all
@@ -83,7 +79,7 @@ const clientPostItem = async (request, response) => {
         // A photograph is optional, so only validate it
         // when the customer has actually uploaded one.
         if (request.file) {
-            const validImage = await isValidImage(request.file.path);
+            const validImage = await upload.isValidImage(request.file.path);
 
             // Check the actual contents of the uploaded file,
             // rather than relying only on its name or MIME type.
@@ -153,7 +149,7 @@ const clientPostItem = async (request, response) => {
         // the answers from their saved lost item report.
         // Only send the email after MongoDB saves the report.
         try {
-            await sendReportConfirmationEmail(savedReport, venue);
+            await customerEmail.sendReportConfirmationEmail(savedReport, venue);
         } catch (emailError) {
 
             // The report has already been saved successfully.
@@ -211,7 +207,7 @@ const clientPatchItem = async (request, response) => {
     try {
         // Check first, THEN change: the report must exist and be from this venue.
         const existingDocument = await ClientForm.ClientModel.findById(request.params.id);
-        if (!existingDocument || !isFromVenue(existingDocument, request.account)) {
+        if (!existingDocument || !login.isFromVenue(existingDocument, request.account)) {
             return response.status(404).json({
                 message: "Report not found. "
             });
@@ -262,7 +258,7 @@ const clientPatchItem = async (request, response) => {
 const clientDeleteItem = async (request, response) => {
     try {
         const document = await ClientForm.ClientModel.findById(request.params.id);
-        if (!document || !isFromVenue(document, request.account)) {
+        if (!document || !login.isFromVenue(document, request.account)) {
             return response.status(404).json({
                 message: "Report not found. "
             });
@@ -348,7 +344,7 @@ async function scheduledDeletion() {
 
                     if (deletedReport.email) {
 
-                        await sendExpiryNotificationEmail(
+                        await customerEmail.sendExpiryNotificationEmail(
                             deletedReport,
                             venue
                         );
