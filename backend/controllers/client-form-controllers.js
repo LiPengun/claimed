@@ -26,8 +26,40 @@ const {
     sendReportConfirmationEmail,
     sendExpiryNotificationEmail
 } = require("../auth/customer-email-service");
+const login = require("../auth/require-login");
 
+/*
+    GET /report/get
 
+    Sends the lost reports from the logged-in person's venue as JSON.
+    Used by the Lost reports page (staff/reports.html).
+
+    Shape of the reply: { data: { reports: [ ...reports ] } }
+    Newest first. 401 if nobody is logged in.
+*/
+const clientGetAllItems = async (request, response) => {
+    try {
+        const reports = await ClientForm.ClientModel.find(login.venueQuery(req.account)).sort({ _id: -1 });
+
+        if (!reports) {
+            throw new Error ("No documents found! ");
+        }
+        else {
+            response.status(200).json({
+                data: {
+                    reports: reports
+                }
+            });
+        }
+        console.log("Documents have been shown to the front page! ");
+    } catch (error) {
+        console.error("Error getting lost reports:", error);
+
+        return response.status(500).json({
+            message: "Could not get lost reports"
+        });
+    }
+}
 
 // Save a customer's lost item report to MongoDB.
 const clientPostItem = async (request, response) => {
@@ -356,6 +388,7 @@ async function scheduledDeletion() {
 }
 
 module.exports = {
+    clientGetAllItems,
     clientPostItem,
     clientPatchItem,
     clientDeleteItem,

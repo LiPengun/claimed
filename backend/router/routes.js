@@ -8,497 +8,91 @@
     or function in the backend.
 */
 
-// Import Express to create the router.
-const express = require("express");
+const express = require("express"); // Import Express to create the router.
+const path = require("path"); // Used to locate uploaded photographs on the server.
+const router = express.Router();
 
-// Used to locate uploaded photographs on the server.
-const path = require("path");
+// ==========================================================
+// AUTH
+// ==========================================================
+const login = require("../auth/require-login"); // Login check for staff-only routes, and the "only my venue" filter.
+const upload = require("../uploads/photo-upload"); // Handles photos uploaded with the staff found-item form.
+const handleAuth = require("../auth/auth-routes"); // Import authentication controllers and routes.
+const venueQR = require("../qr/venue-qr"); // Import the QR code generator.
 
-// Import authentication controllers and routes.
-const handleAuth = require("../auth/auth-routes");
+// ==========================================================
+// SCHEMAS
+// ==========================================================
+const Venue = require("../database/schema/venue-schema"); // Import the Venue model to find venues in MongoDB.
+const StaffForm = require("../database/schema/staff-form-schema"); // Import the found items model (used by GET /item/get below).
+const ClientForm = require("../database/schema/client-form-schema"); // Import the lost reports model (used by GET /report/get below).
 
-// Import the QR code generator.
-const venueQR = require("../qr/venue-qr");
-
-// Import the Venue model to find venues in MongoDB.
-const Venue = require("../database/schema/venue-schema");
-
-// Import the found items model (used by GET /item/get below).
-const StaffForm = require("../database/schema/staff-form-schema");
-
-// Import the lost reports model (used by GET /report/get below).
-const ClientForm = require("../database/schema/client-form-schema");
-
-// Import the Contact model so we can save messages
-// sent through the Contact Us form.
-const Contact = require("../database/schema/contact-schema");
-
-
-
-// Login check for staff-only routes, and the "only my venue" filter.
-const { requireLogin, venueQuery } = require("../auth/require-login");
-
-// Matching code (used by GET /staff/matches below).
-const matchingControllers = require("../controllers/matching-controllers");
-
-
-// Handles photos uploaded with the staff found-item form.
-const upload = require("../uploads/photo-upload");
-// Import controllers for staff, customers and general pages.
+// ==========================================================
+// CONTROLLERS
+// ==========================================================
 const staffFormControllers = require("../controllers/staff-form-controllers");
 const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
-const acceptedFormControlers = require("../controllers/accept-form-controllers");
+const acceptedFormControllers = require("../controllers/accept-form-controllers");
 const expireFormControllers = require("../controllers/expire-form-controllers");
+const matchingControllers = require("../controllers/matching-controllers");
+const contactControllers = require("../controllers/contact-controllers");
+const venueControllers = require("../controllers/venue-controllers");
 
-// Create the Express router.
-const router = express.Router();
 
 
 // ==========================================================
-// 1. GENERAL ROUTES
+// GENERAL ROUTES
 // ==========================================================
-
-// Display the homepage.
-router.route("/").get(generalControllers.getHome);
-
-// Receives messages sent from the Contact Us form.
-router.post("/api/contact", async (request, response) => {
-    try {
-        // Get the details that the user entered in the form.
-        const { name, email, message } = request.body || {};
-
-        // Check that all three fields contain text.
-        if (
-            typeof name !== "string" || !name.trim() ||
-            typeof email !== "string" || !email.trim() ||
-            typeof message !== "string" || !message.trim()
-        ) {
-            return response.status(400).json({
-                message: "Please fill in all fields."
-            });
-        }
-
-        // Check that the details are not too long.
-        if (name.length > 100 || email.length > 254 || message.length > 2000) {
-            return response.status(400).json({
-                message: "One or more fields are too long."
-            });
-        }
-
-        // Check that the email has a basic valid format.
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-            return response.status(400).json({
-                message: "Please enter a valid email address."
-            });
-        }
-
-        // Save the contact message in MongoDB.
-        await Contact.ContactModel.create({
-            name: name.trim(),
-            email: email.trim(),
-            message: message.trim()
-        });
-
-        // Tell the frontend that the message was saved.
-        return response.status(201).json({
-            message: "Your message has been received."
-        });
-
-    } catch (error) {
-        // If something goes wrong, show the error in the server terminal.
-        console.error("Error saving contact message:", error);
-
-        // Tell the frontend that the message could not be saved.
-        return response.status(500).json({
-            message: "Could not send your message. Please try again."
-        });
-    }
-});
-
+router.get("/", generalControllers.getHome); // Display the
+router.post("/api/contact", contactControllers.getContact); // Receives messages sent from the Contact Us form.
 
 // ==========================================================
-// 2. AUTHENTICATION ROUTES
+// AUTHENTICATION ROUTES
 // ==========================================================
-
-// Register a new venue and its admin account.
-router.post("/api/venues/register", handleAuth.handleAuthRequest);
-
-// Log in to an existing account.
-router.post("/api/auth/login", handleAuth.handleAuthRequest);
-
-// Request a password reset link.
-router.post("/api/auth/forgot-password", handleAuth.handleAuthRequest);
-
-// Reset the password using a token.
-router.post("/api/auth/reset-password", handleAuth.handleAuthRequest);
-
-// Log out of the current account.
-router.post("/api/auth/logout", handleAuth.handleAuthRequest);
-
-// Get information about the currently logged-in user.
-router.get("/api/auth/me", handleAuth.handleAuthRequest);
-
+router.get("/api/auth/me", handleAuth.handleAuthRequest); // Get information about the currently logged-in user.
+router.post("/api/venues/register", handleAuth.handleAuthRequest); // Register a new venue and its admin account.
+router.post("/api/auth/login", handleAuth.handleAuthRequest); // Log in to an existing account.
+router.post("/api/auth/forgot-password", handleAuth.handleAuthRequest); // Request a password reset link.
+router.post("/api/auth/reset-password", handleAuth.handleAuthRequest); // Reset the password using a token.
+router.post("/api/auth/logout", handleAuth.handleAuthRequest); // Log out of the current account.
 
 // ==========================================================
-// 3. VENUE ACCOUNT ROUTES
+// VENUE ACCOUNT ROUTES
 // ==========================================================
-
-// Get the logged-in venue's information.
-router.get("/api/venue", handleAuth.handleAuthRequest);
-
-// Update the logged-in venue's information.
-router.patch("/api/venue", handleAuth.handleAuthRequest);
-
+router.get("/api/venue", handleAuth.handleAuthRequest); // Get the logged-in venue's information.
+router.patch("/api/venue", handleAuth.handleAuthRequest); // Update the logged-in venue's information.
 
 // ==========================================================
-// 4. STAFF ACCOUNT ROUTES
+// STAFF ACCOUNT ROUTES
 // ==========================================================
-
-// Create a new staff account.
-router.post("/api/staff", handleAuth.handleAuthRequest);
-
-// Get the venue's staff accounts.
-router.get("/api/staff", handleAuth.handleAuthRequest);
-
-// Disable a staff account.
-router.patch("/api/staff/:id/disable", handleAuth.handleAuthRequest);
-
-// Delete a staff account.
-router.delete("/api/staff/:id", handleAuth.handleAuthRequest);
-
+router.post("/api/staff", handleAuth.handleAuthRequest); // Create a new staff account.
+router.get("/api/staff", handleAuth.handleAuthRequest); // Get the venue's staff accounts.
+router.patch("/api/staff/:id/disable", handleAuth.handleAuthRequest); // Disable a staff account.
+router.delete("/api/staff/:id", handleAuth.handleAuthRequest); // Delete a staff account.
 
 // ==========================================================
-// 5. PUBLIC VENUE LOOKUP
+// PUBLIC VENUE LOOKUP AND QR CODE
 // ==========================================================
-
-
-
-/*
-    GET /api/venues
-
-    Retrieves all registered venues from MongoDB.
-
-    The customer reporting form will use this endpoint
-    to display real registered venues instead of
-    the three hardcoded sample venues.
-*/
-
-router.get("/api/venues", async (req, res) => {
-    try {
-
-        // Find all registered venues in MongoDB.
-        // Include the address so customers can distinguish
-        // between venues that have the same name.
-        const venues = await Venue.find(
-            {},
-            { _id: 0, id: 1, name: 1, address: 1 }
-        ).sort({ name: 1 });
-
-        // Send the list of venues to the frontend.
-        return res.status(200).json({
-            venues: venues
-        });
-
-    } catch (error) {
-
-        // Log the error for debugging.
-        console.error("Error retrieving venues:", error);
-
-        // Return an error if MongoDB cannot retrieve the venues.
-        return res.status(500).json({
-            message: "Could not retrieve venues"
-        });
-    }
-});
-
-
-/*
-    GET /api/venues/:id
-
-    Finds a registered venue using its unique ID.
-
-    This is useful when a customer scans a venue QR code.
-    The reporting form can request the venue's name
-    and automatically display the correct venue.
-*/
-
-router.get("/api/venues/:id", async (req, res) => {
-    try {
-        // Get the venue ID from the URL.
-        const venueId = req.params.id;
-
-        // Find the venue using our application's ID.
-        // This is different from MongoDB's automatic _id.
-        const venue = await Venue.findOne({
-            id: venueId
-        });
-
-        // If the venue does not exist, return an error.
-        if (!venue) {
-            return res.status(404).json({
-                message: "Venue not found"
-            });
-        }
-
-        // Return only the public information needed by the form.
-        // We do not send account details or passwords.
-        // retentionDays is used by the staff dashboard for its
-        // "Need attention" card (staff can't use the admin-only /api/venue).
-        return res.status(200).json({
-            id: venue.id,
-            name: venue.name,
-            retentionDays: venue.retentionDays
-        });
-
-    } catch (error) {
-        // Log the error to help with debugging.
-        console.error("Error finding venue:", error);
-
-        return res.status(500).json({
-            message: "Could not retrieve venue"
-        });
-    }
-});
-
+router.get("/api/venues", venueControllers.getAllVenues);
+router.get("/api/venues/:id", venueControllers.getSingleVenue);
+router.get("/api/venues/:id/qr", venueControllers.generateVenueQrCode);
+router.get("/api/venues/:id/qr/download", venueControllers.downloadVenueQrCode);
 
 // ==========================================================
-// 6. VENUE QR CODE GENERATION
-// ==========================================================
-
-/*
-    GET /api/venues/:id/qr
-
-    Generates a QR code for a particular venue.
-
-    The QR code contains a link to the customer
-    reporting form with the venue's unique ID.
-*/
-
-router.get("/api/venues/:id/qr", async (req, res) => {
-    try {
-        // Get the venue ID from the URL.
-        const venueId = req.params.id;
-
-        // Generate the QR code.
-        const qrCode = await venueQR.generateVenueQR(venueId);
-
-        // Return the QR code and venue ID as JSON.
-        return res.json({
-            venueId: venueId,
-            qrCode: qrCode
-        });
-
-    } catch (error) {
-        console.error("Error generating QR code:", error);
-
-        return res.status(500).json({
-            error: "Could not generate QR code"
-        });
-    }
-});
-
-
-// ==========================================================
-// 7. DOWNLOAD VENUE QR CODE
-// ==========================================================
-
-/*
-    GET /api/venues/:id/qr/download
-
-    Generates the venue QR code and downloads
-    it as a PNG image.
-*/
-
-router.get("/api/venues/:id/qr/download", async (req, res) => {
-    try {
-        // Get the venue ID from the URL.
-        const venueId = req.params.id;
-
-        // Generate the QR code image.
-        const qrCode = await venueQR.generateVenueQR(venueId);
-
-        // Remove the data URL header and convert
-        // the Base64 image into a PNG buffer.
-        const image = Buffer.from(
-            qrCode.split(",")[1],
-            "base64"
-        );
-
-        // Tell the browser that the file is a PNG image.
-        res.setHeader("Content-Type", "image/png");
-
-        // Tell the browser to download the image.
-        res.setHeader(
-            "Content-Disposition",
-            "attachment; filename=venue-qr.png"
-        );
-
-        // Send the PNG image to the browser.
-        return res.send(image);
-
-    } catch (error) {
-        console.error("Error downloading QR code:", error);
-
-        return res.status(500).json({
-            error: "Could not download QR code"
-        });
-    }
-});
-
-
-// ==========================================================
-// 8. STAFF ITEM ROUTES
-// ==========================================================
-
-/*
-    get
- */
-
-// Get all items registered by staff (only the logged-in person's venue).
-router.route("/staff/item/get/all")
-    .get(requireLogin, staffFormControllers.staffGetAllItems);
-
-// Get one found item and its possible matches.
+// STAFF ITEM ROUTES
 // Only logged-in staff can access this information.
-router.route("/:user_type/item/get/single/:id")
-    .get(async (req, res, next) => {
+// ==========================================================
+router.get("/staff/item/get/all", login.requireLogin, staffFormControllers.staffGetAllItems); // Get all items registered by staff (only the logged-in person's venue).
+router.get("/:user_type/item/get/single/:id", login.requireLogin, staffFormControllers.staffGetSingleItem);
+router.post("/staff/item/post/", login.requireLogin, upload.single("image"), staffFormControllers.staffPostItem);
+router.patch("/staff/item/patch/:id", login.requireLogin, staffFormControllers.staffPatchItem); // Update an existing item.
+router.delete("/staff/item/delete/:id", login.requireLogin, staffFormControllers.staffDeleteItem); // Delete an item.
 
-        // Keep user_type because the staff controller
-        // uses it to identify the type of report.
-        if (req.params.user_type === "staff") {
-            return requireLogin(req, res, () =>
-                staffFormControllers.staffGetSingleItem(req, res)
-            );
-        }
-
-        // Let other report types reach their own routes.
-        next();
-    });
-
-// Add a found item and accept one photo with the report.
-// Staff only: requireLogin comes first, so nobody can upload a photo without logging in.
-router.route("/staff/item/post/")
-    .post(requireLogin, upload.single("image"), staffFormControllers.staffPostItem);
-
-// Update an existing item.
-router.route("/staff/item/patch/:id")
-    .patch(requireLogin, staffFormControllers.staffPatchItem);
-
-// Delete an item.
-router.route("/staff/item/delete/:id")
-    .delete(requireLogin, staffFormControllers.staffDeleteItem);
-
-
-
-/* Staff MATCH report. Needs json fields.
-    The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
-    This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
-    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
-    When clicked on "match", the matching document will call staffMatchReports in staffFormControllers, and must also send a json to the backend.
-
-    json NEEDS fields Number "client_document_id", Number "staff_document_id"
-
-    eg. /staff/item/11/match-reports
-    {
-        "client_document_id": 17, // equals client object of field "_id" : 17.
-        "staff_document_id": 11, // equals staff object of field "_id" : 11.
-    }
-
-    Notice how the 11 number (which is the id param of the single document being looked at).
-    Unlike with reject functionality, the id url param is not needed. It exists because the current (staff/client) document is being looked at.
-
-    matched documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
-    All matched reports are sent to the "accepted_forms" collection of the database, with a much smaller and flexible schema.
-    It's in there where reports can be set to returned.
- */
-router.route("/staff/item/:id/match-reports")
-    .patch(requireLogin, staffFormControllers.staffMatchReports);
-
-// Mark an approved item as returned (the owner has collected it).
-// Also updates its lost report and their accepted_forms copies.
-router.route("/staff/item/:id/returned")
-    .patch(requireLogin, staffFormControllers.staffSetReturned);
-
-/* Staff REJECT report. Needs json fields.
-    The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
-    This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
-    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
-    When clicked on reject, the matching document will call staffRejectReports in staffFormControllers, and must also send a json to the backend.
-
-    json NEEDS fields Number "client_document_id", Number "staff_document_id", String "document_type".
-
-    eg. /staff/item/11/reject-reports // Notice how the 11 number (which is the id param of the single document being looked at). This and ":user_type" are necessary params for this functionality.
-    {
-        "client_document_id": 17, // equals client object of field "_id" : 17.
-        "staff_document_id": 11, // equals staff object of field "_id" : 11.
-        "document_type" : "staff_form", // Of the main report being looked at, not any element of the matched array. This field is part of the schema, and must be either "staff_form" or "client_form".
-    }
-
-    Rejected document use the "non_matching_document_ids" array field of each staff/client schema.
- */
-router.route("/:user_type/item/:id/reject-reports")
-    .patch(requireLogin, staffFormControllers.staffRejectReports);
-
-
-/*
-    GET /item/get
-
-    Sends the found items from the logged-in person's venue as JSON.
-    The staff dashboard (staff/dashboard.html) uses this for its table,
-    and the admin dashboard uses it for the "Items logged" card.
-
-    Shape of the reply: { data: { lost_items: [ ...items ] } }
-    Newest items come first. 401 if nobody is logged in.
-*/
-router.get("/item/get", requireLogin, async (req, res) => {
-    try {
-        // staff-form-schema.js exports { StaffModel, AcceptModel }, so use StaffModel.
-        // venueQuery keeps only this venue's items (see auth/require-login.js).
-        const items = await StaffForm.StaffModel.find(venueQuery(req.account)).sort({ _id: -1 });
-
-        return res.status(200).json({
-            data: {
-                lost_items: items
-            }
-        });
-    } catch (error) {
-        console.error("Error getting found items:", error);
-
-        return res.status(500).json({
-            message: "Could not get found items"
-        });
-    }
-});
-
-
-/*
-    GET /report/get
-
-    Sends the lost reports from the logged-in person's venue as JSON.
-    Used by the Lost reports page (staff/reports.html).
-
-    Shape of the reply: { data: { reports: [ ...reports ] } }
-    Newest first. 401 if nobody is logged in.
-*/
-router.get("/report/get", requireLogin, async (req, res) => {
-    try {
-        const reports = await ClientForm.ClientModel.find(venueQuery(req.account)).sort({ _id: -1 });
-
-        return res.status(200).json({
-            data: {
-                reports: reports
-            }
-        });
-    } catch (error) {
-        console.error("Error getting lost reports:", error);
-
-        return res.status(500).json({
-            message: "Could not get lost reports"
-        });
-    }
-});
-
+// Staff MATCH/REJECT/RETURNED report. Needs json fields.
+router.patch("/staff/item/:id/match-reports", login.requireLogin, staffFormControllers.staffMatchReports)
+router.patch("/:user_type/item/:id/reject-reports", login.requireLogin, staffFormControllers.staffRejectReports);
+router.patch("/staff/item/:id/returned", login.requireLogin, staffFormControllers.staffSetReturned);
 
 /*
     GET /staff/matches
@@ -518,9 +112,9 @@ router.get("/report/get", requireLogin, async (req, res) => {
     Best match first. Already approved or rejected pairs are left out.
     Approve and reject use the existing match-reports / reject-reports routes above.
 */
-router.get("/staff/matches", requireLogin, async (req, res) => {
+router.get("/staff/matches", login.requireLogin, async (req, res) => {
     try {
-        const matches = await matchingControllers.getVenueMatches(venueQuery(req.account));
+        const matches = await matchingControllers.getVenueMatches(login.venueQuery(req.account));
 
         return res.status(200).json({
             data: {
@@ -538,10 +132,10 @@ router.get("/staff/matches", requireLogin, async (req, res) => {
 
 
 // ==========================================================
-// 9. CUSTOMER LOST ITEM REPORT ROUTES
+// CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
 
-
+router.get("/client/get/item/all", login.requireLogin, clientFormControllers.clientGetAllItems);
 
 // Process the customer's form answers and optional photo
 // before passing the report to the customer controller.
@@ -585,10 +179,10 @@ router.route("/report.html")
 // Edit and delete a lost report: staff only, and only their own venue's reports.
 // (Customers don't have accounts, so these used to be open to anyone.)
 router.route("/client/item/patch/:id")
-    .patch(requireLogin, clientFormControllers.clientPatchItem);
+    .patch(login.requireLogin, clientFormControllers.clientPatchItem);
 
 router.route("/client/item/delete/:id")
-    .delete(requireLogin, clientFormControllers.clientDeleteItem);
+    .delete(login.requireLogin, clientFormControllers.clientDeleteItem);
 
 
 // ==========================================================
@@ -597,12 +191,12 @@ router.route("/client/item/delete/:id")
 
 // Get all documents from the collection.
 router.route("/matched/get/all")
-    .get(requireLogin, acceptedFormControlers.getAllAcceptedForms);
+    .get(login.requireLogin, acceptedFormControllers.getAllAcceptedForms);
 
 // Get matched 2 matched items. Two documents are linked by matched matching by staff.
 // Staff only, and only their own venue's matches.
 router.route("/matched/get/single/:id")
-    .get(requireLogin, acceptedFormControlers.getCertainAcceptedForms);
+    .get(login.requireLogin, acceptedFormControllers.getCertainAcceptedForms);
 
 /*
     SET RETURNED STATUS.
@@ -615,14 +209,14 @@ router.route("/matched/get/single/:id")
 // Staff only, and only their own venue's matches.
 // (The "Mark as returned" button uses PATCH /staff/item/:id/returned instead, which also updates the item and report.)
 router.route("/matched/item/:id/set-status-returned")
-    .patch(requireLogin, acceptedFormControlers.setReturned);
+    .patch(login.requireLogin, acceptedFormControllers.setReturned);
 
 /*
     Expire documents. Much the same like any other crud.
  */
 // Staff only, and only their own venue's expired items.
 router.route("/expire/item/get/all")
-    .get(requireLogin, expireFormControllers.getAllItems);
+    .get(login.requireLogin, expireFormControllers.getAllItems);
 
 // Get one expired item using its report ID.
 router.route("/:user_type/item/get/single/:id")
@@ -634,7 +228,7 @@ router.route("/:user_type/item/get/single/:id")
 
             // Check that the user is logged in before retrieving
             // the expired report from their venue.
-            return requireLogin(req, res, () =>
+            return login.requireLogin(req, res, () =>
                 expireFormControllers.getSingleItem(req, res)
             );
         }
@@ -645,7 +239,7 @@ router.route("/:user_type/item/get/single/:id")
 
 // DELETE (not GET), so just opening a link in the browser can't delete anything.
 router.route("/expire/item/delete/single/:id")
-    .delete(requireLogin, expireFormControllers.deleteItem);
+    .delete(login.requireLogin, expireFormControllers.deleteItem);
 
 
 
@@ -655,7 +249,7 @@ router.route("/expire/item/delete/single/:id")
 // ==========================================================
 
 // Only logged-in venue accounts can access uploaded photographs.
-router.get("/uploads/:filename", requireLogin, async (req, res) => {
+router.get("/uploads/:filename", login.requireLogin, async (req, res) => {
     try {
         const filename = req.params.filename;
 
@@ -677,7 +271,7 @@ router.get("/uploads/:filename", requireLogin, async (req, res) => {
         // Knowing another photograph's filename is not enough
         // to gain access to it.
         const photoQuery = {
-            ...venueQuery(req.account),
+            ...login.venueQuery(req.account),
             image: imagePath
         };
 
@@ -730,3 +324,259 @@ router.get("/uploads/:filename", requireLogin, async (req, res) => {
 
 // Export the router so server.js can use these routes.
 module.exports = router;
+
+
+
+
+/*
+    old code for review and deletion.
+ */
+
+// const { requireLogin, venueQuery } = require("../auth/require-login");
+// const Contact = require("../database/schema/contact-schema"); // for Contact model for the Contact Us form
+
+/*
+    turned this block to a much more simpler statement.
+ */
+// router.route("/:user_type/item/get/single/:id")
+//     .get(async (req, res, next) => {
+//
+//         // Keep user_type because the staff controller
+//         // uses it to identify the type of report.
+//         if (req.params.user_type === "staff") {
+//             return requireLogin(req, res, () =>
+//                 staffFormControllers.staffGetSingleItem(req, res)
+//             );
+//         }
+//
+//         // Let other report types reach their own routes.
+//         next();
+//     });
+
+
+
+/*
+    These code calls are made into express routing to functions in other files.
+ */
+// router.post("/api/contact", async (request, response) => {
+//     try {
+//         // Get the details that the user entered in the form.
+//         const { name, email, message } = request.body || {};
+//
+//         // Check that all three fields contain text.
+//         if (
+//             typeof name !== "string" || !name.trim() ||
+//             typeof email !== "string" || !email.trim() ||
+//             typeof message !== "string" || !message.trim()
+//         ) {
+//             return response.status(400).json({
+//                 message: "Please fill in all fields."
+//             });
+//         }
+//
+//         // Check that the details are not too long.
+//         if (name.length > 100 || email.length > 254 || message.length > 2000) {
+//             return response.status(400).json({
+//                 message: "One or more fields are too long."
+//             });
+//         }
+//
+//         // Check that the email has a basic valid format.
+//         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+//             return response.status(400).json({
+//                 message: "Please enter a valid email address."
+//             });
+//         }
+//
+//         // Save the contact message in MongoDB.
+//         await Contact.ContactModel.create({
+//             name: name.trim(),
+//             email: email.trim(),
+//             message: message.trim()
+//         });
+//
+//         // Tell the frontend that the message was saved.
+//         return response.status(201).json({
+//             message: "Your message has been received."
+//         });
+//
+//     } catch (error) {
+//         // If something goes wrong, show the error in the server terminal.
+//         console.error("Error saving contact message:", error);
+//
+//         // Tell the frontend that the message could not be saved.
+//         return response.status(500).json({
+//             message: "Could not send your message. Please try again."
+//         });
+//     }
+// }
+// );
+
+// router.get("/api/venues", async (req, res) => {
+//     try {
+//
+//         // Find all registered venues in MongoDB.
+//         // Include the address so customers can distinguish
+//         // between venues that have the same name.
+//         const venues = await Venue.find(
+//             {},
+//             { _id: 0, id: 1, name: 1, address: 1 }
+//         ).sort({ name: 1 });
+//
+//         // Send the list of venues to the frontend.
+//         return res.status(200).json({
+//             venues: venues
+//         });
+//
+//     } catch (error) {
+//
+//         // Log the error for debugging.
+//         console.error("Error retrieving venues:", error);
+//
+//         // Return an error if MongoDB cannot retrieve the venues.
+//         return res.status(500).json({
+//             message: "Could not retrieve venues"
+//         });
+//     }
+// }
+// );
+
+// router.get("/api/venues/:id", async (req, res) => {
+//     try {
+//         // Get the venue ID from the URL.
+//         const venueId = req.params.id;
+//
+//         // Find the venue using our application's ID.
+//         // This is different from MongoDB's automatic _id.
+//         const venue = await Venue.findOne({
+//             id: venueId
+//         });
+//
+//         // If the venue does not exist, return an error.
+//         if (!venue) {
+//             return res.status(404).json({
+//                 message: "Venue not found"
+//             });
+//         }
+//
+//         // Return only the public information needed by the form.
+//         // We do not send account details or passwords.
+//         // retentionDays is used by the staff dashboard for its
+//         // "Need attention" card (staff can't use the admin-only /api/venue).
+//         return res.status(200).json({
+//             id: venue.id,
+//             name: venue.name,
+//             retentionDays: venue.retentionDays
+//         });
+//
+//     } catch (error) {
+//         // Log the error to help with debugging.
+//         console.error("Error finding venue:", error);
+//
+//         return res.status(500).json({
+//             message: "Could not retrieve venue"
+//         });
+//     }
+// });
+
+// router.get("/api/venues/:id/qr", async (req, res) => {
+//     try {
+//         // Get the venue ID from the URL.
+//         const venueId = req.params.id;
+//
+//         // Generate the QR code.
+//         const qrCode = await venueQR.generateVenueQR(venueId);
+//
+//         // Return the QR code and venue ID as JSON.
+//         return res.json({
+//             venueId: venueId,
+//             qrCode: qrCode
+//         });
+//
+//     } catch (error) {
+//         console.error("Error generating QR code:", error);
+//
+//         return res.status(500).json({
+//             error: "Could not generate QR code"
+//         });
+//     }
+// }
+// );
+
+// router.get("/api/venues/:id/qr/download", async (req, res) => {
+//     try {
+//         // Get the venue ID from the URL.
+//         const venueId = req.params.id;
+//
+//         // Generate the QR code image.
+//         const qrCode = await venueQR.generateVenueQR(venueId);
+//
+//         // Remove the data URL header and convert
+//         // the Base64 image into a PNG buffer.
+//         const image = Buffer.from(
+//             qrCode.split(",")[1],
+//             "base64"
+//         );
+//
+//         // Tell the browser that the file is a PNG image.
+//         res.setHeader("Content-Type", "image/png");
+//
+//         // Tell the browser to download the image.
+//         res.setHeader(
+//             "Content-Disposition",
+//             "attachment; filename=venue-qr.png"
+//         );
+//
+//         // Send the PNG image to the browser.
+//         return res.send(image);
+//
+//     } catch (error) {
+//         console.error("Error downloading QR code:", error);
+//
+//         return res.status(500).json({
+//             error: "Could not download QR code"
+//         });
+//     }
+// }
+// );
+
+
+// router.get("/item/get", login.requireLogin, async (req, res) => {
+//     try {
+//         // staff-form-schema.js exports { StaffModel, AcceptModel }, so use StaffModel.
+//         // venueQuery keeps only this venue's items (see auth/require-login.js).
+//         const items = await StaffForm.StaffModel.find(login.venueQuery(req.account)).sort({ _id: -1 });
+//
+//         return res.status(200).json({
+//             data: {
+//                 lost_items: items
+//             }
+//         });
+//     } catch (error) {
+//         console.error("Error getting found items:", error);
+//
+//         return res.status(500).json({
+//             message: "Could not get found items"
+//         });
+//     }
+// });
+
+
+// router.get("/report/get/item/all", login.requireLogin, async (req, res) => {
+//     try {
+//         const reports = await ClientForm.ClientModel.find(login.venueQuery(req.account)).sort({ _id: -1 });
+//
+//         return res.status(200).json({
+//             data: {
+//                 reports: reports
+//             }
+//         });
+//     } catch (error) {
+//         console.error("Error getting lost reports:", error);
+//
+//         return res.status(500).json({
+//             message: "Could not get lost reports"
+//         });
+//     }
+// });
+

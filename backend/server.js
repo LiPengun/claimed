@@ -18,7 +18,7 @@ const app = require(path.join(__dirname, "app"));
 if (process.env.NODE_ENV === "development") {
     console.log("Running development mode");
     dotenv.config({path: path.join(__dirname, "../config.env")});
-}
+} // Production
 else if (process.env.NODE_ENV === "production") {
     console.log("Running production mode");
     // All env vars for deployment are manually set on the hosted server.

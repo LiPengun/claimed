@@ -40,7 +40,7 @@ async function loadPage() {
 
     // Ask for both lists at the same time
     const [reports, confirmed] = await Promise.all([
-        getJson("/report/get", data => data.data.reports),
+        getJson("/client/get/item/all", data => data.data.reports),
         getJson("/matched/get/all", data => data.allAcceptedForms)
     ]);
 

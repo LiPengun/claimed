@@ -30,17 +30,28 @@ const { isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
 
 // CRUD functionality.
+
+/*
+    Sends the found items from the logged-in person's venue as JSON.
+    The staff dashboard (staff/dashboard.html) uses this for its table,
+    and the admin dashboard uses it for the "Items logged" card.
+
+    Shape of the reply: { itemsDocumentArray } }
+    Newest items come first. 401 if nobody is logged in.
+*/
 const staffGetAllItems = async (request, response)=>{
     try {
         // Gets all documents from the logged-in person's venue (request.account comes from requireLogin).
         const itemsDocumentArray = await StaffForm.StaffModel.find(venueQuery(request.account)).sort({_id: -1}); // document in bson.
         if (!itemsDocumentArray) {
-            throw new Error ("No documents found! ");
+            throw new Error ("Could not get any found items! ");
         }
         else {
             // Sens all documents of staff submitted forms.
             response.status(200).json({
-                itemsDocumentArray
+                data: {
+                    itemsReports: itemsDocumentArray
+                }
             });
 
             console.log("Documents have been shown to the front page! ");
@@ -50,7 +61,7 @@ const staffGetAllItems = async (request, response)=>{
         console.log(error);
 
         // Sends json error.
-        response.status(404).json({
+        response.status(500).json({
             message: error.message
         });
     }
@@ -266,20 +277,26 @@ const staffDeleteItem = async (request, response) => {
     }
 }
 
-/*
-    REPORT/ITEM MATCH.
-    This is for when lost items have been physically returned to the customer.
-    The idea is to have items be given an object of 2 id fields,
-    function gets both documents from their respective collections using those fields.
-    Then matches those documents using the dedicated function for that.
-    This function is a data sender to the frontend.
+/* Staff MATCH report. Needs json fields.
+    The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
+    This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
+    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
+    When clicked on "match", the matching document will call staffMatchReports in staffFormControllers, and must also send a json to the backend.
 
-    Required body type: JSON array of 2 id fields.
-    eg.
+    json NEEDS fields Number "client_document_id", Number "staff_document_id"
+
+    eg. /staff/item/11/match-reports
     {
-        "client_document_id", // For getting a document using the document field id.
-        "staff_document_id
+        "client_document_id": 17, // equals client object of field "_id" : 17.
+        "staff_document_id": 11, // equals staff object of field "_id" : 11.
     }
+
+    Notice how the 11 number (which is the id param of the single document being looked at).
+    Unlike with reject functionality, the id url param is not needed. It exists because the current (staff/client) document is being looked at.
+
+    matched documents use the "matching_id" field of accepted forms schema. It's a link between only 2 documents, one staff and one client.
+    All matched reports are sent to the "accepted_forms" collection of the database, with a much smaller and flexible schema.
+    It's in there where reports can be set to returned.
  */
 const staffMatchReports = async (request, response) => {
     try {
@@ -428,6 +445,23 @@ const staffMatchReports = async (request, response) => {
     }
 }
 
+/* Staff REJECT report. Needs json fields.
+    The idea is to have a staff look at a report on the frontend, the url would have the :id field of the current report being looked at.
+    This report also has an array of matching reports from the opposite collection. if Staff report -> Client report arrays, or if Client report -> Staff report arrays.
+    On the frontpage there is a "match"/"reject" button on each matching report of the array being shown.
+    When clicked on reject, the matching document will call staffRejectReports in staffFormControllers, and must also send a json to the backend.
+
+    json NEEDS fields Number "client_document_id", Number "staff_document_id", String "document_type".
+
+    eg. /staff/item/11/reject-reports // Notice how the 11 number (which is the id param of the single document being looked at). This and ":user_type" are necessary params for this functionality.
+    {
+        "client_document_id": 17, // equals client object of field "_id" : 17.
+        "staff_document_id": 11, // equals staff object of field "_id" : 11.
+        "document_type" : "staff_form", // Of the main report being looked at, not any element of the matched array. This field is part of the schema, and must be either "staff_form" or "client_form".
+    }
+
+    Rejected document use the "non_matching_document_ids" array field of each staff/client schema.
+ */
 const staffRejectReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
@@ -494,6 +528,9 @@ const staffRejectReports = async (request, response) => {
 
 /*
     MARK AS RETURNED  (PATCH /staff/item/:id/returned)
+
+    Mark an approved item as returned (the owner has collected it).
+    Also updates its lost report and their accepted_forms copies.
 
     The last step: the owner has collected their item.
     Only works on an item that has already been approved as a match.
