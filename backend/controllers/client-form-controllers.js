@@ -29,7 +29,7 @@ const {
 const login = require("../auth/require-login");
 
 /*
-    GET /report/get
+    GET /client/get/item/all
 
     Sends the lost reports from the logged-in person's venue as JSON.
     Used by the Lost reports page (staff/reports.html).
