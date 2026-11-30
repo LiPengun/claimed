@@ -4,7 +4,7 @@
 
 const Contact = require("../database/schema/contact-schema");
 
-
+// Receives messages sent from the Contact Us form.
 const getContact = async (request, response) => {
     try {
         // Get the details that the user entered in the form.
