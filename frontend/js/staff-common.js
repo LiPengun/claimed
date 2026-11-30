@@ -69,7 +69,7 @@ async function startStaffPage() {
     // 4. The venue's found items, and the number in the sidebar's orange circle
     let items = null;
     try {
-        const response = await fetch("staff/item/get/all");
+        const response = await fetch("/staff/item/get/all");
         if (response.ok) {
             const result = await response.json();
             // /item/get sends every venue's items, so keep only the ones from our venue

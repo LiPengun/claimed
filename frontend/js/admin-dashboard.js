@@ -93,7 +93,7 @@ async function loadVenue() {
 // Gets the found items and counts them for the "Items logged" and "Items returned" cards
 async function loadItems() {
     try {
-        const response = await fetch("staff/item/get/all");
+        const response = await fetch("/staff/item/get/all");
         if (!response.ok) return;
 
         const result = await response.json();
