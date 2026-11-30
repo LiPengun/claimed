@@ -1,4 +1,4 @@
-const { sendNotificationEmail } = require("./notification-email-service");
+const notificationEmailService = require("./notification-email-service")
 
 // These are the customer answers that can be included in
 // the confirmation email. Internal fields such as matching
@@ -163,7 +163,7 @@ async function sendReportConfirmationEmail(report, venue) {
 
     message += "Kind regards,\nThe Claimed Team";
 
-    return sendNotificationEmail(
+    return notificationEmailService.sendNotificationEmail(
         report.email,
         "Claimed - Lost Item Report Confirmation",
         message,
@@ -230,7 +230,7 @@ async function sendMatchConfirmationEmail(report, venue, matchingId) {
     // the email to the address provided in the lost report.
     // Set the venue's contact email as the reply-to address
     // if one is available.
-    return sendNotificationEmail(
+    return notificationEmailService.sendNotificationEmail(
         report.email,
         "Claimed - Match Found for Your Lost Item",
         message,
@@ -287,7 +287,7 @@ async function sendReturnedConfirmationEmail(report, venue, matchingId) {
 
     // Send the email using our existing notification service.
     // Replies will go to the venue's contact email if available.
-    return sendNotificationEmail(
+    return notificationEmailService.sendNotificationEmail(
         report.email,
         "Claimed - Your Lost Item Has Been Returned",
         message,
@@ -342,7 +342,7 @@ async function sendExpiryNotificationEmail(report, venue) {
 
     // Use the existing notification service and send
     // replies to the venue's contact email if available.
-    return sendNotificationEmail(
+    return notificationEmailService.sendNotificationEmail(
         report.email,
         "Claimed - Your Lost Item Report Has Expired",
         message,
