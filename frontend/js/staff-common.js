@@ -69,11 +69,11 @@ async function startStaffPage() {
     // 4. The venue's found items, and the number in the sidebar's orange circle
     let items = null;
     try {
-        const response = await fetch("/item/get");
+        const response = await fetch("staff/item/get/all");
         if (response.ok) {
             const result = await response.json();
             // /item/get sends every venue's items, so keep only the ones from our venue
-            items = result.data.lost_items.filter(item => isFromMyVenue(item, account, venue));
+            items = result.data.itemsReports.filter(item => isFromMyVenue(item, account, venue));
             updateKeptTooLongCount(items, retentionDays);
         }
     } catch (error) {
