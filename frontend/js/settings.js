@@ -208,6 +208,12 @@ async function loadVenueDetails() {
         document.getElementById("venue-phone").value =
             venue.phone || "";
 
+        // Display the venue's saved contact email.
+        // Older venues may not have a contact email yet,
+        // so leave the input empty if no address is saved.
+        document.getElementById("venue-contact-email").value =
+            venue.contactEmail || "";
+
         // Item retention dropdown. Venues that haven't chosen one yet use 90 days.
         document.getElementById("retention-days").value =
             String(venue.retentionDays || 90);
@@ -358,7 +364,11 @@ document.getElementById("venue-form").addEventListener(
 
             eircode: document.getElementById("venue-eircode").value.trim(),
 
-            phone: document.getElementById("venue-phone").value.trim()
+            phone: document.getElementById("venue-phone").value.trim(),
+
+            // Include the venue's contact email in the updated details
+            // so the backend can validate and save it to the database.
+            contactEmail: document.getElementById("venue-contact-email").value.trim()
         };
 
         try {

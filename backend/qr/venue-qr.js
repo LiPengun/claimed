@@ -1,23 +1,33 @@
 const QRCode = require("qrcode");
 
-// Make a QR code for a venue
+// Generate a QR code that opens the lost item
+// reporting form for a specific venue.
 async function generateVenueQR(venueId) {
+
+    // A venue ID is required so the customer report
+    // can be assigned to the correct venue.
     if (!venueId) {
         throw new Error("Venue ID is required");
     }
 
-    // Link to the lost item form for this venue
-    // Using localhost for testing
-    // Use the configured website address when one is provided.
-    // Otherwise, use localhost for development and testing.
-    const baseUrl = process.env.PUBLIC_BASE_URL || "http://localhost:8000";
+    // Use the public website in production so customers
+    // can scan QR codes using their own mobile phones.
+    // During development, use the local server instead.
+    const defaultUrl = process.env.NODE_ENV === "production"
+        ? "https://claimed.dev"
+        : "http://localhost:" + (process.env.PORT || 8000);
 
-    // Build the customer reporting link for this venue.
+    // Allow the website address to be configured
+    // through an environment variable if needed.
+    const baseUrl = process.env.PUBLIC_BASE_URL || defaultUrl;
+
+    // Include the unique venue ID in the reporting link
+    // so the correct venue is automatically selected.
     const url = baseUrl.replace(/\/$/, "") +
-    "/report.html?venueId=" +
-    encodeURIComponent(venueId);
+        "/report.html?venueId=" +
+        encodeURIComponent(venueId);
 
-    // Turn the link into a QR code
+    // Convert the reporting link into a QR code image.
     const qrCode = await QRCode.toDataURL(url);
 
     return qrCode;

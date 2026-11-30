@@ -55,6 +55,13 @@ const staffFormSchema = new mongoose.Schema( {
     "device_has_case": {
         type: String
     },
+    // Save the colour and design of the device case.
+    "device_case_colour": {
+        type: String
+    },
+    "device_case_design": {
+        type: String
+    },
     "device_case_other": {
         type: String
     },
@@ -251,7 +258,11 @@ const staffFormSchema = new mongoose.Schema( {
     "other_material_other": {
         type: String
     },
-    "other_features_other": {
+
+    // Stores any extra details that staff notice about the found item.
+    // This uses the same field name as staff-report.html so the
+    // additional details are not lost when the report is created.
+    "other_features": {
         type: String
     },
 
@@ -326,6 +337,22 @@ const staffFormSchema = new mongoose.Schema( {
     "returned_date": {
         type: Date
     },
+
+    // Keep the original reference number when an item expires.
+    "former_staff_form_id": {
+        type: Number
+    },
+
+    // Record when the item was moved to the expired collection.
+    "sent_on": {
+        type: Date,
+        default: Date.now   // no () so it uses the time each document is saved, not when the server started
+    },
+
+    // Save when a staff report is matched with a customer report.
+    "matched_on": {
+        type: Date
+    }
 });
 
 // Mongo type model that allows interactions with the database. Addresses the collection of the database.

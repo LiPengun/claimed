@@ -158,7 +158,7 @@ if (!venueId && venueSelect) {
         })
 
         .then(function (data) {
-            // Keep the venue IDs and names returned by MongoDB.
+            // Keep the venue details returned by MongoDB.
             registeredVenues = data.venues;
 
             // Clear the dropdown.
@@ -175,8 +175,10 @@ if (!venueId && venueSelect) {
 
                 const option = document.createElement("option");
 
-                option.value = venue.name;
-                option.textContent = venue.name;
+                // Use the unique venue ID so venues with the same name
+                // can still be selected separately.
+                option.value = venue.id;
+                option.textContent = venue.name + " - " + venue.address;
 
                 venueSelect.appendChild(option);
             });
@@ -192,7 +194,6 @@ if (!venueId && venueSelect) {
                 '<option value="">Could not load venues</option>';
         });
 }
-
 
 
 // ==========================================================
@@ -390,8 +391,9 @@ form.addEventListener("submit", async function (event) {
 
         // Manual submission:
         // Find the registered venue selected by the customer.
+        // Find the venue using its unique ID, not its name.
         const selectedVenue = registeredVenues.find(function (venue) {
-            return venue.name === venueSelect.value;
+            return venue.id === venueSelect.value;
         });
 
         // Prevent submitting if the selected venue cannot be found.
@@ -402,8 +404,13 @@ form.addEventListener("submit", async function (event) {
             return;
         }
 
-        // Include the registered venue's unique ID.
+        // Include the unique ID of the venue selected by the customer.
+        // This allows us to identify venues even if they have the same name.
         data.set("venueId", selectedVenue.id);
+
+        // Send the actual venue name instead of the dropdown value,
+        // because the dropdown now uses the venue's unique ID.
+        data.set("venue", selectedVenue.name);
     }
 
 

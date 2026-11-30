@@ -8,7 +8,11 @@
     or function in the backend.
 */
 
+// Import Express to create the router.
 const express = require("express");
+
+// Used to locate uploaded photographs on the server.
+const path = require("path");
 
 // Import authentication controllers and routes.
 const handleAuth = require("../auth/auth-routes");
@@ -184,10 +188,11 @@ router.get("/api/venues", async (req, res) => {
     try {
 
         // Find all registered venues in MongoDB.
-        // Only retrieve their application IDs and names.
+        // Include the address so customers can distinguish
+        // between venues that have the same name.
         const venues = await Venue.find(
             {},
-            { _id: 0, id: 1, name: 1 }
+            { _id: 0, id: 1, name: 1, address: 1 }
         ).sort({ name: 1 });
 
         // Send the list of venues to the frontend.
@@ -354,25 +359,20 @@ router.get("/api/venues/:id/qr/download", async (req, res) => {
 router.route("/staff/item/get/all")
     .get(requireLogin, staffFormControllers.staffGetAllItems);
 
-/*
-    Get one item, plus its possible matches.
-    /staff/item/get/single/3  -> found item 3 (staff must be logged in)
-    /client/item/get/single/3 -> lost report 3
-
-    This used to be written twice (once here, once in the customer section),
-    but Express only ever ran the first one, so the customer version never worked.
-    Now one route checks :user_type and sends it to the right controller.
-*/
+// Get one found item and its possible matches.
+// Only logged-in staff can access this information.
 router.route("/:user_type/item/get/single/:id")
     .get(async (req, res, next) => {
+
+        // Keep user_type because the staff controller
+        // uses it to identify the type of report.
         if (req.params.user_type === "staff") {
-            // Staff items need a login first
-            return requireLogin(req, res, () => staffFormControllers.staffGetSingleItem(req, res));
+            return requireLogin(req, res, () =>
+                staffFormControllers.staffGetSingleItem(req, res)
+            );
         }
-        if (req.params.user_type === "client") {
-            return clientFormControllers.clientGetSingleItem(req, res);
-        }
-        // Anything else isn't a real page
+
+        // Let other report types reach their own routes.
         next();
     });
 
@@ -541,18 +541,46 @@ router.get("/staff/matches", requireLogin, async (req, res) => {
 // 9. CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
 
-// Gets the customer's lost item report through the API.
-router.route("/client/item/get/all")
-    .get(clientFormControllers.clientGetAllItems);
 
-// (Getting one lost report is handled by the /:user_type/item/get/single/:id route in section 8.)
 
+// Process the customer's form answers and optional photo
+// before passing the report to the customer controller.
+function customerPhotoUpload(req, res, next) {
+
+    // Reuse the existing Multer configuration so customer
+    // and staff photos follow the same upload restrictions.
+    upload.single("image")(req, res, function (error) {
+
+        // Return a JSON error if Multer rejects the photo,
+        // instead of sending an HTML error page.
+        if (error) {
+
+            // Give the customer a clear message if their
+            // photograph exceeds the maximum allowed size.
+            if (error.code === "LIMIT_FILE_SIZE") {
+                return res.status(400).json({
+                    message: "The photo must be 5 MB or smaller."
+                });
+            }
+
+            return res.status(400).json({
+                message: "Please upload one valid JPG, PNG or WebP image."
+            });
+        }
+
+        // Continue to the controller once the form answers
+        // and optional photograph have been processed.
+        next();
+    });
+}
+
+// Submit a customer lost item report with or without a photo.
 router.route("/client/item/post")
-    .post(clientFormControllers.clientPostItem);
+    .post(customerPhotoUpload, clientFormControllers.clientPostItem);
 
-// Submit a report from the report.html page.
+// Support submissions directly from the report.html page.
 router.route("/report.html")
-    .post(clientFormControllers.clientPostItem);
+    .post(customerPhotoUpload, clientFormControllers.clientPostItem);
 
 // Edit and delete a lost report: staff only, and only their own venue's reports.
 // (Customers don't have accounts, so these used to be open to anyone.)
@@ -596,15 +624,109 @@ router.route("/matched/item/:id/set-status-returned")
 router.route("/expire/item/get/all")
     .get(requireLogin, expireFormControllers.getAllItems);
 
-// /expire/item/get/single/3 -> expired item 3.
-// (staff and client are handled by the same-looking route in section 8, which passes anything else on to here.)
+// Get one expired item using its report ID.
 router.route("/:user_type/item/get/single/:id")
-    .get(requireLogin, expireFormControllers.getSingleItem);
+    .get(async (req, res, next) => {
+
+        // Only expired report requests should reach this controller.
+        // Keep user_type because the controller checks this parameter.
+        if (req.params.user_type === "expire") {
+
+            // Check that the user is logged in before retrieving
+            // the expired report from their venue.
+            return requireLogin(req, res, () =>
+                expireFormControllers.getSingleItem(req, res)
+            );
+        }
+
+        // Unsupported report types should not return any report data.
+        next();
+    });
 
 // DELETE (not GET), so just opening a link in the browser can't delete anything.
 router.route("/expire/item/delete/single/:id")
     .delete(requireLogin, expireFormControllers.deleteItem);
 
+
+
+
+// ==========================================================
+// PROTECTED PHOTO ACCESS
+// ==========================================================
+
+// Only logged-in venue accounts can access uploaded photographs.
+router.get("/uploads/:filename", requireLogin, async (req, res) => {
+    try {
+        const filename = req.params.filename;
+
+        // Only allow UUID filenames with supported image extensions.
+        // This prevents people from requesting JavaScript files
+        // or accessing files outside the uploads directory.
+        const validFilename = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(jpg|jpeg|png|webp)$/i;
+
+        if (!validFilename.test(filename)) {
+            return res.status(404).json({
+                message: "Photo not found."
+            });
+        }
+
+        // Build the same image path that is saved in the reports.
+        const imagePath = "/uploads/" + filename;
+
+        // Only search reports belonging to the logged-in venue.
+        // Knowing another photograph's filename is not enough
+        // to gain access to it.
+        const photoQuery = {
+            ...venueQuery(req.account),
+            image: imagePath
+        };
+
+        // Check the original reports as well as accepted and expired
+        // reports because photographs may still be needed later.
+        const reports = await Promise.all([
+            StaffForm.StaffModel.exists(photoQuery),
+            ClientForm.ClientModel.exists(photoQuery),
+            StaffForm.AcceptModel.exists(photoQuery),
+            StaffForm.ExpireModel.exists(photoQuery)
+        ]);
+
+        // If none of this venue's reports contain the photograph,
+        // do not allow the account to access the file.
+        if (!reports.some(report => report !== null)) {
+            return res.status(404).json({
+                message: "Photo not found."
+            });
+        }
+
+        // Locate the photograph inside the backend uploads folder.
+        const filePath = path.join(__dirname, "../uploads", filename);
+
+        // Prevent private photographs from being publicly cached
+        // or interpreted as a different type of file.
+        res.setHeader("Cache-Control", "private, no-store");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+
+        // Send the photograph only after checking venue ownership.
+        return res.sendFile(filePath, function (error) {
+            if (error && !res.headersSent) {
+                return res.status(404).json({
+                    message: "Photo not found."
+                });
+            }
+
+            if (error) {
+                res.end();
+            }
+        });
+
+    } catch (error) {
+        console.error("Error retrieving photograph:", error);
+
+        return res.status(500).json({
+            message: "Could not retrieve photograph."
+        });
+    }
+});
 
 // Export the router so server.js can use these routes.
 module.exports = router;

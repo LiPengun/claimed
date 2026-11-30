@@ -31,6 +31,19 @@ const venueSchema = new mongoose.Schema({
         type: String,
         default: ""
     },
+
+    // Email address customers can use to contact the venue about lost items.
+    // This can be a shared inbox so any member of staff can reply and
+    // arrange a suitable collection time with the customer.
+    // Keep it separate from the administrator's login email.
+    contactEmail: {
+        type: String,
+        default: "",
+        trim: true,
+        lowercase: true
+    },
+
+
     // Item retention: how many days unclaimed found items are kept
     // (30, 60, 90 or 180). Set on the admin Settings page.
     retentionDays: {

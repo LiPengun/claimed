@@ -18,8 +18,15 @@ const generalControllers = require("./general-controllers");
 const matchingControllers = require("./matching-controllers");
 const clientFormControllers = require("./client-form-controllers");
 
+// Import the customer email function so we can notify
+// the customer when staff successfully approve a match.
+const {
+    sendMatchConfirmationEmail,
+    sendReturnedConfirmationEmail
+} = require("../auth/customer-email-service");
+
 const fs = require("fs");
-const { getAccount, isFromVenue, venueQuery } = require("../auth/require-login");
+const { isFromVenue, venueQuery } = require("../auth/require-login");
 const { isValidImage } = require("../uploads/photo-upload");
 
 // CRUD functionality.
@@ -117,21 +124,28 @@ const staffPostItem = async (request, response) => {
             ...request.body
         };
 
+        // Ignore manually submitted image paths.
+        // Only a successfully uploaded photo can set this field.
+        delete requestedBody.image;
+
         // The staff form calls this field staff_email,
         // but the database schema expects it to be called email.
         requestedBody.email = requestedBody.staff_email;
         delete requestedBody.staff_email;
 
 
-        // If staff are logged in, save THEIR venue, not whatever the form's venue dropdown said.
-        // This makes sure found items and lost reports from the same venue can be matched.
-        const account = await getAccount(request);
-        if (account) {
-            requestedBody.venueId = account.venueId;
-            if (account.venueName) {
-                requestedBody.venue = account.venueName;
-            }
+        // Use the account already verified by requireLogin.
+        const account = request.account;
+
+        // Every found item must belong to a registered venue.
+        if (!account || !account.venueId || !account.venueName) {
+            throw new Error("Could not verify the staff member's venue.");
         }
+
+        // Always use the logged-in account's venue details.
+        // This prevents staff from submitting items for another venue.
+        requestedBody.venueId = account.venueId;
+        requestedBody.venue = account.venueName;
 
         // If a photo was uploaded, save its path with the item details.
         if (request.file) {
@@ -147,12 +161,11 @@ const staffPostItem = async (request, response) => {
             : 0;
 
         // Save the item details and photo path to MongoDB.
-        const savedReport = await StaffForm.StaffModel.create(requestedBody);
+        await StaffForm.StaffModel.create(requestedBody);
 
-        response.status(201).json({
-            data: {
-                staff_submitted_form: savedReport
-            }
+        // Sends back the reference number to the frontend.
+        response.status(200).json({
+            ref_number: requestedBody._id
         });
 
     } catch (error) {
@@ -184,11 +197,27 @@ const staffPatchItem = async (request, response) => {
             });
         }
 
-        // Don't let an edit move the item to another venue or change its id.
+        // Copy the fields submitted by the staff member.
         const changes = { ...(request.body || {}) };
+
+        // Block MongoDB update operators and nested field paths
+        // so staff cannot bypass the protected field checks.
+        for (const field of Object.keys(changes)) {
+            if (field.startsWith("$") || field.includes(".")) {
+                return response.status(400).json({
+                    message: "Invalid item update."
+                });
+            }
+        }
+
+        // Prevent edits from changing the item's identity or venue.
         delete changes._id;
         delete changes.venue;
         delete changes.venueId;
+
+        // Photographs must be assigned through the upload process.
+        // This prevents staff from attaching another venue's photo.
+        delete changes.image;
 
         const updatedDocument = await StaffForm.StaffModel.findByIdAndUpdate(request.params.id, changes);
 
@@ -302,26 +331,88 @@ const staffMatchReports = async (request, response) => {
             });
         }
         else {
-            // The accepted copies we just made share a matching_id (the newest one).
-            // Saving it on the originals too lets "Mark as returned" find the copies later.
-            const newestAccepted = await AcceptForm.AcceptModel.findOne().sort({ "matching_id": -1 });
-            const matchingId = newestAccepted ? newestAccepted.matching_id : undefined;
+            // Get the matching ID directly from the matching function.
+            // This makes sure we use the reference assigned to these two reports,
+            // rather than accidentally getting the reference from another match.
+            // The same reference is saved on the original reports so that
+            // staff can find the accepted copies when returning the item.
+            const matchingId = areAccepted.matchingId;
 
             // Mark the original item and report as matched with each other.
             // Without this they'd keep showing up as open on the Found items,
             // Lost reports and Matches pages.
-            await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
+            // Update the original found item and keep the result
+            // so we can check whether MongoDB found the item.
+            const updatedStaffReport = await StaffForm.StaffModel.findByIdAndUpdate(originalStaffId, {
                 status: "matched",
                 matched_with_document_id: originalClientId,
                 matching_id: matchingId
             });
-            await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
+
+            // Update the original customer report using the
+            // same matching reference as the found item.
+            const updatedClientReport = await ClientForm.ClientModel.findByIdAndUpdate(originalClientId, {
                 status: "matched",
                 matched_with_document_id: originalStaffId,
                 matching_id: matchingId
             });
 
+            // MongoDB returns null if a report could not be found.
+            // Stop here if either report was missing so the customer
+            // does not receive an incorrect match confirmation email.
+            if (!updatedStaffReport || !updatedClientReport) {
+                return response.status(500).json({
+                    message: "Could not update both matched reports."
+                });
+            }
+
+
+            // Send the confirmation email after both original reports
+            // have been updated to show that they are matched.
+            try {
+
+                // Find the venue using its unique ID so we get
+                // the correct venue and its contact email.
+                const venue = await Venue.findOne({
+                    id: clientDocument.venueId
+                });
+
+                // Only send the email if the venue exists and
+                // the customer has provided an email address.
+                if (venue && clientDocument.email) {
+
+                    // Send the matching reference and collection
+                    // instructions to the customer's email address.
+                    await sendMatchConfirmationEmail(
+                        clientDocument,
+                        venue,
+                        matchingId
+                    );
+
+                } else {
+
+                    // Log that the email was skipped because
+                    // the venue or customer email was missing.
+                    console.error(
+                        "Match confirmation email skipped for reference:",
+                        matchingId
+                    );
+                }
+
+            } catch (emailError) {
+
+                // If sending the email fails, the match should
+                // still remain successful in the database.
+                // Log the error and continue with the response.
+                console.error(
+                    "Failed to send match confirmation email for reference:",
+                    matchingId,
+                    emailError.message
+                );
+            }
+
             response.status(200).json({
+                matching_ref_number: matchingId,
                 message: "Items have been successfully accepted. "
             });
         }
@@ -341,6 +432,26 @@ const staffRejectReports = async (request, response) => {
     try {
         // Gets the documents from the body object.
         const body = request.body || {};
+
+        // Check the report type before changing the database.
+        if (body.document_type !== 'staff_form' && body.document_type !== 'client_form') {
+            return response.status(400).json({ message: 'Invalid document type.' });
+        }
+        // Check that the URL refers to the report being rejected.
+        const expectedId = body.document_type === "staff_form"
+            ? body.staff_document_id
+            : body.client_document_id;
+
+        const expectedUserType = body.document_type === "staff_form"
+            ? "staff"
+            : "client";
+
+        if (request.params.user_type !== expectedUserType ||
+            String(request.params.id) !== String(expectedId)) {
+            return response.status(400).json({
+                message: "Report ID or type does not match the URL."
+            });
+        }
         const clientDocument = await ClientForm.ClientModel.findById(body.client_document_id);
         const staffDocument = await StaffForm.StaffModel.findById(body.staff_document_id);
 
@@ -358,28 +469,25 @@ const staffRejectReports = async (request, response) => {
 
         const hasMadeNonCompatible = await matchingControllers.makeIncompatible(clientDocument, staffDocument);
 
-        if (!hasMadeNonCompatible || !request.body.document_type) {
-            response.status(404).json({
-                message: "Items have not been made incompatible or document type not specified. "
+        if (!hasMadeNonCompatible) {
+            return response.status(500).json({
+                message: "Could not reject the match."
             });
         }
-        else {
-            // Does the get request again, but with rejected id array should make opposite documents with the array incompatible.
-            if (request.body.document_type === "staff_form") {
-                await staffGetSingleItem(request, response);
-            }
-            else if (request.body.document_type === "client_form") {
-                await clientFormControllers.clientGetSingleItem(request, response);
-            }
-            console.log("Items have been rejected! ");
-        }
+
+        // The frontend removes the rejected match from the page.
+        response.status(200).json({
+            message: "Match rejected successfully."
+        });
+
+        console.log("Items have been rejected!");
     }
     catch (error) {
         console.log(error);
 
-        // Sends json error.
-        response.status(404).json({
-            message: error.message
+        // Return a server error if the rejection fails unexpectedly.
+        response.status(500).json({
+            message: "Could not reject the match."
         });
     }
 }
@@ -399,53 +507,165 @@ const staffSetReturned = async (request, response) => {
     try {
         const item = await StaffForm.StaffModel.findById(request.params.id);
 
-        // Staff can only change items from their own venue (request.account comes from requireLogin).
+        // Staff can only return items belonging to their own venue.
         if (!item || !isFromVenue(item, request.account)) {
             return response.status(404).json({
                 message: "Item not found. "
             });
         }
 
+        // Stop staff from returning the same item twice.
         if (item.status === "returned") {
             return response.status(400).json({
                 message: "This item has already been returned. "
             });
         }
 
-        // It has to be matched with a lost report first, so we know who it went back to.
-        if (item.matched_with_document_id === undefined || item.matched_with_document_id === null) {
+        // Make sure a match has been approved before returning
+        // the item so we know which customer it belongs to.
+        if (item.status !== "matched" ||
+            item.matched_with_document_id === undefined ||
+            item.matched_with_document_id === null) {
             return response.status(400).json({
                 message: "Approve a match for this item first. "
             });
         }
 
+        // Find the original customer report before changing
+        // anything in the database.
+        const customerReport = await ClientForm.ClientModel.findById(
+            item.matched_with_document_id
+        );
+
+        // Make sure the linked customer report belongs to
+        // the same venue as the staff member and found item.
+        if (!customerReport ||
+            !isFromVenue(customerReport, request.account)) {
+            return response.status(404).json({
+                message: "Matched customer report not found. "
+            });
+        }
+
+        // Check that both reports are linked to each other.
+        // This prevents returning an unrelated customer report.
+        if (customerReport.status !== "matched" ||
+            customerReport.matched_with_document_id !== item._id ||
+            customerReport.matching_id !== item.matching_id) {
+            return response.status(400).json({
+                message: "The matched reports do not agree. "
+            });
+        }
+
         const returnedDate = new Date();
 
-        // 1. The found item
-        await StaffForm.StaffModel.findByIdAndUpdate(item._id, {
-            status: "returned",
-            returned_date: returnedDate
-        });
+        // Only update the found item if it is still matched.
+        // This helps prevent two return requests from processing
+        // the same item and sending two confirmation emails.
+        const updatedItem = await StaffForm.StaffModel.findOneAndUpdate(
+            {
+                _id: item._id,
+                venueId: item.venueId,
+                status: "matched"
+            },
+            {
+                status: "returned",
+                returned_date: returnedDate
+            }
+        );
 
-        // 2. The lost report it was matched with
-        await ClientForm.ClientModel.findByIdAndUpdate(item.matched_with_document_id, {
-            status: "returned"
-        });
+        if (!updatedItem) {
+            return response.status(400).json({
+                message: "This item could not be returned. "
+            });
+        }
 
-        // 3. Their copies in accepted_forms. Items approved before matching_id was
-        //    saved on them won't have one, so this part is skipped for those.
-        if (item.matching_id !== undefined && item.matching_id !== null) {
-            await AcceptForm.AcceptModel.updateMany(
-                { "matching_id": item.matching_id },
-                { $set: { "status": "returned" } }
+        // Update the original customer report to show that
+        // the lost item has now been returned.
+        const updatedCustomer = await ClientForm.ClientModel.findOneAndUpdate(
+            {
+                _id: customerReport._id,
+                venueId: item.venueId,
+                status: "matched"
+            },
+            {
+                status: "returned"
+            }
+        );
+
+        // Do not send a confirmation email if the customer's
+        // report could not be updated successfully.
+        if (!updatedCustomer) {
+            return response.status(500).json({
+                message: "Could not update the customer report. "
+            });
+        }
+
+        // Update the accepted copies using both the matching
+        // reference and venue ID to protect other venues' reports.
+        // Older reports may not have a matching reference.
+        if (item.matching_id !== undefined &&
+            item.matching_id !== null) {
+
+            const acceptedResult = await AcceptForm.AcceptModel.updateMany(
+                {
+                    matching_id: item.matching_id,
+                    venueId: item.venueId
+                },
+                {
+                    $set: { status: "returned" }
+                }
+            );
+
+            // Each match should have two accepted reports:
+            // the customer report and the staff report.
+            if (acceptedResult.matchedCount !== 2) {
+                return response.status(500).json({
+                    message: "Could not update both accepted reports. "
+                });
+            }
+        }
+
+        // Send the final confirmation email only after
+        // the database updates have been completed.
+        try {
+            const venue = await Venue.findOne({
+                id: item.venueId
+            });
+
+            // We need both the venue details and the customer's
+            // email address before sending the notification.
+            if (venue && customerReport.email) {
+
+                await sendReturnedConfirmationEmail(
+                    customerReport,
+                    venue,
+                    item.matching_id
+                );
+
+            } else {
+                console.error(
+                    "Returned confirmation email skipped for item:",
+                    item._id
+                );
+            }
+
+        } catch (emailError) {
+
+            // An email failure should not undo the return.
+            // The item has already been returned successfully
+            // and its status has been updated in the database.
+            console.error(
+                "Failed to send returned confirmation email:",
+                item._id,
+                emailError.message
             );
         }
 
         response.status(200).json({
             message: "Item has been marked as returned. "
         });
-    }
-    catch (error) {
+
+    } catch (error) {
         console.log(error);
 
         response.status(500).json({
@@ -467,76 +687,108 @@ const staffSetReturned = async (request, response) => {
 const GRACE_DAYS = 7;
 const ONE_DAY = 24 * 60 * 60 * 1000;   // one day in milliseconds
 
+
 async function expireDocuments() {
     try {
-        // Adds new field for the expired forms collection.
-        StaffForm.StaffModel.schema.add({
-            "former_staff_form_id": {
-                type: Number
-            }
-        });
-
-        // Go through every venue, because each one can have its own retention time.
+        // Get all venues from the database.
+        // Each venue may have a different number of days for keeping lost items.
         const venues = await Venue.find();
+
+        // This array will hold all the staff reports that need to expire.
         let documents = [];
 
+        // Check the lost items belonging to each venue.
         for (const venue of venues) {
+
+            // Get the venue's retention period.
+            // Use 90 days if the venue does not have one set.
+            // Add 7 extra days as a grace period.
             const days = (venue.retentionDays || 90) + GRACE_DAYS;
+
+            // Calculate the oldest date an item can have before it expires.
             const cutOff = new Date(Date.now() - days * ONE_DAY);
 
-            // This venue's items that are older than the cut-off and still waiting for an owner.
-            // venueQuery also finds older items that only have the venue's name saved.
+            // Find items from this venue that:
+            // 1. Were found before the cut-off date.
+            // 2. Have not already been matched or returned.
+            // Only include reports belonging to this venue using its unique venue ID.
             const venueItems = await StaffForm.StaffModel.find({
                 $and: [
-                    venueQuery({ venueId: venue.id, venueName: venue.name }),
-                    // "date" is the day the item was found. The Kept too long page counts from this too.
+                    venueQuery({
+                        venueId: venue.id,
+                        venueName: venue.name
+                    }),
                     { "date": { $lt: cutOff } },
                     { "status": { $nin: ["matched", "returned"] } }
                 ]
             }).lean();
 
+            // Add this venue's expired items to our list.
             documents = documents.concat(venueItems);
         }
 
-        // If no documents, return.
-        if (documents.length<=0) {
-            console.log("No documents to expire. ");
+        // Stop if there are no items that need to expire.
+        if (documents.length <= 0) {
+            console.log("No documents to expire.");
             return;
         }
 
-        const recentDocument = await ExpireForm.ExpireModel.findOne().sort({"_id": -1});
-        let id = recentDocument ? recentDocument._id+1 : 0;
+        // Find the most recent expired report.
+        // We use its ID to work out the next available ID.
+        const recentDocument = await ExpireForm.ExpireModel
+            .findOne()
+            .sort({ "_id": -1 });
 
-        // For the deletion of staff documents in staff schema.
+        let id = recentDocument ? recentDocument._id + 1 : 0;
+
+        // Keep the original staff report IDs in this array.
+        // We will use these IDs to remove the originals after copying them.
         let ids = [];
 
-        /*
-            Puts all local documents id into array.
-            Sets former staff form an id before sending the local documents to another collection.
-            Applies new id to the local documents
-         */
-        for (let i = 0; i<documents.length; i++) {
-            ids[i] = documents[i]._id;
-            documents[i].former_staff_form_id = documents[i]._id;
-            documents[i]._id = id;
-            id++
-        }
-        console.log(documents.length + " found item(s) moved to the expired collection. ");
+        // Record the time when these items are being expired.
+        const expiredOn = new Date();
 
-        // Copy them into the expired collection FIRST, then delete them,
-        // so nothing is lost if the copy fails.
+        // Prepare each report before moving it to the expired collection.
+        for (let i = 0; i < documents.length; i++) {
+
+            // Save the original staff report ID for deletion later.
+            ids[i] = documents[i]._id;
+
+            // Keep the original reference number.
+            // The expired-items page uses this to display "Ref #".
+            documents[i].former_staff_form_id = documents[i]._id;
+
+            // Save the date and time the item expired.
+            // The expired-items page uses this to show the expiry date.
+            documents[i].sent_on = expiredOn;
+
+            // Give the expired copy a new ID.
+            // This avoids using the original staff report ID.
+            documents[i]._id = id;
+
+            // Increase the ID for the next expired report.
+            id++;
+        }
+
+        // Copy the reports into the expired collection first.
+        // If copying fails, the original staff reports are not deleted.
         await StaffForm.ExpireModel.insertMany(documents);
 
-        // Deletes all items using each _id element of array.
+        // Only delete the original staff reports after copying succeeds.
         await StaffForm.StaffModel.deleteMany({
-            "_id" : ids
+            "_id": { $in: ids }
         });
 
-    }
-    catch (error) {
-        console.log(error);
+        console.log(
+            documents.length + " item(s) moved to the expired collection."
+        );
+
+    } catch (error) {
+        // Display any errors so we can investigate what went wrong.
+        console.log("Error while expiring staff reports:", error);
     }
 }
+
 
 module.exports = {
     staffGetAllItems,

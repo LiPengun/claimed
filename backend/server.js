@@ -1,5 +1,4 @@
 
-
 /*
     SERVER OPERATIONS
 
@@ -9,13 +8,21 @@
  */
 
 // Make a config.env file and make the environment variables necessary for the project to work.
-// Read the readme.txt
 const dotenv = require("dotenv");
 const mongoose = require("mongoose");
+const path = require("path");
 
-const app = require("./app");
+const app = require(path.join(__dirname, "app"));
 
-dotenv.config({ path: "../config.env" });
+// Development uses the local config files.
+if (process.env.NODE_ENV === "development") {
+    console.log("Running development mode");
+    dotenv.config({path: path.join(__dirname, "../config.env")});
+}
+else if (process.env.NODE_ENV === "production") {
+    console.log("Running production mode");
+    // All env vars for deployment are manually set on the hosted server.
+}
 
 const DB_URL = process.env.DB_URL;
 const DB_NAME = process.env.DB_NAME;

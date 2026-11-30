@@ -10,63 +10,18 @@
  */
 
 const fs = require("fs");
-const jsonControllers = require("./json-controllers");
-const homePage = fs.readFileSync("../frontend/home.html", "utf-8");
-const lostItemsArray = JSON.parse(fs.readFileSync("../backend/database/lost-items.json", "utf-8")); // Parse json to js object array. lostItemsArray is an array of multiple json data.
-const dummyPage = fs.readFileSync("../frontend/dummy-data-page.html", "utf-8"); // THIS PAGE IS ONLY A PROTOTYPE PAGE FOR SHOWING DATA.
-const prototypeItemsArrayHtml = fs.readFileSync("../frontend/items_code/items-list.html", "utf-8"); // Modulated html code. All Items Detail showcase.
-const prototypeItemHtml = fs.readFileSync("../frontend/items_code/item-details.html", "utf-8"); // Modulated html code. Single Item Detail showcase.
+const path = require("path");
+//const homePage = fs.readFileSync("../frontend/home.html", "utf-8");
+
+// file path looks like this lol /group19/frontend/home.html (after back pedaling /controllers and /backend into root).
+const homePage = fs.readFileSync(path.join(__dirname, "../../frontend/home.html"), "utf-8");
+// console.log(path.join(__dirname, "../../frontend/"));
 
 // Sending homepage functionality.
 const getHome = (request, response) =>{
     response.status(200);
     response.setHeader("Content-Type", "text/html");
     response.end(homePage);
-}
-
-// // Folder that holds the html pages.
-// // const FRONTEND = path.join(__dirname, "../frontend");
-// // TODO: Remove or edit function? Sends a static page using static htmls. Cannot send edited html files through variables.
-// // Sends an html page. If the page hasn't been made yet, sends a 404 instead of crashing.
-// function sendPage(response, fileName) {
-//     fs.readFile(path.join(FRONTEND, fileName), "utf-8", (error, page)=>{
-//         if (error) {
-//             response.statusCode = 404;
-//             response.end("404: Page not found! ");
-//         }
-//         else {
-//             response.statusCode = 200;
-//             response.setHeader("Content-Type", "text/html; charset=utf-8");
-//             response.end(page);
-//             console.log("received");
-//         }
-//     });
-// }
-
-/*
-    lost js object array maps all (json) objects inside it, replaces the modulated code string with the json data.
-    The variable is a string of all modulated code strings mapped together, each replaced with a json object from the jsob array.
-*/
-function documentArrayToHtml(jsObjectArray) {
-    try {
-        // mapping of json objects.
-        const completedItemsArrayHtml = jsObjectArray.map((jsonObject) => {
-            // replace modulated code string placeholder with json object, one per json array.
-            return jsonControllers.replacePlaceholders(prototypeItemsArrayHtml, jsonObject);
-        });
-        // Uses the prototype page, and inputs the updated modulated page over the "{{%%PLACEHOLDER%%}}
-        return dummyPage.replace("{{%%PLACEHOLDER%%}}", completedItemsArrayHtml);
-    }
-    catch (error) {
-        console.log(error);
-    }
-}
-
-// Replaces all the placeholders in a prototype html with object elements.
-function documentToHtml (jsObject) {
-    const completeItemString = jsonControllers.replacePlaceholders(prototypeItemHtml, jsObject);
-    // Uses the prototype page, and inputs object elements over the "{{%%PLACEHOLDER%%}}"
-    return dummyPage.replace("{{%%PLACEHOLDER%%}}", completeItemString);
 }
 
 /*  Page document array pagination. Limits how many objects are shown at a time.
@@ -115,7 +70,5 @@ async function paginateDocuments(allDocuments, limit = 10, index = 0) {
 module.exports = {
     getHome,
     paginateDocuments,
-    documentArrayToHtml,
-    documentToHtml
 }
 

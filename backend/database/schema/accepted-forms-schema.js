@@ -28,9 +28,10 @@ const acceptedFormSchema = new mongoose.Schema({
     "status" : {
         type: String
     },
+    // Save the date and time when a matched record is created.
     "matched_on": {
         type: Date,
-        default: Date.now(),
+        default: Date.now
     }
 });
 

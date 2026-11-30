@@ -479,7 +479,7 @@ async function updateVenue(adminId, details) {
         };
     }
 
-    const fields = ["name", "type", "address", "city", "eircode", "phone", "retentionDays", "locations"];
+    const fields = ["name", "type", "address", "city", "eircode", "phone", "contactEmail", "retentionDays", "locations"];
     const changes = {};
 
     for (const field of Object.keys(details)) {
@@ -488,6 +488,35 @@ async function updateVenue(adminId, details) {
                 success: false,
                 message: "Cannot update field: " + field
             };
+        }
+
+        // Check the contact email before saving it.
+        // Customers will reply to this address to arrange
+        // a collection time with the venue's staff.
+        if (field === "contactEmail") {
+            if (typeof details[field] !== "string") {
+                return {
+                    success: false,
+                    message: "Invalid contact email"
+                };
+            }
+
+            // Remove extra spaces and convert the email to lowercase.
+            const contactEmail = details[field].trim().toLowerCase();
+
+            // Allow an empty address for venues that haven't set one up.
+            // If an email is provided, check that the format is valid.
+            if (contactEmail !== "" &&
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+                return {
+                    success: false,
+                    message: "Please enter a valid contact email address"
+                };
+            }
+
+            // Store the checked email with the other venue changes.
+            changes[field] = contactEmail;
+            continue;
         }
 
         // Item retention is a number of days, not text, so it's checked on its own

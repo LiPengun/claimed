@@ -49,6 +49,13 @@ const clientFormSchema = new mongoose.Schema({
     "device_has_case": {
         type: String
     },
+    // Colour and design of the device case, if it has one.
+    "device_case_colour": {
+        type: String
+    },
+    "device_case_design": {
+        type: String
+    },
     "device_case_other": {
         type: String
     },
@@ -245,7 +252,18 @@ const clientFormSchema = new mongoose.Schema({
     "other_material_other": {
         type: String
     },
-    "other_features_other": {
+
+    // Stores any extra details the customer enters about their lost item.
+    // The field name must match the input in report.html, otherwise
+    // Mongoose will ignore the value when creating the report.
+    "other_features": {
+        type: String
+    },
+
+    // Store the path to the photo uploaded by the customer.
+    // This field is optional because customers can submit
+    // lost item reports without including a photograph.
+    "image": {
         type: String
     },
 
@@ -305,8 +323,13 @@ const clientFormSchema = new mongoose.Schema({
     },
 
     // For entering deletion timer.
-    "to_be_deleted" : {
+    "to_be_deleted": {
         type: Boolean
+    },
+
+    // Save the date and time when a customer report is matched with a staff report.
+    "matched_on": {
+        type: Date
     }
 });
 
