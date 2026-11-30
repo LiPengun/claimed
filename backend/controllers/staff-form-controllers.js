@@ -43,15 +43,15 @@ const login = require("../auth/require-login");
 const staffGetAllItems = async (request, response)=>{
     try {
         // Gets all documents from the logged-in person's venue (request.account comes from requireLogin).
-        const items = await StaffForm.StaffModel.find(venueQuery(request.account)).sort({_id: -1}); // document in bson.
-        if (!items) {
+        const itemsDocuments = await StaffForm.StaffModel.find(venueQuery(request.account)).sort({_id: -1}); // document in bson.
+        if (!itemsDocuments) {
             throw new Error ("Could not get any found items! ");
         }
         else {
             // Sens all documents of staff submitted forms.
             response.status(200).json({
                 data: {
-                    itemsReports: items
+                    itemsReports: itemsDocuments
                 }
             });
 
