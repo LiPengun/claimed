@@ -44,7 +44,7 @@ const venueControllers = require("../controllers/venue-controllers");
 // ==========================================================
 // GENERAL ROUTES
 // ==========================================================
-router.get("/", generalControllers.getHome); // Display the
+router.get("/", generalControllers.getHome); // Display the home screen.
 router.post("/api/contact", contactControllers.getContact); // Receives messages sent from the Contact Us form.
 
 // ==========================================================
