@@ -9,7 +9,7 @@
     - The scripts at the bottom (js/staff-common.js, then js/staff-reports.js) ask the backend:
         GET /api/auth/me       -> who is logged in (staff OR admin)
         GET /api/venues/:id    -> the venue's name for the sidebar
-        GET /report/get        -> every lost report (NEEDS ADDING TO routes.js)
+        GET /client/item/get/all        -> every lost report (NEEDS ADDING TO routes.js)
         GET /matched/get/all -> reports staff have confirmed (for the
                                   Matched / Returned statuses)
     - If nobody is logged in, it sends you back to staff-login.html.

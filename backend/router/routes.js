@@ -25,7 +25,7 @@ const venueQR = require("../qr/venue-qr"); // Import the QR code generator.
 // ==========================================================
 const Venue = require("../database/schema/venue-schema"); // Import the Venue model to find venues in MongoDB.
 const StaffForm = require("../database/schema/staff-form-schema"); // Import the found items model (used by GET /staff/item/get/all below).
-const ClientForm = require("../database/schema/client-form-schema"); // Import the lost reports model (used by GET /report/get below).
+const ClientForm = require("../database/schema/client-form-schema"); // Import the lost reports model (used by GET /client/item/get/all below).
 
 // ==========================================================
 // CONTROLLERS
@@ -99,7 +99,7 @@ router.get("/staff/matches", login.requireLogin, staffFormControllers.staffGetMa
 // ==========================================================
 // CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
-router.get("/client/get/item/all", login.requireLogin, clientFormControllers.clientGetAllItems);
+router.get("/client/item/get/all", login.requireLogin, clientFormControllers.clientGetAllItems);
 router.post("/client/item/post", generalControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Submit a customer lost item report with or without a photo.
 router.post("/report.html", generalControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Support submissions directly from the report.html page.
 router.patch("/client/item/patch/:id", login.requireLogin, clientFormControllers.clientPatchItem); // Edit and delete a lost report: staff only, and only their own venue's reports.

@@ -25,7 +25,7 @@ const customerEmailService = require("../auth/customer-email-service");
 
 
 /*
-    GET /client/get/item/all
+    GET /client/item/get/all
 
     Sends the lost reports from the logged-in person's venue as JSON.
     Used by the Lost reports page (staff/reports.html).

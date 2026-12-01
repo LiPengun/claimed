@@ -9,7 +9,7 @@
 
     HOW TO USE IT
     - Put requireLogin in front of a route's controller:
-          router.get("/client/get/item/all", requireLogin, myController);
+          router.get("/client/item/get/all", requireLogin, myController);
       If nobody is logged in the request stops with a 401 error.
       If someone is logged in, the controller can use request.account:
           { id, venueId, email, role, venueName }

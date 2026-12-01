@@ -6,7 +6,7 @@
    (report.html), in the same style as the Found items table.
 
    WHERE THE DATA COMES FROM
-   1. GET /report/get           -> every lost report (client_submitted_forms).
+   1. GET /client/item/get/all           -> every lost report (client_submitted_forms).
                                    NEEDS ADDING TO THE BACKEND (routes.js),
                                    same as GET /item/get but for ClientForm.ClientModel.
                                    Reply shape: { data: { reports: [ ...reports ] } }
@@ -40,7 +40,7 @@ async function loadPage() {
 
     // Ask for both lists at the same time
     const [reports, confirmed] = await Promise.all([
-        getJson("/client/get/item/all", data => data.data.reports),
+        getJson("/client/item/get/all", data => data.data.reports),
         getJson("/matched/get/all", data => data.allAcceptedForms)
     ]);
 
@@ -54,7 +54,7 @@ async function loadPage() {
 
     if (reports === null) {
         // The backend route isn't there yet, so we can only show confirmed reports
-        showPageMessage("Only confirmed reports are shown. Open reports need the GET /report/get route in backend/router/routes.js.");
+        showPageMessage("Only confirmed reports are shown. Open reports need the GET /client/item/get/all route in backend/router/routes.js.");
         allReports = confirmedReports.map(report => withStatus(report, report));
     } else {
         // Give every open report its status, using its confirmed copy if there is one
