@@ -9,7 +9,6 @@
 */
 
 const express = require("express"); // Import Express to create the router.
-const path = require("path"); // Used to locate uploaded photographs on the server.
 const router = express.Router();
 
 // ==========================================================
@@ -18,14 +17,6 @@ const router = express.Router();
 const login = require("../auth/require-login"); // Login check for staff-only routes, and the "only my venue" filter.
 const upload = require("../uploads/photo-upload"); // Handles photos uploaded with the staff found-item form.
 const authRoutes = require("../auth/auth-routes"); // Import authentication controllers and routes.
-const venueQR = require("../qr/venue-qr"); // Import the QR code generator.
-
-// ==========================================================
-// SCHEMAS
-// ==========================================================
-const Venue = require("../database/schema/venue-schema"); // Import the Venue model to find venues in MongoDB.
-const StaffForm = require("../database/schema/staff-form-schema"); // Import the found items model (used by GET /staff/item/get/all below).
-const ClientForm = require("../database/schema/client-form-schema"); // Import the lost reports model (used by GET /client/item/get/all below).
 
 // ==========================================================
 // CONTROLLERS
@@ -35,7 +26,6 @@ const generalControllers = require("../controllers/general-controllers");
 const clientFormControllers = require("../controllers/client-form-controllers");
 const acceptedFormControllers = require("../controllers/accept-form-controllers");
 const expireFormControllers = require("../controllers/expire-form-controllers");
-const matchingControllers = require("../controllers/matching-controllers");
 const contactControllers = require("../controllers/contact-controllers");
 const venueControllers = require("../controllers/venue-controllers");
 

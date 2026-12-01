@@ -1,5 +1,5 @@
 /*
-    VENU SCHEMA
+    VENUE SCHEMA
  */
 const mongoose = require("mongoose");
 
