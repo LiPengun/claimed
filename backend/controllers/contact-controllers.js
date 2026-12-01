@@ -94,8 +94,70 @@ const postContact = async (request, response) => {
     }
 }
 
+const replyOneMessage = async (request, response) => {
+    try {
+        const reply = (request.body || {}).reply;
+
+        // The reply needs some text, and not too much
+        if (typeof reply !== "string" || !reply.trim()) {
+            return response.status(400).json({
+                message: "Please write a reply."
+            });
+        }
+        if (reply.length > 2000) {
+            return response.status(400).json({
+                message: "Your reply is too long."
+            });
+        }
+
+        // Find the message. Searching by venueId too means you can't reply to another venue's messages.
+        const contact = await Contact.ContactModel.findOne({
+            _id: request.params.id,
+            venueId: request.account.venueId
+        });
+
+        if (!contact) {
+            return response.status(404).json({
+                message: "Message not found"
+            });
+        }
+
+        // Try to email the reply. In development (NODE_ENV=development) or with no
+        // email key set up we skip it, the same as the password reset emails do.
+        let emailed = false;
+        if (process.env.NODE_ENV !== "development" && process.env.RESEND_API_KEY) {
+            try {
+                await sendContactReply(contact, reply.trim(), request.account.email);
+                emailed = true;
+            } catch (error) {
+                console.error("Could not email the reply:", error.message);
+            }
+        }
+
+        // Save the reply either way, so the venue can see what was said
+        contact.replied = true;
+        contact.reply = reply.trim();
+        contact.replied_by = request.account.email;
+        contact.replied_on = new Date();
+        contact.reply_emailed = emailed;
+        await contact.save();
+
+        return response.status(200).json({
+            message: contact,
+            emailed: emailed
+        });
+    } catch (error) {
+        // A badly formed id also ends up here.
+        console.error("Error replying to message:", error);
+        return response.status(500).json({
+            message: "Could not save the reply"
+        });
+    }
+}
+
 
 module.exports = {
     getContact,
-    postContact
+    postContact,
+    replyOneMessage
 }
