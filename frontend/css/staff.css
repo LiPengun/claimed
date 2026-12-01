@@ -615,6 +615,56 @@
     cursor: default;
 }
 
+/* Each of the three tables is a set height, and you scroll inside it
+   when it has more items than fit. Stops one long list pushing the
+   other two way down the page. */
+.kept-stack .table-scroll {
+    max-height: 340px;           /* about 5 rows; shorter tables just stay short */
+    overflow-y: auto;
+}
+
+/* A white fade over the bottom of a table that has more rows below,
+   so it's clear the list carries on. js/staff-kept-too-long.js adds
+   the "has-more" class, and takes it off once you reach the bottom. */
+.kept-stack .table-card {
+    position: relative;          /* so the fade below sits inside the card */
+}
+
+.kept-stack .table-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    background: linear-gradient(rgba(255, 255, 255, 0), white);
+    pointer-events: none;        /* clicks go through the fade to the buttons underneath */
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.kept-stack .table-card.has-more::after {
+    opacity: 1;
+}
+
+/* "↓ Scroll inside the table to see all 12 items", under the table */
+.scroll-hint {
+    margin: 8px 0 0;
+    color: var(--orange);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* Column headings stay stuck at the top of the table while you scroll */
+.kept-stack th {
+    position: sticky;
+    top: 0;
+    z-index: 1;                  /* keeps the headings on top of the rows going under them */
+    border-bottom: none;
+    box-shadow: inset 0 -1px 0 var(--border);   /* the line under the headings (a normal border disappears when it's sticky) */
+}
+
 /* "View" and "Remove" on the right of each row */
 .row-actions {
     text-align: right;
@@ -842,6 +892,58 @@
     gap: 16px;
 }
 
+/* ---------- The small match cards ----------
+   Each card is a <button> (so it can be clicked or opened with the keyboard),
+   so the button look the browser gives it has to be reset first. */
+.match-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Orange edge when you hover over a card or Tab to it */
+.match-card:hover,
+.match-card:focus-visible {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+    outline: none;
+}
+
+/* Small square with the item's photo, or its icon if it has no photo */
+.match-thumb {
+    width: 52px;
+    height: 52px;
+    flex: none;                    /* stops it getting squashed */
+    display: flex;                 /* these 3 lines centre the icon */
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--orange-light);
+    font-size: 24px;
+    overflow: hidden;
+}
+
+.match-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;    /* fills the square without stretching the photo */
+}
+
+/* "View ›" on the far right */
+.match-view {
+    flex: none;
+    color: var(--orange);
+    font-size: 13px;
+    font-weight: 600;
+}
+
 /* Orange outline on the card you came to from "Review claim" */
 .match-card.highlight {
     border-color: var(--orange);
@@ -931,6 +1033,82 @@
     cursor: wait;
 }
 
+/* ---------- The match popup ---------- */
+.match-popup {
+    width: min(900px, 94vw);
+    max-height: 90vh;
+    padding: 0;                    /* the white box inside does the padding */
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    color: var(--text);
+}
+
+/* The dark see-through background behind the popup */
+.match-popup::backdrop {
+    background: rgba(17, 24, 39, 0.5);
+}
+
+/* Title bar at the top, then the match underneath scrolls if it's long */
+.match-popup-box {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+}
+
+.match-popup-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.match-popup-top h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+/* The × button */
+#match-popup-close {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--grey);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#match-popup-close:hover {
+    background: #f3f4f6;
+    color: var(--text);
+}
+
+.match-popup-body {
+    padding: 20px;
+    overflow-y: auto;              /* scroll inside the popup, not the page behind it */
+}
+
+/* Reject and Approve stay stuck to the bottom of the popup while the
+   details scroll, so you never have to scroll down to find them.
+   (-20px cancels out the popup body's padding, so it sits right at the edge.) */
+.match-popup .match-actions {
+    position: sticky;
+    bottom: -20px;
+    margin: 16px -20px -20px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: white;
+}
+
+/* Stop the page behind scrolling while the popup is open */
+body:has(.match-popup[open]) {
+    overflow: hidden;
+}
+
 /* Phones and small laptops: item and report stacked, buttons full width */
 @media (max-width: 800px) {
     .compare-grid {
@@ -939,6 +1117,28 @@
 
     .match-actions .btn {
         flex: 1;
+    }
+}
+
+/* Phones: the popup fills the whole screen, and the refs line on the cards is hidden to save space */
+@media (max-width: 600px) {
+    .match-popup {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100%;
+        max-height: 100%;
+        margin: 0;
+        border-radius: 0;
+    }
+
+    .match-popup-box {
+        height: 100%;
+        max-height: 100%;
+    }
+
+    .match-card .match-meta,
+    .match-view {
+        display: none;
     }
 }
 
@@ -960,4 +1160,209 @@
 #mark-returned:disabled {
     opacity: 0.5;
     cursor: wait;
+}
+
+
+/* ==========================================================
+   MESSAGES PAGE  (staff/messages.html)
+   Contact Us messages sent to the venue, one card each,
+   with the reply box or the reply that was sent underneath.
+   ========================================================== */
+
+/* All / Not replied / Replied buttons, on the right of the panel title */
+.message-filters {
+    display: flex;
+    gap: 6px;
+}
+
+.filter-button {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: white;
+    color: var(--grey);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* The filter that's picked goes orange */
+.filter-button.active {
+    border-color: var(--orange);
+    background: var(--orange-light);
+    color: var(--orange);
+}
+
+/* Space under the green/red message at the top */
+#page-message {
+    margin-top: 12px;
+}
+
+/* The list of cards (no bullet points) */
+.message-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+}
+
+.message-card {
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    border-radius: 10px;
+}
+
+/* Orange line down the left = still needs a reply */
+.message-card.not-replied {
+    border-left-color: var(--orange);
+}
+
+/* Avatar, name and email, date and status on one line */
+.message-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.message-top .avatar {
+    width: 34px;
+    height: 34px;
+}
+
+/* Name on top, email underneath. Takes up the space in the middle. */
+.message-from {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.message-email {
+    color: var(--grey);
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.message-date {
+    color: var(--grey);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* The message itself. pre-wrap keeps the new lines the person typed. */
+.message-text {
+    margin: 12px 0 8px;
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+/* Reply and Delete under the message */
+.message-actions {
+    display: flex;
+    gap: 6px;
+    margin-left: -8px;   /* lines the text buttons up with the message text */
+}
+
+/* ---------- The reply box (before replying) ---------- */
+.reply-form {
+    margin: 4px 0 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.reply-form label {
+    display: block;
+    font-weight: 600;
+}
+
+/* Same look as the other text boxes */
+.reply-form textarea {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;   /* can be made taller, but not wider */
+}
+
+.reply-form textarea:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-light);
+}
+
+.reply-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+/* <button>s don't get the link button styles by default */
+.reply-buttons .btn {
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.reply-buttons .btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ---------- The reply that was sent (after replying) ---------- */
+/* Pale orange box, indented a bit so it looks like an answer to the message above */
+.reply-box {
+    margin: 4px 0 8px 20px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--orange-light);
+}
+
+/* "Reply from staff@venue.ie · 25 Nov 2026, 10:30" */
+.reply-label {
+    color: #c2410c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.reply-text {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+/* Only shown if the reply was saved but not emailed */
+.reply-warning {
+    margin: 8px 0 0;
+    color: #c2410c;
+    font-size: 13px;
+}
+
+/* Phones: the date goes on its own line, and the filters go under the title */
+@media (max-width: 700px) {
+    .message-top {
+        flex-wrap: wrap;
+    }
+
+    .message-date {
+        width: 100%;
+        order: 4;
+    }
+
+    .panel-title:has(.message-filters) {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .reply-box {
+        margin-left: 0;
+    }
 }

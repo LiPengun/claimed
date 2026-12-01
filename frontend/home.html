@@ -33,6 +33,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- Text shown on the browser tab -->
     <title>Claimed</title>
+    <!-- The little picture in the browser tab (the SVG is sharp at any size, the PNGs are for browsers that can't use SVG icons) -->
+    <link rel="icon" href="/images/claimed-icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/images/claimed-icon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/images/claimed-icon-180.png">
 
     <!-- Inter font from Google Fonts (400 = normal, 500 = medium, 600 = semi-bold, 700 = bold) -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -47,7 +51,7 @@
          Same header as the other pages, so the site looks the same everywhere. -->
     <header class="header">
         <!-- Clicking the logo always goes back to the home page -->
-        <a href="home.html" class="logo">claimed</a>
+        <a href="home.html" class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</a>
 
         <nav class="nav">
             <!-- "#how" jumps down to the section with id="how" on this same page -->
@@ -229,7 +233,7 @@
 
     <!-- ===== FOOTER: logo, tagline, and the About / Contact links ===== -->
     <footer class="footer">
-        <span class="logo">claimed</span>
+        <span class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</span>
 
 
         <!-- Links on the right (underneath on phones).
@@ -303,9 +307,16 @@
             <!-- The contact form. class="auth-form" reuses the same input styles
                  as the register and login pages (css/style.css section 5).
                  "required" means the browser won't let you send it with that box empty.
-                 BACKEND TODO: this doesn't send anywhere yet. When there's a route
-                 for it (e.g. POST /api/contact), the script at the bottom can send it there. -->
+                 js/home.js sends it to POST /api/contact, and it shows up for the
+                 chosen venue's staff on staff/messages.html. -->
             <form class="auth-form" id="contactForm">
+                <label>
+                    Which venue is this about?
+                    <!-- js/home.js fills this in with the registered venues -->
+                    <select name="venueId" id="contactVenue" required>
+                        <option value="">Loading venues...</option>
+                    </select>
+                </label>
                 <label>
                     Your name
                     <input type="text" name="name" required>

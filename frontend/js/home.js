@@ -4,12 +4,40 @@
 
     This file handles the Contact Us form on the home page.
     When someone sends a message, it gets sent to the backend
-    and saved in MongoDB.
+    and saved in MongoDB. The venue they pick decides which venue's
+    staff see it (on staff/messages.html).
 */
 
 // Find the contact form and thank-you message on the page.
 const contactForm = document.getElementById("contactForm");
 const contactThanks = document.getElementById("contactThanks");
+const contactVenue = document.getElementById("contactVenue");
+
+// Fill the venue dropdown as soon as the page loads.
+loadContactVenues();
+
+// Gets the registered venues from the backend and adds one option for each.
+async function loadContactVenues() {
+    try {
+        const response = await fetch("/api/venues");
+        if (!response.ok) {
+            throw new Error("Could not load venues");
+        }
+
+        const data = await response.json();
+
+        contactVenue.innerHTML = '<option value="">Choose a venue</option>';
+
+        for (const venue of data.venues) {
+            const option = document.createElement("option");
+            option.value = venue.id;          // the backend needs the id
+            option.textContent = venue.name;  // the person sees the name
+            contactVenue.appendChild(option);
+        }
+    } catch (error) {
+        contactVenue.innerHTML = '<option value="">Could not load venues</option>';
+    }
+}
 
 // Runs when someone clicks the Send message button.
 contactForm.addEventListener("submit", async function (event) {
@@ -23,6 +51,7 @@ contactForm.addEventListener("submit", async function (event) {
     const name = formData.get("name");
     const email = formData.get("email");
     const message = formData.get("message");
+    const venueId = formData.get("venueId");
 
     // Get the Send message button.
     const sendButton = contactForm.querySelector('button[type="submit"]');
@@ -46,7 +75,8 @@ contactForm.addEventListener("submit", async function (event) {
             body: JSON.stringify({
                 name: name,
                 email: email,
-                message: message
+                message: message,
+                venueId: venueId
             })
         });
 

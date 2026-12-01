@@ -36,5 +36,46 @@ async function sendPasswordResetEmail(email, resetLink) {
     return true;
 }
 
-// Export the function so auth-service.js can use it
-module.exports = { sendPasswordResetEmail };
+// Sends a venue's reply to someone who used the Contact Us form.
+// Used by POST /api/contact/:id/reply in router/routes.js.
+// "contact" is the saved message (name, email, message, venue).
+async function sendContactReply(contact, replyText, staffEmail) {
+
+    // Make sure the email API key is set up
+    if (!process.env.RESEND_API_KEY) {
+        throw new Error("Resend API key is missing");
+    }
+
+    const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+            "Authorization": "Bearer " + process.env.RESEND_API_KEY,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            from: "Claimed <onboarding@resend.dev>",
+            to: [contact.email],
+            // If the person hits "Reply" in their email app, it goes to the staff member
+            reply_to: staffEmail,
+            subject: "Re: your message to " + contact.venue,
+            // Their original message goes underneath, like a normal email reply
+            text: "Hi " + contact.name + ",\n\n" +
+                  replyText + "\n\n" +
+                  contact.venue + " (via Claimed)\n\n" +
+                  "----------\n" +
+                  "Your message:\n" +
+                  contact.message
+        })
+    });
+
+    if (!response.ok) {
+        const error = await response.json();
+        console.log("Email sending failed:", error.message);
+        throw new Error("Failed to send reply email");
+    }
+
+    return true;
+}
+
+// Export the functions so other backend files can use them
+module.exports = { sendPasswordResetEmail, sendContactReply };
