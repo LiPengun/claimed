@@ -96,7 +96,7 @@ router.patch("/staff/item/patch/:id", login.requireLogin, staffFormControllers.s
 router.delete("/staff/item/delete/:id", login.requireLogin, staffFormControllers.staffDeleteItem); // Delete an item.
 
 // Staff MATCH/REJECT/RETURNED report. Every function needs json fields, except staffGetMatchingItems.
-router.patch("/staff/item/:id/match-reports", login.requireLogin, staffFormControllers.staffMatchReports)
+router.patch("/staff/item/:id/match-reports", login.requireLogin, staffFormControllers.staffMatchReports);
 router.patch("/:user_type/item/:id/reject-reports", login.requireLogin, staffFormControllers.staffRejectReports);
 router.patch("/staff/item/:id/returned", login.requireLogin, staffFormControllers.staffSetReturned);
 router.get("/staff/matches", login.requireLogin, staffFormControllers.staffGetMatchingItems);
