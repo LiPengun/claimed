@@ -20,37 +20,6 @@ const login = require("../auth/require-login"); // Login check for staff-only ro
 const upload = require("../uploads/photo-upload"); // Handles photos uploaded with the staff found-item form.
 const authRoutes = require("../auth/auth-routes"); // Import authentication controllers and routes.
 
-
-
-// Delete one message.
-router.delete("/api/contact/:id", requireLogin, async (request, response) => {
-    try {
-        const deleted = await Contact.ContactModel.findOneAndDelete({
-            _id: request.params.id,
-            venueId: request.account.venueId
-        });
-
-        if (!deleted) {
-            return response.status(404).json({
-                message: "Message not found"
-            });
-        }
-
-        return response.status(200).json({
-            message: "Message deleted"
-        });
-    } catch (error) {
-        console.error("Error deleting message:", error);
-        return response.status(500).json({
-            message: "Could not delete the message"
-        });
-    }
-});
-
-
-
-
-
 // ==========================================================
 // CONTROLLERS
 // ==========================================================
@@ -70,12 +39,15 @@ const photoControllers = require("../controllers/photo-controllers");
 // ==========================================================
 router.get("/", generalControllers.getHome); // Display the home screen.
 
+
 // ==========================================================
-// CONTACT
+// CONTACT ROUTES
 // ==========================================================
 router.get("/api/contact", login.requireLogin, contactControllers.getContact); // Get all messages for this venue.
 router.post("/api/contact", contactControllers.postContact); // Receives messages sent from the Contact Us form.
 router.post("/api/contact/:id/reply", login.requireLogin, contactControllers.replyOneMessage); // Reply to one message.
+router.delete("/api/contact/:id", login.requireLogin, contactControllers.deleteOneReply); // Delete one message.
+
 
 // ==========================================================
 // AUTHENTICATION ROUTES
@@ -87,11 +59,13 @@ router.post("/api/auth/forgot-password", authRoutes.handleAuthRequest); // Reque
 router.post("/api/auth/reset-password", authRoutes.handleAuthRequest); // Reset the password using a token.
 router.post("/api/auth/logout", authRoutes.handleAuthRequest); // Log out of the current account.
 
+
 // ==========================================================
 // VENUE ACCOUNT ROUTES
 // ==========================================================
 router.get("/api/venue", authRoutes.handleAuthRequest); // Get the logged-in venue's information.
 router.patch("/api/venue", authRoutes.handleAuthRequest); // Update the logged-in venue's information.
+
 
 // ==========================================================
 // STAFF ACCOUNT ROUTES
@@ -101,6 +75,7 @@ router.get("/api/staff", authRoutes.handleAuthRequest); // Get the venue's staff
 router.patch("/api/staff/:id/disable", authRoutes.handleAuthRequest); // Disable a staff account.
 router.delete("/api/staff/:id", authRoutes.handleAuthRequest); // Delete a staff account.
 
+
 // ==========================================================
 // PUBLIC VENUE LOOKUP AND QR CODE
 // ==========================================================
@@ -108,6 +83,7 @@ router.get("/api/venues", venueControllers.getAllVenues);
 router.get("/api/venues/:id", venueControllers.getSingleVenue);
 router.get("/api/venues/:id/qr", venueControllers.generateVenueQrCode);
 router.get("/api/venues/:id/qr/download", venueControllers.downloadVenueQrCode);
+
 
 // ==========================================================
 // STAFF ITEM ROUTES

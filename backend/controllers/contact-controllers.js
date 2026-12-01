@@ -155,9 +155,33 @@ const replyOneMessage = async (request, response) => {
     }
 }
 
+const deleteOneReply = async (request, response) => {
+    try {
+        const deleted = await Contact.ContactModel.findOneAndDelete({
+            _id: request.params.id,
+            venueId: request.account.venueId
+        });
+
+        if (!deleted) {
+            return response.status(404).json({
+                message: "Message not found"
+            });
+        }
+
+        return response.status(200).json({
+            message: "Message deleted"
+        });
+    } catch (error) {
+        console.error("Error deleting message:", error);
+        return response.status(500).json({
+            message: "Could not delete the message"
+        });
+    }
+}
 
 module.exports = {
     getContact,
     postContact,
-    replyOneMessage
+    replyOneMessage,
+    deleteOneReply
 }
