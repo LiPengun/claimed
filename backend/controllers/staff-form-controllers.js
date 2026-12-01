@@ -6,7 +6,7 @@
 
  */
 
-// schema
+// Schema
 const StaffForm = require("../database/schema/staff-form-schema");
 const ClientForm = require("../database/schema/client-form-schema");
 const AcceptForm = require("../database/schema/accepted-forms-schema");

@@ -11,12 +11,9 @@
 
 const fs = require("fs");
 const path = require("path");
-//const homePage = fs.readFileSync("../frontend/home.html", "utf-8");
 
-// file path looks like this lol /group19/frontend/home.html (after back pedaling /controllers and /backend into root).
+// file path looks like this lol /group19/frontend/home.html (after back-pedalling /controllers and /backend into root).
 const homePage = fs.readFileSync(path.join(__dirname, "../../frontend/home.html"), "utf-8");
-// console.log(path.join(__dirname, "../../frontend/"));
-
 const upload = require("../uploads/photo-upload"); // Handles photos uploaded with the staff found-item form.
 const login = require("../auth/require-login");
 const StaffForm = require("../database/schema/staff-form-schema");
