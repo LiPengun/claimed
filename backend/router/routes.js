@@ -20,6 +20,8 @@ const login = require("../auth/require-login"); // Login check for staff-only ro
 const upload = require("../uploads/photo-upload"); // Handles photos uploaded with the staff found-item form.
 const authRoutes = require("../auth/auth-routes"); // Import authentication controllers and routes.
 
+
+
 // Display the homepage.
 router.route("/").get(generalControllers.getHome);
 
@@ -205,6 +207,9 @@ router.delete("/api/contact/:id", requireLogin, async (request, response) => {
         });
     }
 });
+
+
+
 
 
 // ==========================================================
