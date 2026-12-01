@@ -2,6 +2,7 @@
     CONTACT MESSAGES FOR THE VENUE  (used by staff/messages.html)
 
     GET    /api/contact            -> all messages sent to the logged-in person's venue, newest first
+    POST   /api/contact            -> Receives messages sent from the Contact Us form.
     POST   /api/contact/:id/reply  -> saves a reply and emails it to the person. Needs JSON: { "reply": "..." }
     DELETE /api/contact/:id        -> deletes a message (e.g. spam)
 
@@ -11,6 +12,7 @@
 
 const Contact = require("../database/schema/contact-schema");
 
+// Get all messages for this venue.
 const getContact = async (request, response) => {
     try {
         const messages = await Contact.ContactModel
@@ -94,6 +96,7 @@ const postContact = async (request, response) => {
     }
 }
 
+// Reply to one message.
 const replyOneMessage = async (request, response) => {
     try {
         const reply = (request.body || {}).reply;
@@ -155,6 +158,7 @@ const replyOneMessage = async (request, response) => {
     }
 }
 
+// Delete one message.
 const deleteOneReply = async (request, response) => {
     try {
         const deleted = await Contact.ContactModel.findOneAndDelete({
