@@ -2,6 +2,7 @@ const upload = require("../uploads/photo-upload"); // Handles photos uploaded wi
 const login = require("../auth/require-login");
 const StaffForm = require("../database/schema/staff-form-schema");
 const ClientForm = require("../database/schema/client-form-schema");
+const path = require("path");
 
 // Process the customer's form answers and optional photo
 // before passing the report to the customer controller.

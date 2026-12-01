@@ -260,7 +260,7 @@ const staffDeleteItem = async (request, response) => {
         }
 
         const deletedDocument = await StaffForm.StaffModel.findByIdAndDelete(request.params.id);
-        console.log(deletedDocument);
+        console.log("Document has been deleted. ");
         response.status(204).json({
             status: "success",
             data: {
