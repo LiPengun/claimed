@@ -2,6 +2,8 @@
 /*
     URL ROUTING
 
+    Consider this as an index from the frontend to the backend.
+
     This file handles the different URLs used by Claimed.
 
     Each route connects a URL to the correct controller
