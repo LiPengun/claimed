@@ -53,7 +53,6 @@ router.delete("/api/contact/:id", login.requireLogin, contactControllers.deleteO
 // AUTHENTICATION ROUTES
 // ==========================================================
 router.get("/api/auth/me", authRoutes.handleAuthRequest); // Get information about the currently logged-in user.
-router.post("/api/venues/register", authRoutes.handleAuthRequest); // Register a new venue and its admin account.
 router.post("/api/auth/login", authRoutes.handleAuthRequest); // Log in to an existing account.
 router.post("/api/auth/forgot-password", authRoutes.handleAuthRequest); // Request a password reset link.
 router.post("/api/auth/reset-password", authRoutes.handleAuthRequest); // Reset the password using a token.
@@ -63,6 +62,7 @@ router.post("/api/auth/logout", authRoutes.handleAuthRequest); // Log out of the
 // ==========================================================
 // VENUE ACCOUNT ROUTES
 // ==========================================================
+router.post("/api/venues/register", authRoutes.handleAuthRequest); // Register a new venue and its admin account.
 router.get("/api/venue", authRoutes.handleAuthRequest); // Get the logged-in venue's information.
 router.patch("/api/venue", authRoutes.handleAuthRequest); // Update the logged-in venue's information.
 
