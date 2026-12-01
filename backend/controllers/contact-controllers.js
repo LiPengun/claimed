@@ -12,6 +12,7 @@
 
 
 const Contact = require("../database/schema/contact-schema");
+const VenueModel = require("../database/schema/venue-schema");
 
 // Get all messages for this venue.
 const getContact = async (request, response) => {
@@ -64,7 +65,7 @@ const postContact = async (request, response) => {
 
         // Check the venue they picked really exists.
         // The message goes to that venue's staff, so it needs a real venue.
-        const venue = typeof venueId === "string" ? await Venue.findOne({ id: venueId }) : null;
+        const venue = typeof venueId === "string" ? await VenueModel.findOne({ id: venueId }) : null;
 
         if (!venue) {
             return response.status(400).json({
