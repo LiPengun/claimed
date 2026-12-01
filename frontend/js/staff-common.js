@@ -11,7 +11,7 @@
    2. Puts the email in the bottom of the sidebar.
       Admins also get "Venue admin" and a link back to their dashboard.
    3. Gets the venue (GET /api/venues/:id) and puts its name in the sidebar.
-   4. Gets the venue's found items (GET /item/get) and puts the number of
+   4. Gets the venue's found items (GET /staff/item/get/all) and puts the number of
       items that are kept too long in the orange circle in the sidebar.
    5. Gives { account, venue, items, retentionDays } back to the page's script.
       (items is null if they couldn't be loaded.)
@@ -72,7 +72,7 @@ async function startStaffPage() {
         const response = await fetch("/staff/item/get/all");
         if (response.ok) {
             const result = await response.json();
-            // /item/get sends every venue's items, so keep only the ones from our venue
+            // /staff/item/get/all sends every venue's items, so keep only the ones from our venue
             items = result.data.itemsReports.filter(item => isFromMyVenue(item, account, venue));
             updateKeptTooLongCount(items, retentionDays);
         }

@@ -9,7 +9,7 @@
     - The script at the bottom (js/admin-dashboard.js) asks the backend:
         GET /api/auth/me  -> who is logged in (must be an "admin")
         GET /api/venue    -> the venue's name and the "Venue details" card
-        GET /item/get     -> the found items. Used for the "Items logged" and "Items returned" cards
+        GET /staff/item/get/all     -> the found items. Used for the "Items logged" and "Items returned" cards
         GET /staff/matches -> suggested matches still waiting for a yes/no, for the "Matches to review" card
         GET /api/staff    -> the venue's staff, for the "Staff accounts" card and the "Staff" card
     - If nobody is logged in, it sends you back to staff-login.html.

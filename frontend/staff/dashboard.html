@@ -10,7 +10,7 @@
         GET /api/auth/me      -> who is logged in (staff OR admin)
         GET /api/venues/:id   -> the venue's name for the sidebar, and its
                                  retention days for the "Need attention" card
-        GET /item/get         -> every found item (as JSON)
+        GET /staff/item/get/all         -> every found item (as JSON)
     - If nobody is logged in, it sends you back to staff-login.html.
     - The search box and dropdowns filter the table straight away in the
       browser. No extra requests to the backend.

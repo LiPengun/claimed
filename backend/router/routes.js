@@ -24,7 +24,7 @@ const venueQR = require("../qr/venue-qr"); // Import the QR code generator.
 // SCHEMAS
 // ==========================================================
 const Venue = require("../database/schema/venue-schema"); // Import the Venue model to find venues in MongoDB.
-const StaffForm = require("../database/schema/staff-form-schema"); // Import the found items model (used by GET /item/get below).
+const StaffForm = require("../database/schema/staff-form-schema"); // Import the found items model (used by GET /staff/item/get/all below).
 const ClientForm = require("../database/schema/client-form-schema"); // Import the lost reports model (used by GET /report/get below).
 
 // ==========================================================

@@ -3,7 +3,7 @@
    Loaded at the bottom of admin/dashboard.html.
    1. Checks who is logged in (GET /api/auth/me). Not logged in -> login page.
    2. Puts the venue name in the sidebar and fills the "Venue details" card (GET /api/venue).
-   3. Counts the found items for the stat cards (GET /item/get).
+   3. Counts the found items for the stat cards (GET /staff/item/get/all).
    4. Counts the matches waiting for review (GET /staff/matches).
    5. Counts the active staff accounts and fills the "Staff" card (GET /api/staff).
    6. Handles the "Log out" button (POST /api/auth/logout).
