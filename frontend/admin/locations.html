@@ -24,6 +24,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Locations - Claimed</title>
+    <!-- The little picture in the browser tab (the SVG is sharp at any size, the PNGs are for browsers that can't use SVG icons) -->
+    <link rel="icon" href="/images/claimed-icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/images/claimed-icon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/images/claimed-icon-180.png">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
@@ -34,7 +38,7 @@
 
     <!-- ================= SIDEBAR (same on every admin page) ================= -->
     <aside class="sidebar">
-        <a href="dashboard.html" class="logo">claimed</a>
+        <a href="dashboard.html" class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</a>
 
         <!-- Venue name gets filled in by the script -->
         <div class="venue-block">

@@ -32,10 +32,53 @@ const contactSchema = new mongoose.Schema({
         trim: true
     },
 
+    // Which venue the message is for (the venue's "id", same as in venue-schema.js).
+    // Only that venue's staff and admin can see the message.
+    venueId: {
+        type: String,
+        required: true
+    },
+
+    // The venue's name, saved too so it's easy to read in MongoDB.
+    venue: {
+        type: String
+    },
+
     // Saves the date and time when the message was submitted.
     created_on: {
         type: Date,
         default: Date.now // MongoDB uses the current date and time.
+    },
+
+    // ----- Filled in when someone at the venue replies (staff/messages.html) -----
+
+    // true once the venue has replied.
+    replied: {
+        type: Boolean,
+        default: false
+    },
+
+    // What they wrote back.
+    reply: {
+        type: String,
+        trim: true
+    },
+
+    // The email of the staff member or admin who replied.
+    replied_by: {
+        type: String
+    },
+
+    // When they replied.
+    replied_on: {
+        type: Date
+    },
+
+    // true if the reply was emailed to the person.
+    // false if it was saved but the email couldn't be sent (e.g. no email key set up).
+    reply_emailed: {
+        type: Boolean,
+        default: false
     }
 });
 

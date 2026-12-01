@@ -21,6 +21,7 @@ let retentionDays = 90;
 let expiredItems = [];
 
 // Start everything when the page opens
+setUpScrollHints();
 loadPage();
 
 async function loadPage() {
@@ -73,6 +74,8 @@ function showItems() {
     note.textContent = noDate === 1
         ? "1 item has no date found, so it can't be checked."
         : noDate + " items have no date found, so they can't be checked.";
+
+    updateScrollHints();
 }
 
 // Puts one row per item in a table, or a message if there are none
@@ -153,6 +156,7 @@ function showExpired() {
 
     if (expiredItems.length === 0) {
         table.innerHTML = '<tr><td colspan="6" class="table-message">No expired items.</td></tr>';
+        updateScrollHints();
         return;
     }
 
@@ -186,6 +190,58 @@ function showExpired() {
 
         table.appendChild(row);
     }
+
+    updateScrollHints();
+}
+
+
+/* ---------------- "Scroll for more" hints ----------------
+   Each table is a set height (see .kept-stack in css/staff.css).
+   When a table has more rows than fit, it gets:
+     - a white fade over its bottom edge, so the cut-off row looks cut off
+     - a line underneath: "Scroll inside the table to see all 12 items"
+   Both go away once you've scrolled to the bottom of that table. */
+
+// Runs once: adds an empty hint under each table, and watches each table for scrolling
+function setUpScrollHints() {
+    for (const card of document.querySelectorAll(".kept-stack .table-card")) {
+        const hint = document.createElement("p");
+        hint.className = "scroll-hint";
+        hint.hidden = true;
+        card.after(hint);   // straight after the table
+
+        const scrollBox = card.querySelector(".table-scroll");
+        scrollBox.addEventListener("scroll", () => updateOneHint(card));
+    }
+
+    // The window getting bigger or smaller can change whether a table needs scrolling
+    window.addEventListener("resize", updateScrollHints);
+}
+
+// Checks all three tables (run after a table is filled or an item is removed)
+function updateScrollHints() {
+    for (const card of document.querySelectorAll(".kept-stack .table-card")) {
+        updateOneHint(card);
+    }
+}
+
+// Shows or hides the fade and the hint for one table
+function updateOneHint(card) {
+    const scrollBox = card.querySelector(".table-scroll");
+    const hint = card.nextElementSibling;
+
+    // scrollHeight = height of everything inside, clientHeight = the height you can see
+    const hasMore = scrollBox.scrollHeight > scrollBox.clientHeight + 1;
+    // + 2 so being a pixel off the bottom still counts as the bottom
+    const atBottom = scrollBox.scrollTop + scrollBox.clientHeight + 2 >= scrollBox.scrollHeight;
+
+    card.classList.toggle("has-more", hasMore && !atBottom);
+
+    const rowCount = card.querySelectorAll("tbody tr").length;
+    hint.hidden = !hasMore;
+    hint.textContent = atBottom
+        ? "That's all " + rowCount + " items"
+        : "↓ Scroll inside the table to see all " + rowCount + " items";
 }
 
 // "Remove" on an expired item: deletes it for good

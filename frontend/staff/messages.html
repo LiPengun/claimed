@@ -1,0 +1,126 @@
+<!--
+    MESSAGES  (staff/messages.html)
+    Messages people sent to this venue through the Contact Us form on the
+    home page. Staff (and admins) can read them and reply right here.
+    Each venue only sees its own messages.
+
+    HOW IT WORKS
+    - js/staff-common.js checks who is logged in and fills the sidebar.
+    - js/staff-messages.js does the rest:
+        GET    /api/contact            -> this venue's messages, newest first
+        POST   /api/contact/<id>/reply -> saves the reply and emails it to the person
+        DELETE /api/contact/<id>       -> deletes a message (e.g. spam)
+    - If the reply couldn't be emailed (e.g. no email key set up on the server),
+      it's still saved, and the card shows a link to send it from your own email app.
+
+    NOTE: open this page through the server (localhost:8000/staff/messages.html),
+    not by double-clicking the file, or it can't reach the backend.
+
+    Styles come from css/style.css, css/admin.css and css/staff.css.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Messages - Claimed</title>
+    <!-- The little picture in the browser tab (the SVG is sharp at any size, the PNGs are for browsers that can't use SVG icons) -->
+    <link rel="icon" href="/images/claimed-icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/images/claimed-icon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/images/claimed-icon-180.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/staff.css">
+</head>
+<body class="admin-page">
+
+    <!-- ================= SIDEBAR (same on every staff page) ================= -->
+    <aside class="sidebar">
+        <a href="dashboard.html" class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</a>
+
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <!-- Changes to "Venue admin" if an admin opens this page -->
+                <small id="user-role">Lost property team</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html">Found items</a>
+            <a href="staff-report.html">Log found item</a>
+            <a href="reports.html">Lost reports</a>
+            <a href="matches.html">Matches</a>
+            <!-- The orange circle shows how many items are kept too long.
+                 It's filled in (and shown) by js/staff-common.js. -->
+            <a href="kept-too-long.html">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
+            <!-- The orange circle shows how many messages haven't been replied to yet (js/staff-common.js) -->
+            <a href="messages.html" class="active">Messages <span class="nav-count" id="messages-count" hidden></span></a>
+            <!-- Only shown to admins, so they can get back to their own pages -->
+            <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">S</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <header class="admin-top">
+            <div>
+                <h1>Messages</h1>
+            </div>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+            <div class="page-intro">
+                <p class="hint">Messages people sent to your venue through the Contact Us form on the home page. Your reply is emailed to them.</p>
+                <!-- Green or red message after replying or deleting -->
+                <p id="page-message" hidden></p>
+            </div>
+
+            <section class="panel">
+                <div class="panel-title">
+                    <!-- The number gets filled in by the script, e.g. "Inbox (2 not replied)" -->
+                    <h3>Inbox <span id="message-count" class="muted"></span></h3>
+
+                    <!-- Filter buttons. data-filter tells the script which messages to show. -->
+                    <div class="message-filters">
+                        <button type="button" class="filter-button active" data-filter="all">All</button>
+                        <button type="button" class="filter-button" data-filter="new">Not replied</button>
+                        <button type="button" class="filter-button" data-filter="replied">Replied</button>
+                    </div>
+                </div>
+
+                <!-- The script puts one card per message in here -->
+                <ul class="message-list" id="message-list">
+                    <li class="muted">Loading messages...</li>
+                </ul>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- staff-common.js first: login check, sidebar and shared helpers -->
+    <script src="../js/staff-common.js"></script>
+    <script src="../js/staff-messages.js"></script>
+</body>
+</html>

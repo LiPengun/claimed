@@ -28,6 +28,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Matches - Claimed</title>
+    <!-- The little picture in the browser tab (the SVG is sharp at any size, the PNGs are for browsers that can't use SVG icons) -->
+    <link rel="icon" href="/images/claimed-icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/images/claimed-icon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/images/claimed-icon-180.png">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside staff/, so we go up one folder (../) to find the css folder -->
@@ -40,7 +44,7 @@
 
     <!-- ================= SIDEBAR (same on every staff page) ================= -->
     <aside class="sidebar">
-        <a href="dashboard.html" class="logo">claimed</a>
+        <a href="dashboard.html" class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</a>
 
         <!-- Venue name gets filled in by the script -->
         <div class="venue-block">
@@ -61,6 +65,8 @@
             <!-- The orange circle shows how many items are kept too long.
                  It's filled in (and shown) by js/staff-common.js. -->
             <a href="kept-too-long.html">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
+            <!-- The orange circle shows how many messages haven't been replied to yet (js/staff-common.js) -->
+            <a href="messages.html">Messages <span class="nav-count" id="messages-count" hidden></span></a>
             <!-- Only shown to admins, so they can get back to their own pages -->
             <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
         </nav>
@@ -159,7 +165,8 @@
             </section>
 
             <!-- ---------- The match cards ----------
-                 The script puts one card per match in here (see buildCard in js/staff-matches.js) -->
+                 The script puts one small card per match in here (see buildCard in js/staff-matches.js).
+                 Clicking a card opens the popup below. -->
             <section class="match-cards" id="match-cards">
                 <p class="hint">Loading matches...</p>
             </section>
@@ -169,6 +176,21 @@
 
         </div>
     </main>
+
+    <!-- ---------- Match popup ----------
+         <dialog> is the browser's own popup box. The script opens it with showModal(),
+         which puts a dark background behind it and closes it when Escape is pressed.
+         openPopup() in js/staff-matches.js fills match-popup-body with the item and
+         report side by side, plus the Reject and Approve buttons. -->
+    <dialog id="match-popup" class="match-popup" aria-labelledby="match-popup-title">
+        <div class="match-popup-box">
+            <div class="match-popup-top">
+                <h2 id="match-popup-title">Match details</h2>
+                <button type="button" id="match-popup-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="match-popup-body" id="match-popup-body"></div>
+        </div>
+    </dialog>
 
     <!-- staff-common.js first: login check, sidebar and shared helpers -->
     <script src="../js/staff-common.js"></script>
