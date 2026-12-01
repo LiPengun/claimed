@@ -16,7 +16,6 @@ const Venue = require("../database/schema/venue-schema");
 // controllers
 const generalControllers = require("./general-controllers");
 const matchingControllers = require("./matching-controllers");
-const clientFormControllers = require("./client-form-controllers");
 
 // Import the customer email function so we can notify
 // the customer when staff successfully approve a match.
@@ -259,7 +258,7 @@ const staffDeleteItem = async (request, response) => {
             });
         }
 
-        const deletedDocument = await StaffForm.StaffModel.findByIdAndDelete(request.params.id);
+        await StaffForm.StaffModel.findByIdAndDelete(request.params.id);
         console.log("Document has been deleted. ");
         response.status(204).json({
             status: "success",
