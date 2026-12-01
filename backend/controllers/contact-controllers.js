@@ -10,6 +10,7 @@
     The venueId in each search makes sure of that.
  */
 
+
 const Contact = require("../database/schema/contact-schema");
 
 // Get all messages for this venue.
