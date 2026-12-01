@@ -21,7 +21,7 @@ const upload = require("../uploads/photo-upload");
 // submitted answers after their lost item report is saved.
 // Import the emails sent when a customer submits
 // a lost report or when their report expires.
-const customerEmail = require("../auth/customer-email-service");
+const customerEmailService = require("../auth/customer-email-service");
 
 
 /*
@@ -149,7 +149,7 @@ const clientPostItem = async (request, response) => {
         // the answers from their saved lost item report.
         // Only send the email after MongoDB saves the report.
         try {
-            await customerEmail.sendReportConfirmationEmail(savedReport, venue);
+            await customerEmailService.sendReportConfirmationEmail(savedReport, venue);
         } catch (emailError) {
 
             // The report has already been saved successfully.
@@ -344,7 +344,7 @@ async function scheduledDeletion() {
 
                     if (deletedReport.email) {
 
-                        await customerEmail.sendExpiryNotificationEmail(
+                        await customerEmailService.sendExpiryNotificationEmail(
                             deletedReport,
                             venue
                         );

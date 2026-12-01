@@ -17,7 +17,7 @@ const router = express.Router();
 // ==========================================================
 const login = require("../auth/require-login"); // Login check for staff-only routes, and the "only my venue" filter.
 const upload = require("../uploads/photo-upload"); // Handles photos uploaded with the staff found-item form.
-const authentication = require("../auth/auth-routes"); // Import authentication controllers and routes.
+const authRoutes = require("../auth/auth-routes"); // Import authentication controllers and routes.
 const venueQR = require("../qr/venue-qr"); // Import the QR code generator.
 
 // ==========================================================
@@ -50,26 +50,26 @@ router.post("/api/contact", contactControllers.getContact); // Receives messages
 // ==========================================================
 // AUTHENTICATION ROUTES
 // ==========================================================
-router.get("/api/auth/me", authentication.handleAuthRequest); // Get information about the currently logged-in user.
-router.post("/api/venues/register", authentication.handleAuthRequest); // Register a new venue and its admin account.
-router.post("/api/auth/login", authentication.handleAuthRequest); // Log in to an existing account.
-router.post("/api/auth/forgot-password", authentication.handleAuthRequest); // Request a password reset link.
-router.post("/api/auth/reset-password", authentication.handleAuthRequest); // Reset the password using a token.
-router.post("/api/auth/logout", authentication.handleAuthRequest); // Log out of the current account.
+router.get("/api/auth/me", authRoutes.handleAuthRequest); // Get information about the currently logged-in user.
+router.post("/api/venues/register", authRoutes.handleAuthRequest); // Register a new venue and its admin account.
+router.post("/api/auth/login", authRoutes.handleAuthRequest); // Log in to an existing account.
+router.post("/api/auth/forgot-password", authRoutes.handleAuthRequest); // Request a password reset link.
+router.post("/api/auth/reset-password", authRoutes.handleAuthRequest); // Reset the password using a token.
+router.post("/api/auth/logout", authRoutes.handleAuthRequest); // Log out of the current account.
 
 // ==========================================================
 // VENUE ACCOUNT ROUTES
 // ==========================================================
-router.get("/api/venue", authentication.handleAuthRequest); // Get the logged-in venue's information.
-router.patch("/api/venue", authentication.handleAuthRequest); // Update the logged-in venue's information.
+router.get("/api/venue", authRoutes.handleAuthRequest); // Get the logged-in venue's information.
+router.patch("/api/venue", authRoutes.handleAuthRequest); // Update the logged-in venue's information.
 
 // ==========================================================
 // STAFF ACCOUNT ROUTES
 // ==========================================================
-router.post("/api/staff", authentication.handleAuthRequest); // Create a new staff account.
-router.get("/api/staff", authentication.handleAuthRequest); // Get the venue's staff accounts.
-router.patch("/api/staff/:id/disable", authentication.handleAuthRequest); // Disable a staff account.
-router.delete("/api/staff/:id", authentication.handleAuthRequest); // Delete a staff account.
+router.post("/api/staff", authRoutes.handleAuthRequest); // Create a new staff account.
+router.get("/api/staff", authRoutes.handleAuthRequest); // Get the venue's staff accounts.
+router.patch("/api/staff/:id/disable", authRoutes.handleAuthRequest); // Disable a staff account.
+router.delete("/api/staff/:id", authRoutes.handleAuthRequest); // Delete a staff account.
 
 // ==========================================================
 // PUBLIC VENUE LOOKUP AND QR CODE

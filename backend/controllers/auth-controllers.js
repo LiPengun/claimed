@@ -3,7 +3,7 @@
 
  */
 
-const authentication = require("../auth/auth-routes");
+const authRoutes = require("../auth/auth-routes");
 
 
 const handleAuth = async (request, response) =>
@@ -13,7 +13,7 @@ const handleAuth = async (request, response) =>
     }
 
     try {
-        const handled = await authentication.handleAuthRequest(request, response);
+        const handled = await authRoutes.handleAuthRequest(request, response);
 
         if (!handled && !response.writableEnded) {
             response.statusCode = 404;
