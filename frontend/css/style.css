@@ -149,6 +149,22 @@ html {
     font-weight: 700;
 }
 
+/* The logo is the orange icon (images/claimed-icon.svg) then the word "claimed".
+   inline-flex lines the two up side by side, centred top to bottom. */
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* em = the logo's font size, so the icon grows and shrinks with the text
+   (e.g. it's a bit smaller in the footer, where the text is smaller) */
+.logo-icon {
+    width: 1.3em;
+    height: 1.3em;
+    flex: none;    /* stops it getting squashed */
+}
+
 /* The links in the header */
 .nav {
     display: flex;

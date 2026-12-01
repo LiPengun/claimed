@@ -80,8 +80,34 @@ async function startStaffPage() {
         // Leave the circle hidden
     }
 
-    // 5. Give them to the page's script
+    // 5. The orange circle next to "Messages" (messages not replied to yet).
+    //    Not waited for, so the page doesn't load any slower because of it.
+    loadMessagesCount();
+
+    // 6. Give them to the page's script
     return { account, venue, items, retentionDays };
+}
+
+// Gets the venue's Contact Us messages and counts the ones nobody has replied to
+async function loadMessagesCount() {
+    try {
+        const response = await fetch("/api/contact");
+        if (!response.ok) return;
+
+        const result = await response.json();
+        showMessagesCount(result.messages.filter(message => !message.replied).length);
+    } catch (error) {
+        // Leave the circle hidden
+    }
+}
+
+// Puts the number in the orange circle next to "Messages" in the sidebar (hidden when it's 0)
+function showMessagesCount(count) {
+    const circle = document.getElementById("messages-count");
+    if (!circle) return;   // this page's sidebar doesn't have the link
+
+    circle.textContent = count;
+    circle.hidden = count === 0;
 }
 
 // Is this item (or report) from the logged-in person's venue?

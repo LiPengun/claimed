@@ -6,14 +6,19 @@
       Each match is { score, matched_with, item, report }:
         item   = a found item logged by staff
         report = a lost report sent in by the public
-   2. Shows each match as a card: the item (with its photo, if it has one)
-      and the report side by side, with the details that are the same highlighted.
-   3. Approve -> PATCH /staff/item/:id/match-reports
+   2. Shows each match as a small card: % circle, the item's photo (or icon),
+      the title and the "✓ Brand" tags. Clicking a card opens a popup with
+      the item and the report side by side, with the details that are the
+      same highlighted.
+   3. Approve and Reject are only in the popup, so staff have to look at
+      the details before deciding.
+      Approve -> PATCH /staff/item/:id/match-reports
       Reject  -> PATCH /staff/item/:id/reject-reports
-      The card is taken off the page straight away after either one.
+      The popup closes and the card is taken off the page after either one.
 
    matches.html?item=3 only shows found item 3's matches
    (that's where the "Review claim" link on the item details page goes).
+   matches.html?item=3&report=17 also opens that match's popup straight away.
    ========================================================== */
 
 // Every match from the backend. Kept here so search and filters
@@ -31,6 +36,10 @@ const NOT_ANSWERS = ["_id", "__v", "category", "venue", "venueId", "email", "sta
     "image", "date", "time", "time_period", "extra_details", "matched_with_document_id", "to_be_deleted",
     "document_type", "matching_id", "non_matching_document_ids", "status", "matched_with", "similarity",
     "storage_location", "storage_location_other", "returned_date"];
+
+// The popup (a <dialog> in matches.html) and the box its contents go in
+const popup = document.getElementById("match-popup");
+const popupBody = document.getElementById("match-popup-body");
 
 // Start everything when the page opens
 loadPage();
@@ -66,6 +75,12 @@ async function loadPage() {
 
     fillCategoryFilter();
     showMatches();
+
+    // Came from "Review claim"? Open that match's popup straight away.
+    const highlighted = document.querySelector(".match-card.highlight");
+    if (highlighted) {
+        highlighted.click();
+    }
 
     // The search box and dropdowns re-draw the cards straight away
     document.getElementById("search").addEventListener("input", showMatches);
@@ -192,41 +207,70 @@ function showMatches() {
         const card = buildCard(match, index === 0);
         area.appendChild(card);
     });
-
-    // Came from "Review claim"? Scroll to that report's card.
-    const highlighted = area.querySelector(".match-card.highlight");
-    if (highlighted) {
-        highlighted.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
 }
 
-// Builds one card: % circle and title at the top, item and report side by side, then the buttons
+// Builds one small card. It's a <button>, so it can be clicked or opened with
+// the keyboard (Tab to it, then Enter), and it opens the popup.
 function buildCard(match, isBest) {
     const item = match.item;
     const report = match.report;
 
-    const card = document.createElement("article");
+    const card = document.createElement("button");
+    card.type = "button";
     card.className = "panel match-card";
     if (highlightReportId !== null && String(report._id) === highlightReportId) {
         card.classList.add("highlight");
     }
 
-    // ---- Top: % circle, title and the "✓ Brand" tags ----
-    const head = document.createElement("div");
-    head.className = "match-card-head";
+    // Small square with the item's photo, or its category icon if it has no photo
+    const thumb = document.createElement("span");
+    thumb.className = "match-thumb";
+    if (hasPhoto(item)) {
+        const img = document.createElement("img");
+        img.src = item.image;
+        img.alt = "";   // the title next to it already says what it is
+        thumb.appendChild(img);
+    } else {
+        thumb.textContent = getIcon(item);
+    }
+    card.appendChild(thumb);
 
+    // Title, tags, then one grey line with the refs and where it was lost
+    const info = buildMatchInfo(match, isBest);
+    const meta = document.createElement("span");
+    meta.className = "match-meta";
+    meta.textContent = "Found item Ref #" + item._id + " · Lost report #" + report._id +
+        " · Lost at " + (getAnswer(report, "venue_location") || "–");
+    info.appendChild(meta);
+    card.appendChild(info);
+
+    // % circle and "View" on the right
     const ring = document.createElement("span");
     ring.className = "score-ring";
     ring.textContent = match.score + "%";
-    head.appendChild(ring);
+    card.appendChild(ring);
 
-    const info = document.createElement("div");
+    const view = document.createElement("span");
+    view.className = "match-view";
+    view.textContent = "View ›";
+    card.appendChild(view);
+
+    card.addEventListener("click", () => openPopup(match, isBest));
+
+    return card;
+}
+
+// Title ("Black wallet ↔ Black wallet"), the "Best match" label and the "✓ Brand" tags.
+// Used on the small card and at the top of the popup.
+// (Everything is a <span> because a <button> can't have <div>s inside it.)
+function buildMatchInfo(match, isBest) {
+    const info = document.createElement("span");
     info.className = "match-info";
 
     const title = document.createElement("span");
     title.className = "match-title";
     const titleText = document.createElement("strong");
-    titleText.textContent = getName(item) + " ↔ " + getName(report);
+    titleText.textContent = getName(match.item) + " ↔ " + getName(match.report);
     title.appendChild(titleText);
     if (isBest) {
         const best = document.createElement("span");
@@ -236,17 +280,39 @@ function buildCard(match, isBest) {
     }
     info.appendChild(title);
 
-    const tags = document.createElement("div");
+    const tags = document.createElement("span");
     tags.className = "match-tags";
     for (const field of match.matched_with) {
         if (NOT_ANSWERS.includes(field)) continue;
         const tag = document.createElement("span");
-        tag.textContent = "✓ " + fieldLabel(field, item.category);
+        tag.textContent = "✓ " + fieldLabel(field, match.item.category);
         tags.appendChild(tag);
     }
     info.appendChild(tags);
-    head.appendChild(info);
-    card.appendChild(head);
+
+    return info;
+}
+
+
+/* ---------------- The popup ---------------- */
+
+// Fills the popup with one match (item and report side by side, then the buttons) and opens it
+function openPopup(match, isBest) {
+    const item = match.item;
+    const report = match.report;
+
+    popupBody.innerHTML = "";   // clear the last match
+
+    // ---- Top: % circle, title and tags ----
+    const head = document.createElement("div");
+    head.className = "match-card-head";
+
+    const ring = document.createElement("span");
+    ring.className = "score-ring";
+    ring.textContent = match.score + "%";
+    head.appendChild(ring);
+    head.appendChild(buildMatchInfo(match, isBest));
+    popupBody.appendChild(head);
 
     // ---- Middle: the found item and the lost report side by side ----
     const compare = document.createElement("div");
@@ -278,7 +344,7 @@ function buildCard(match, isBest) {
         null
     ));
 
-    card.appendChild(compare);
+    popupBody.appendChild(compare);
 
     // ---- Bottom: Reject and Approve ----
     const actions = document.createElement("div");
@@ -288,19 +354,40 @@ function buildCard(match, isBest) {
     rejectButton.type = "button";
     rejectButton.className = "btn btn-danger";
     rejectButton.textContent = "Reject";
-    rejectButton.addEventListener("click", () => rejectMatch(match, card));
+    rejectButton.addEventListener("click", () => rejectMatch(match));
 
     const approveButton = document.createElement("button");
     approveButton.type = "button";
     approveButton.className = "btn btn-orange";
     approveButton.textContent = "Approve match";
-    approveButton.addEventListener("click", () => approveMatch(match, card));
+    approveButton.addEventListener("click", () => approveMatch(match));
 
     actions.appendChild(rejectButton);
     actions.appendChild(approveButton);
-    card.appendChild(actions);
+    popupBody.appendChild(actions);
 
-    return card;
+    // showModal() opens it on top of the page with a dark background behind it.
+    // The browser also closes it when Escape is pressed.
+    popup.showModal();
+    popupBody.scrollTop = 0;   // start at the top, not where the last match was scrolled to
+}
+
+// The × button
+document.getElementById("match-popup-close").addEventListener("click", () => popup.close());
+
+// Clicking the dark background closes it too.
+// (A click on the background counts as a click on the <dialog> itself,
+// a click inside the white box is on one of its children instead.)
+popup.addEventListener("click", (event) => {
+    if (event.target === popup) {
+        popup.close();
+    }
+});
+
+// true if the item has a photo we can show (same check as the item details page)
+function hasPhoto(thing) {
+    return Boolean(thing.image) &&
+        (thing.image.startsWith("http") || thing.image.startsWith("data:image") || thing.image.startsWith("/"));
 }
 
 // One side of a card (the item OR the report).
@@ -313,7 +400,7 @@ function buildSide(heading, thing, generalRows, matchedFields, linkUrl, linkText
 
     // Photo at the top, if there is one (only found items have photos).
     // Same check as the item details page. Clicking it opens the full-size photo.
-    if (thing.image && (thing.image.startsWith("http") || thing.image.startsWith("data:image") || thing.image.startsWith("/"))) {
+    if (hasPhoto(thing)) {
         const photoLink = document.createElement("a");
         photoLink.className = "compare-photo";
         photoLink.href = thing.image;
@@ -408,12 +495,12 @@ function fieldLabel(field, category) {
 
 /* ---------------- Approve and reject ---------------- */
 
-async function approveMatch(match, card) {
+async function approveMatch(match) {
     const sure = confirm("Approve this match? Found item Ref #" + match.item._id +
         " and lost report #" + match.report._id + " will be marked as matched.");
     if (!sure) return;
 
-    setButtonsDisabled(card, true);
+    setButtonsDisabled(true);
 
     try {
         const response = await fetch("/staff/item/" + match.item._id + "/match-reports", {
@@ -428,7 +515,7 @@ async function approveMatch(match, card) {
 
         if (!response.ok) {
             showPageMessage(result.message || "Couldn't approve this match.", true);
-            setButtonsDisabled(card, false);
+            setButtonsDisabled(false);
             return;
         }
 
@@ -436,6 +523,7 @@ async function approveMatch(match, card) {
         allMatches = allMatches.filter(other =>
             other.item._id !== match.item._id && other.report._id !== match.report._id
         );
+        popup.close();
         showPageMessage("Match approved. Ref #" + match.item._id + " is now matched with lost report #" +
             match.report._id + ". Contact " + (match.report.email || "the owner") + " to arrange the return, then press " +
             "\"Mark as returned\" on the item's page once they've collected it.", false);
@@ -443,15 +531,15 @@ async function approveMatch(match, card) {
 
     } catch (error) {
         showPageMessage("Can't reach the server, so the match wasn't approved.", true);
-        setButtonsDisabled(card, false);
+        setButtonsDisabled(false);
     }
 }
 
-async function rejectMatch(match, card) {
+async function rejectMatch(match) {
     const sure = confirm("Reject this match? It won't be suggested again.");
     if (!sure) return;
 
-    setButtonsDisabled(card, true);
+    setButtonsDisabled(true);
 
     try {
         const response = await fetch("/staff/item/" + match.item._id + "/reject-reports", {
@@ -467,24 +555,25 @@ async function rejectMatch(match, card) {
         if (!response.ok) {
             const result = await response.json();
             showPageMessage(result.message || "Couldn't reject this match.", true);
-            setButtonsDisabled(card, false);
+            setButtonsDisabled(false);
             return;
         }
 
         // Only this one pair is removed. The item and report can still match other things.
         allMatches = allMatches.filter(other => other !== match);
+        popup.close();
         showPageMessage("Match rejected. It won't be suggested again.", false);
         showMatches();
 
     } catch (error) {
         showPageMessage("Can't reach the server, so the match wasn't rejected.", true);
-        setButtonsDisabled(card, false);
+        setButtonsDisabled(false);
     }
 }
 
-// Stops double clicks while a request is being sent
-function setButtonsDisabled(card, disabled) {
-    card.querySelectorAll("button").forEach(button => {
+// Stops double clicks on Approve / Reject while a request is being sent
+function setButtonsDisabled(disabled) {
+    popupBody.querySelectorAll("button").forEach(button => {
         button.disabled = disabled;
     });
 }
