@@ -1,6 +1,6 @@
 
 /*
-    MAIN OPERATIONS PAGE
+    APP MAIN OPERATIONS PAGE
 
     This page should for setting up the technicalities of the program startup.
     They can be middlewares, main or important function calls, etc.
