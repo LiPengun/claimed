@@ -1,11 +1,35 @@
 /*
-    CONTACT CONTROLLERS.
+    CONTACT MESSAGES FOR THE VENUE  (used by staff/messages.html)
+
+    GET    /api/contact            -> all messages sent to the logged-in person's venue, newest first
+    POST   /api/contact/:id/reply  -> saves a reply and emails it to the person. Needs JSON: { "reply": "..." }
+    DELETE /api/contact/:id        -> deletes a message (e.g. spam)
+
+    Staff and admins can use these, but only for their own venue's messages.
+    The venueId in each search makes sure of that.
  */
 
 const Contact = require("../database/schema/contact-schema");
 
-// Receives messages sent from the Contact Us form.
 const getContact = async (request, response) => {
+    try {
+        const messages = await Contact.ContactModel
+            .find({ venueId: request.account.venueId })
+            .sort({ created_on: -1 }); // newest first
+
+        return response.status(200).json({
+            messages: messages
+        });
+    } catch (error) {
+        console.error("Error getting contact messages:", error);
+        return response.status(500).json({
+            message: "Could not get messages"
+        });
+    }
+}
+
+// Receives messages sent from the Contact Us form.
+const postContact = async (request, response) => {
     try {
         // Get the details that the user entered in the form.
         const { name, email, message } = request.body || {};
@@ -60,5 +84,6 @@ const getContact = async (request, response) => {
 
 
 module.exports = {
-    getContact
+    getContact,
+    postContact
 }

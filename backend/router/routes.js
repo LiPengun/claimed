@@ -87,34 +87,6 @@ router.post("/api/contact", async (request, response) => {
 });
 
 
-/*
-    CONTACT MESSAGES FOR THE VENUE  (used by staff/messages.html)
-
-    GET    /api/contact            -> all messages sent to the logged-in person's venue, newest first
-    POST   /api/contact/:id/reply  -> saves a reply and emails it to the person. Needs JSON: { "reply": "..." }
-    DELETE /api/contact/:id        -> deletes a message (e.g. spam)
-
-    Staff and admins can use these, but only for their own venue's messages.
-    The venueId in each search makes sure of that.
-*/
-
-// Get all messages for this venue.
-router.get("/api/contact", requireLogin, async (request, response) => {
-    try {
-        const messages = await Contact.ContactModel
-            .find({ venueId: request.account.venueId })
-            .sort({ created_on: -1 }); // newest first
-
-        return response.status(200).json({
-            messages: messages
-        });
-    } catch (error) {
-        console.error("Error getting contact messages:", error);
-        return response.status(500).json({
-            message: "Could not get messages"
-        });
-    }
-});
 
 // Reply to one message.
 router.post("/api/contact/:id/reply", requireLogin, async (request, response) => {
@@ -225,7 +197,12 @@ const photoControllers = require("../controllers/photo-controllers");
 // GENERAL ROUTES
 // ==========================================================
 router.get("/", generalControllers.getHome); // Display the home screen.
-router.post("/api/contact", contactControllers.getContact); // Receives messages sent from the Contact Us form.
+
+// ==========================================================
+// CONTACT
+// ==========================================================
+router.get("/api/contact", login.requireLogin, contactControllers.getContact); // Get all messages for this venue.
+router.post("/api/contact", contactControllers.postContact); // Receives messages sent from the Contact Us form.
 
 // ==========================================================
 // AUTHENTICATION ROUTES
