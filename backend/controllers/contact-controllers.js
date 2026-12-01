@@ -32,7 +32,7 @@ const getContact = async (request, response) => {
 const postContact = async (request, response) => {
     try {
         // Get the details that the user entered in the form.
-        const { name, email, message } = request.body || {};
+        const { name, email, message, venueId } = request.body || {};
 
         // Check that all three fields contain text.
         if (
@@ -59,11 +59,23 @@ const postContact = async (request, response) => {
             });
         }
 
+        // Check the venue they picked really exists.
+        // The message goes to that venue's staff, so it needs a real venue.
+        const venue = typeof venueId === "string" ? await Venue.findOne({ id: venueId }) : null;
+
+        if (!venue) {
+            return response.status(400).json({
+                message: "Please choose a venue."
+            });
+        }
+
         // Save the contact message in MongoDB.
         await Contact.ContactModel.create({
             name: name.trim(),
             email: email.trim(),
-            message: message.trim()
+            message: message.trim(),
+            venueId: venue.id,
+            venue: venue.name
         });
 
         // Tell the frontend that the message was saved.
