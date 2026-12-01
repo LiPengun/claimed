@@ -28,6 +28,7 @@ const acceptedFormControllers = require("../controllers/accept-form-controllers"
 const expireFormControllers = require("../controllers/expire-form-controllers");
 const contactControllers = require("../controllers/contact-controllers");
 const venueControllers = require("../controllers/venue-controllers");
+const photoControllers = require("../controllers/photo-controllers");
 
 
 
@@ -90,8 +91,8 @@ router.get("/staff/matches", login.requireLogin, staffFormControllers.staffGetMa
 // CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
 router.get("/client/item/get/all", login.requireLogin, clientFormControllers.clientGetAllItems);
-router.post("/client/item/post", generalControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Submit a customer lost item report with or without a photo.
-router.post("/report.html", generalControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Support submissions directly from the report.html page.
+router.post("/client/item/post", photoControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Submit a customer lost item report with or without a photo.
+router.post("/report.html", photoControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Support submissions directly from the report.html page.
 router.patch("/client/item/patch/:id", login.requireLogin, clientFormControllers.clientPatchItem); // Edit and delete a lost report: staff only, and only their own venue's reports.
 router.delete("/client/item/delete/:id", login.requireLogin, clientFormControllers.clientDeleteItem);
 
@@ -119,7 +120,7 @@ router.delete("/expire/item/delete/single/:id", login.requireLogin, expireFormCo
 // ==========================================================
 // PROTECTED PHOTO ACCESS
 // ==========================================================
-router.get("/uploads/:filename", login.requireLogin, generalControllers.viewUploadedPhoto);
+router.get("/uploads/:filename", login.requireLogin, photoControllers.viewUploadedPhoto);
 
 
 // Export the router so server.js can use these routes.
