@@ -1,23 +1,21 @@
 <!--
-    MESSAGES  (admin/messages.html)
-    Where a venue admin reads the Contact Us messages people sent to their
-    venue from the home page, and replies to them.
-    Same sidebar and look as the other admin pages.
+    MESSAGES (admin/messages.html)
 
-    HOW IT WORKS
-    - js/admin-common.js checks the admin is logged in and fills the sidebar.
-    - js/admin-messages.js does the rest:
-        GET    /api/contact              -> this venue's messages, newest first
-        PATCH  /api/contact/<id>/replied -> marks a message as replied
-        DELETE /api/contact/<id>         -> deletes a message
-    - "Reply" opens a box to write the reply. "Open in email" opens the
-      admin's own email app with the reply filled in, then marks the
-      message as replied.
+    Allows venue admins to read, reply to and delete Contact Us
+    messages submitted to their own venue.
 
-    NOTE: open this page through the server (localhost:8000/admin/messages.html),
-    not by double-clicking the file, or it can't reach the backend.
+    admin-common.js checks the admin login and fills the sidebar.
+    staff-messages.js is shared between the admin and staff pages
+    so both use the same message functionality.
 
-    Styles come from css/style.css (shared) and css/admin.css (all admin pages).
+    GET    /api/contact            -> loads the venue's messages
+    POST   /api/contact/<id>/reply -> saves and emails a reply
+    DELETE /api/contact/<id>       -> deletes a message
+
+    If an email cannot be sent, the reply is still saved and
+    the user can send it through their own email application.
+
+    Message cards and reply forms reuse the styles in staff.css.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -25,17 +23,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Messages - Claimed</title>
+    <link rel="icon" href="/images/claimed-icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/images/claimed-icon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/images/claimed-icon-180.png">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- This page is inside admin/, so we go up one folder (../) to find the css folder -->
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/admin.css">
+    <!-- Reuse the message cards, filters and reply form styling from the staff pages. -->
+    <link rel="stylesheet" href="../css/staff.css">
 </head>
 <body class="admin-page">
 
     <!-- ================= SIDEBAR (same on every admin page) ================= -->
     <aside class="sidebar">
-        <a href="dashboard.html" class="logo">claimed</a>
+        <a href="dashboard.html" class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</a>
 
         <!-- Venue name gets filled in by the script -->
         <div class="venue-block">
@@ -98,7 +101,7 @@
                 </div>
 
                 <!-- Green or red message after replying or deleting -->
-                <p id="messages-message" role="status" hidden></p>
+                <p id="page-message" role="status" hidden></p>
 
                 <!-- The script puts one card per message in here -->
                 <ul class="message-list" id="message-list">
@@ -109,7 +112,10 @@
         </div>
     </main>
 
+    <!-- Check that the logged-in user is an admin before loading messages. -->
     <script src="../js/admin-common.js"></script>
-    <script src="../js/admin-messages.js"></script>
+
+    <!-- Reuse the same message, reply and delete functionality as the staff page. -->
+    <script src="../js/staff-messages.js"></script>
 </body>
 </html>

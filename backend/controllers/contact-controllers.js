@@ -13,6 +13,8 @@
 
 const Contact = require("../database/schema/contact-schema");
 const VenueModel = require("../database/schema/venue-schema");
+// Send customer replies using the shared email service.
+const { sendContactReply } = require("../auth/email-service");
 
 // Get all messages for this venue.
 const getContact = async (request, response) => {
@@ -127,10 +129,10 @@ const replyOneMessage = async (request, response) => {
             });
         }
 
-        // Try to email the reply. In development (NODE_ENV=development) or with no
-        // email key set up we skip it, the same as the password reset emails do.
+        // Send the reply when the notification email service is configured.
+        // If email delivery fails, the reply is still saved in the database.
         let emailed = false;
-        if (process.env.NODE_ENV !== "development" && process.env.RESEND_API_KEY) {
+        if (process.env.RESEND_NOTIFICATION_API_KEY && process.env.RESEND_FROM_EMAIL) {
             try {
                 await sendContactReply(contact, reply.trim(), request.account.email);
                 emailed = true;

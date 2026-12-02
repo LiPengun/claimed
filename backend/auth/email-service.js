@@ -1,5 +1,8 @@
+// Reuse the shared email service for customer replies.
+const { sendNotificationEmail } = require("./notification-email-service");
 
- // Sends the password reset link to the user's email
+
+// Sends the password reset link to the user's email
 async function sendPasswordResetEmail(email, resetLink) {
 
     // Make sure the email API key is set up
@@ -41,38 +44,23 @@ async function sendPasswordResetEmail(email, resetLink) {
 // "contact" is the saved message (name, email, message, venue).
 async function sendContactReply(contact, replyText, staffEmail) {
 
-    // Make sure the email API key is set up
-    if (!process.env.RESEND_API_KEY) {
-        throw new Error("Resend API key is missing");
-    }
+    // Include the venue name and original enquiry in the reply.
+    const subject = "Re: your message to " + contact.venue;
 
-    const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-            "Authorization": "Bearer " + process.env.RESEND_API_KEY,
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            from: "Claimed <onboarding@resend.dev>",
-            to: [contact.email],
-            // If the person hits "Reply" in their email app, it goes to the staff member
-            reply_to: staffEmail,
-            subject: "Re: your message to " + contact.venue,
-            // Their original message goes underneath, like a normal email reply
-            text: "Hi " + contact.name + ",\n\n" +
-                  replyText + "\n\n" +
-                  contact.venue + " (via Claimed)\n\n" +
-                  "----------\n" +
-                  "Your message:\n" +
-                  contact.message
-        })
-    });
+    const message = "Hi " + contact.name + ",\n\n" +
+        replyText + "\n\n" +
+        contact.venue + " (via Claimed)\n\n" +
+        "----------\n" +
+        "Your message:\n" +
+        contact.message;
 
-    if (!response.ok) {
-        const error = await response.json();
-        console.log("Email sending failed:", error.message);
-        throw new Error("Failed to send reply email");
-    }
+    // Send through our verified Claimed email domain.
+    await sendNotificationEmail(
+        contact.email,
+        subject,
+        message,
+        staffEmail
+    );
 
     return true;
 }

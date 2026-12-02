@@ -22,9 +22,14 @@ let currentFilter = "all";
 loadPage();
 
 async function loadPage() {
-    // startStaffPage() (in staff-common.js) checks the login and fills the sidebar
-    const page = await startStaffPage();
-    if (page === null) return;   // not logged in, already going to the login page
+    // The admin and staff pages have different login checks and sidebars.
+    // Use the correct function depending on which page opened this script.
+    const page = typeof startAdminPage === "function"
+        ? await startAdminPage()
+        : await startStaffPage();
+
+    // Stop loading messages if the login or venue check failed.
+    if (page === null) return;
 
     try {
         const response = await fetch("/api/contact");
@@ -45,8 +50,11 @@ function showMessages() {
     const notReplied = allMessages.filter(message => !message.replied).length;
     document.getElementById("message-count").textContent = "(" + notReplied + " not replied)";
 
-    // Keep the orange circle in the sidebar up to date too
-    showMessagesCount(notReplied);
+    // The staff sidebar has a counter for unanswered messages.
+    // Only update it if the page has loaded the function for that counter.
+    if (typeof showMessagesCount === "function") {
+        showMessagesCount(notReplied);
+    }
 
     // Only keep the messages the filter wants
     let toShow = allMessages;
