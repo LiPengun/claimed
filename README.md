@@ -34,7 +34,4 @@ Claimed is a dynamic application designed around handling lost items in a venue,
 - You can manage your staff when logged in and go to Staff section, or manage your locations in "Locations" section.
 
 ## Contributing
-- The development should be stateless. Cookies and caching are not our priority.
 - Feel free to email us errors and feedback.
-
-## Contact
