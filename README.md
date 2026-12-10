@@ -35,4 +35,3 @@ Claimed is a dynamic application designed around handling lost items in a venue,
 
 ## Contributing
 - Feel free to email us errors and feedback.
-
