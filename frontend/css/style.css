@@ -329,4 +329,23 @@ html {
     .buttons .btn {
         text-align: center;
     }
+
+    /* iPhones zoom the whole page in when you tap a box with text smaller
+       than 16px. 16px on phones stops that on every form on the site.
+       !important because each page's form styles set their own size. */
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+
+    /* Long words, emails and links wrap instead of pushing the page wider */
+    body {
+        overflow-wrap: break-word;
+    }
+
+    /* Pictures never come out wider than the screen */
+    img {
+        max-width: 100%;
+    }
 }
