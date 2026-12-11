@@ -4,9 +4,9 @@ const StaffForm = require("../database/schema/staff-form-schema");
 const ClientForm = require("../database/schema/client-form-schema");
 const path = require("path");
 
-// Process the customer's form answers and optional photo
-// before passing the report to the customer controller.
-function customerPhotoUpload(req, res, next) {
+// Process the form answers and optional photo for both staff
+// and customer reports before passing them to their controllers.
+function reportPhotoUpload(req, res, next) {
 
     // Reuse the existing Multer configuration so customer
     // and staff photos follow the same upload restrictions.
@@ -16,7 +16,7 @@ function customerPhotoUpload(req, res, next) {
         // instead of sending an HTML error page.
         if (error) {
 
-            // Give the customer a clear message if their
+            // Give the user a clear message if their
             // photograph exceeds the maximum allowed size.
             if (error.code === "LIMIT_FILE_SIZE") {
                 return res.status(400).json({
@@ -110,6 +110,6 @@ const viewUploadedPhoto = async (req, res) => {
 }
 
 module.exports = {
-    customerPhotoUpload,
+    reportPhotoUpload,
     viewUploadedPhoto
 }
