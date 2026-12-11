@@ -139,24 +139,24 @@ const staffPostItem = async (request, response) => {
         // Only a successfully uploaded photo can set this field.
         delete requestedBody.image;
 
-        // The staff form calls this field staff_email,
-        // but the database schema expects it to be called email.
-        requestedBody.email = requestedBody.staff_email;
-        delete requestedBody.staff_email;
-
-
         // Use the account already verified by requireLogin.
         const account = request.account;
 
         // Every found item must belong to a registered venue.
-        if (!account || !account.venueId || !account.venueName) {
-            throw new Error("Could not verify the staff member's venue.");
+        // Make sure the logged-in account has the details needed
+        // to identify the staff member and their registered venue.
+        if (!account || !account.email || !account.venueId || !account.venueName) {
+            throw new Error("Could not verify the staff member's account or venue.");
         }
 
         // Always use the logged-in account's venue details.
         // This prevents staff from submitting items for another venue.
         requestedBody.venueId = account.venueId;
         requestedBody.venue = account.venueName;
+        // Use the email from the authenticated account instead of
+        // trusting an email address submitted through the form.
+        requestedBody.email = account.email;
+        delete requestedBody.staff_email;
 
         // If a photo was uploaded, save its path with the item details.
         if (request.file) {

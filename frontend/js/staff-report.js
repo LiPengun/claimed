@@ -3,7 +3,7 @@
     Used by staff-report.html.
       1. Shows only the questions for the category the staff member picked.
       2. Checks and previews the photo.
-      3. Loads the registered venues, so the report carries venue and venueId like the customer form.
+      3. Verifies the staff login and automatically fills in the account email and registered venue.
       4. Sends the finished form (answers + photo) to the backend as multipart/form-data.
 
     The backend reads it with multer (see photo-upload.js): text fields in request.body,
@@ -165,38 +165,76 @@ removeButton.addEventListener("click", function () {
 });
 
 
-/* 4. VENUES
-   The venue list comes from the registered venues (/api/venues), the same list the
-   customer form uses, so the report can carry the venue's id (venueId) as well as its name.
-   If the request fails the sample venues in the HTML stay, and no venueId is sent.
-*/
-const venueSelect = form.querySelector('select[name="venue"]');
-let registeredVenues = [];
+/* 4. STAFF ACCOUNT AND VENUE */
 
-fetch("/api/venues")
-    .then(function (response) {
-        if (!response.ok) throw new Error("Could not retrieve venues");
-        return response.json();
-    })
-    .then(function (data) {
-        registeredVenues = data.venues;
+let staffAccount = null;
 
-        venueSelect.innerHTML = "";
-        const defaultOption = document.createElement("option");
-        defaultOption.value = "";
-        defaultOption.textContent = "Choose a venue";
-        venueSelect.appendChild(defaultOption);
+async function loadStaffDetails() {
+    try {
+        // Check whether the staff member is currently logged in.
+        const response = await fetch("/api/auth/me");
 
-        registeredVenues.forEach(function (venue) {
-            const option = document.createElement("option");
-            option.value = venue.name;
-            option.textContent = venue.name;
-            venueSelect.appendChild(option);
-        });
-    })
-    .catch(function (error) {
-        console.error("Could not load venues, keeping the sample list:", error);
-    });
+        if (response.status === 401) {
+            window.location.replace("../staff-login.html");
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Could not verify the staff account.");
+        }
+
+        const result = await response.json();
+        const account = result.account;
+
+        // Both staff members and administrators can report found items.
+        if (!account || !["staff", "admin"].includes(account.role)) {
+            window.location.replace("../staff-login.html");
+            return;
+        }
+
+        if (!account.email || !account.venueId) {
+            throw new Error("Staff account details are missing.");
+        }
+
+        // Get the registered venue belonging to the logged-in account.
+        const venueResponse = await fetch(
+            "/api/venues/" + encodeURIComponent(account.venueId)
+        );
+
+        if (!venueResponse.ok) {
+            throw new Error("Could not retrieve the staff member's venue.");
+        }
+
+        const venue = await venueResponse.json();
+
+        if (!venue.name) {
+            throw new Error("Venue details are missing.");
+        }
+
+        // Automatically fill in the email and venue so the staff
+        // member does not need to enter these details manually.
+        document.getElementById("staff-email").value = account.email;
+        document.getElementById("staff-venue").value = venue.name;
+
+        staffAccount = account;
+
+        // Display the form only after the account has been verified.
+        form.style.display = "";
+
+    } catch (error) {
+        console.error("Could not load staff details:", error);
+
+        // Keep the form hidden if the account cannot be verified.
+        const message = document.createElement("p");
+        message.setAttribute("role", "alert");
+        message.textContent =
+            "Could not verify your staff account. Please refresh the page and try again.";
+
+        form.before(message);
+    }
+}
+
+loadStaffDetails();
 
 
 /* 5. SENDING THE FORM */
@@ -218,11 +256,9 @@ function buildFormData() {
     });
     toRemove.forEach(function (name) { data.delete(name); });
 
-    // Same venue id the customer form sends, so both reports point at the same venue.
-    const selectedVenue = registeredVenues.find(function (venue) {
-        return venue.name === venueSelect.value;
-    });
-    if (selectedVenue) data.append("venueId", selectedVenue.id);
+    // Use the venue ID from the logged-in staff account so the
+    // found item is associated with the staff member's registered venue.
+    data.set("venueId", staffAccount.venueId);
 
     return data;
 }
@@ -230,6 +266,11 @@ function buildFormData() {
 form.addEventListener("submit", async function (event) {
     event.preventDefault();          // stop the normal page-reload submit
     errorBox.hidden = true;
+    // Prevent the form from being submitted before the
+    // logged-in staff account has been successfully verified.
+    if (!staffAccount) {
+        return;
+    }
 
     const button = form.querySelector("button[type=submit]");
     button.disabled = true;          // stops double clicks while sending
@@ -250,12 +291,21 @@ form.addEventListener("submit", async function (event) {
             throw new Error("Server said " + response.status + (message ? ": " + message : ""));
         }
 
-        // The backend can optionally send { reference: "..." }, which is shown on the confirmation page.
+        // Read the reference number returned by the backend
+        // after the found item has been successfully saved.
         let reference = "";
+
         try {
             const result = await response.json();
-            if (result.reference) reference = result.reference;
-        } catch (e) { }
+
+            // Convert the reference to a string so that reference
+            // number 0 is also displayed on the confirmation page.
+            if (result.ref_number !== undefined && result.ref_number !== null) {
+                reference = String(result.ref_number);
+            }
+        } catch (error) {
+            console.error("Could not read the report reference:", error);
+        }
 
         window.location.href = "staff-report-sent.html" +
             (reference ? "?ref=" + encodeURIComponent(reference) : "");
