@@ -17,7 +17,6 @@ const router = express.Router();
 // AUTH
 // ==========================================================
 const login = require("../auth/require-login"); // Login check for staff-only routes, and the "only my venue" filter.
-const upload = require("../uploads/photo-upload"); // Handles photos uploaded with the staff found-item form.
 const authRoutes = require("../auth/auth-routes"); // Import authentication controllers and routes.
 
 // ==========================================================
@@ -91,7 +90,9 @@ router.get("/api/venues/:id/qr/download", venueControllers.downloadVenueQrCode);
 // ==========================================================
 router.get("/staff/item/get/all", login.requireLogin, staffFormControllers.staffGetAllItems); // Get all items registered by staff (only the logged-in person's venue).
 router.get("/staff/item/get/single/:id", login.requireLogin, staffFormControllers.staffGetSingleItem);
-router.post("/staff/item/post/", login.requireLogin, upload.single("image"), staffFormControllers.staffPostItem);
+// Verify the staff login before processing the form and optional photo.
+// Use the shared upload handler so rejected photos return JSON errors.
+router.post("/staff/item/post/", login.requireLogin, photoControllers.reportPhotoUpload, staffFormControllers.staffPostItem);
 router.patch("/staff/item/patch/:id", login.requireLogin, staffFormControllers.staffPatchItem); // Update an existing item.
 router.delete("/staff/item/delete/:id", login.requireLogin, staffFormControllers.staffDeleteItem); // Delete an item.
 
@@ -106,8 +107,12 @@ router.get("/staff/matches", login.requireLogin, staffFormControllers.staffGetMa
 // CUSTOMER LOST ITEM REPORT ROUTES
 // ==========================================================
 router.get("/client/item/get/all", login.requireLogin, clientFormControllers.clientGetAllItems);
-router.post("/client/item/post", photoControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Submit a customer lost item report with or without a photo.
-router.post("/report.html", photoControllers.customerPhotoUpload, clientFormControllers.clientPostItem); // Support submissions directly from the report.html page.
+// Process the customer's form and optional photo using the
+// same upload restrictions and error handling as staff reports.
+router.post("/client/item/post", photoControllers.reportPhotoUpload, clientFormControllers.clientPostItem);
+// Support submissions directly from the customer report page
+// using the same photo validation and error handling.
+router.post("/report.html", photoControllers.reportPhotoUpload, clientFormControllers.clientPostItem);
 router.patch("/client/item/patch/:id", login.requireLogin, clientFormControllers.clientPatchItem); // Edit and delete a lost report: staff only, and only their own venue's reports.
 router.delete("/client/item/delete/:id", login.requireLogin, clientFormControllers.clientDeleteItem);
 

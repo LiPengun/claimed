@@ -10,6 +10,9 @@
       staff-report-sent.html  the confirmation page shown after a successful submit
 
     HOW IT WORKS
+    - The staff account is verified when the page loads. The form stays hidden
+      until the account email and registered venue have been retrieved.
+    - Staff who are not logged in are redirected to the login page.
     - Staff pick a category. staff-report.js shows only that category's questions
       and hides the others.
     - Pressing "Submit found item" sends the answers AND the photo to the backend as
@@ -34,7 +37,9 @@
             "time_period": "Evening",
             "storage_location": "Reception desk"
           }
-    - Always sent:  staff_email, category, venue, date  (+ venueId when the venue list loaded)
+    - Always sent: staff_email, category, venue, venueId and date.
+      The backend uses the authenticated account's email and venue details
+      instead of trusting the values submitted through the form.
       Everything else is only sent if it was answered.
     - Staff-only fields:  staff_email, staff_name, staff_id, storage_location
       (+ storage_location_other), image.  Everything else is shared with the customer form.
@@ -57,18 +62,19 @@
     - Unanswered questions are LEFT OUT completely (never sent as "").
     - Where and when (same names on both forms):
           venue                    registered venue name, e.g. "Aviva Stadium"
-          venueId                  that venue's id from /api/venues
+          venueId                  venue ID from the authenticated staff account
           venue_location           e.g. "Bathroom"  (+ venue_location_other)
           date                     YYYY-MM-DD
           time                     HH:MM (24 hour)
           time_period              Morning / Afternoon / Evening / I don't know
           extra_details            free text
-    - Replying:  send a 2xx status (e.g. 201). The page doesn't read anything from the reply.
-      Optionally send JSON { "reference": "..." } and it is shown on the confirmation page.
-      Any other reply shows an error message and the staff member's answers and photo
-      choice stay on the page.
-    - The venue list is loaded from /api/venues (the three hardcoded options are only a fallback
-      if that request fails; in that case venueId is not sent, so look the venue up by name).
+    - Replying: the backend returns a successful response with JSON
+      containing ref_number, which is displayed on the confirmation page.
+      Failed submissions show an error message and keep the form answers
+      and photo choice so the staff member can try again.
+    - The staff account is retrieved from /api/auth/me and its venue details
+      are retrieved from /api/venues/:id. Both the email and venue fields
+      are filled automatically and are read-only on the form.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -105,8 +111,8 @@
             <li>If you're unsure about a detail, choose "I don't know".</li>
         </ul>
 
-        <!-- action and enctype only matter if the script doesn't run (then it's a normal form post) -->
-        <form id="staff-form" method="POST" action="/staff/item/post" enctype="multipart/form-data">
+        <!-- Keep the form unavailable until the staff account has been verified. -->
+        <form id="staff-form" method="POST" action="/staff/item/post" enctype="multipart/form-data" style="display: none;">
 
 
 
@@ -115,8 +121,9 @@
                  ========================================================== -->
             <h2>Staff details</h2>
 
-            <label>Your staff email address (required)
-                <input type="email" name="staff_email" placeholder="name@venue.ie" autocomplete="email" required>
+            <!-- The email is taken from the logged-in account. -->
+            <label>Your staff email address
+                <input type="email" name="staff_email" id="staff-email" readonly>
             </label>
 
             <label>Your name (optional)
@@ -762,14 +769,9 @@
                  ========================================================== -->
             <h2>Where and when was it found?</h2>
 
-            <!-- SAMPLE venues. The backend should supply the real list of registered venues. -->
-            <label>At which venue was the item found? (required)
-                <select name="venue" required>
-                    <option value="">Choose a venue</option>
-                    <option>Aviva Stadium</option>
-                    <option>Maynooth University</option>
-                    <option>Dublin Airport</option>
-                </select>
+            <!-- Staff can only report found items for their registered venue. -->
+            <label>At which venue was the item found?
+                <input type="text" name="venue" id="staff-venue" readonly>
             </label>
 
             <label>Where within the venue was the item found?
