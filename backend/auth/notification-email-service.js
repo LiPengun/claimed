@@ -1,10 +1,10 @@
-// Sends notification emails to customers using Resend.
-// This function will be shared by the report confirmation,
-// match notification and collection confirmation emails.
+// Sends emails using the shared Resend email service.
+// Used for customer notifications, contact replies
+// and password reset emails.
 async function sendNotificationEmail(email, subject, message, replyTo = "") {
 
-    // Use a separate API key for customer notifications so that
-    // changes here do not affect the existing password reset service.
+    // Use the shared Resend API key and verified Claimed sender
+    // so all application emails can use the same configuration.
     const apiKey = process.env.RESEND_NOTIFICATION_API_KEY;
     const senderEmail = process.env.RESEND_FROM_EMAIL;
 

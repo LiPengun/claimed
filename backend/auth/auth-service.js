@@ -632,9 +632,18 @@ async function requestPasswordReset(email) {
 
     await account.save();
 
-    // Create the password reset link
-    const resetLink = "http://localhost:8000/reset-password.html?token=" +
-    encodeURIComponent(token);
+    // Use the deployed website in production and the local
+    // server during development so reset links work in both environments.
+    const defaultUrl = process.env.NODE_ENV === "production"
+        ? "https://claimed.dev"
+        : "http://localhost:" + (process.env.PORT || 8000);
+
+    // Allow a custom website address through the environment configuration.
+    const baseUrl = process.env.PUBLIC_BASE_URL || defaultUrl;
+
+    // Remove any trailing slash and include the secure reset token.
+    const resetLink = baseUrl.replace(/\/$/, "") +
+        "/reset-password.html?token=" + encodeURIComponent(token);
 
     // In development, show the reset link in the terminal
     if (process.env.NODE_ENV === "development") {
