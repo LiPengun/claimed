@@ -74,7 +74,7 @@ const staffFormSchema = new mongoose.Schema( {
         type: Date
     },
 
-
+    // report schema will be added to this schema.
     ...reportSchema.obj
 });
 

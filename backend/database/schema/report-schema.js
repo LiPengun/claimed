@@ -1,3 +1,10 @@
+/*
+    REPORT SCHEMA
+
+    This is the schema for the report in its entirety.
+    Any changes done to the report from the frontend must be also be done here.
+ */
+
 const mongoose = require("mongoose");
 
 const reportSchema = new mongoose.Schema({

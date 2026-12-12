@@ -5,7 +5,7 @@
 */
 
 const mongoose = require("mongoose");
-const reportSchema = require("../schema/report-schema").reportSchema;
+const reportSchema = require("../schema/report-schema").reportSchema; // for the report schema
 
 const clientFormSchema = new mongoose.Schema({
     "_id": {
@@ -48,7 +48,7 @@ const clientFormSchema = new mongoose.Schema({
         type: Date
     },
 
-
+    // report schema will be added to this schema
     ...reportSchema.obj
 });
 
