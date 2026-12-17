@@ -13,6 +13,7 @@
      3. Error message
      4. Photo
      5. Reference number (confirmation page)
+     6. Inside the staff sidebar layout (the form card)
    ========================================================== */
 
 
@@ -141,4 +142,41 @@
     background: var(--orange-light);
     color: #c2410c;
     font-size: 14px;
+}
+
+
+/* ==========================================================
+   6. INSIDE THE STAFF SIDEBAR LAYOUT
+   staff-report.html now uses the same sidebar as the other staff
+   pages, and the form sits in a white card (.form-card-report,
+   from css/report.css) inside the main area.
+   ========================================================== */
+
+/* The card lines up with the left edge of the page like the other
+   staff panels, instead of floating in the middle */
+.admin-content .report {
+    max-width: 720px;
+    margin: 0;
+    padding: 34px 38px;      /* the card's padding (this rule would otherwise reset it) */
+}
+
+/* "Report a found item" heading at the top of the card */
+.form-card-report .card-title {
+    margin: 6px 0 8px;
+    font-size: 22px;
+}
+
+/* The small "STAFF" label above it */
+.form-card-report .small-title {
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .admin-content .report {
+        padding: 24px 18px;
+    }
+
+    .form-card-report .card-title {
+        font-size: 20px;
+    }
 }

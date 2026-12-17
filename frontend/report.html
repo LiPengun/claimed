@@ -66,7 +66,8 @@
     <link rel="stylesheet" href="css/report.css">
 
 </head>
-<body>
+<!-- "report-page" = light grey background, so the white form card stands out (css/report.css) -->
+<body class="report-page">
 
     <header class="header">
         <a href="home.html" class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</a>
@@ -74,6 +75,9 @@
     </header>
 
     <main class="report">
+      <!-- The white card around the form, like the one on register.html -->
+      <div class="form-card-report">
+        <p class="small-title">Lost something?</p>
         <h1>Report a lost item</h1>
         <p class="hint">Leave a question blank if you're not sure.</p>
 
@@ -776,6 +780,7 @@
                 <button type="submit" class="btn btn-orange">Submit report</button>
             </div>
         </form>
+      </div>
     </main>
 
     <!-- This page's JavaScript (moved out of the HTML to keep it tidy) -->

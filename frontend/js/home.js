@@ -82,7 +82,18 @@ contactForm.addEventListener("submit", async function (event) {
 
         // Check if the backend received and saved the message.
         if (!response.ok) {
-            throw new Error("Message could not be sent.");
+            // Use the backend's own reason (e.g. "Please choose a venue.") if it sent one,
+            // so we know whether it was a validation problem or a server/database error.
+            let reason = "Could not send your message. Please try again.";
+            try {
+                const data = await response.json();
+                if (data && data.message) {
+                    reason = data.message;
+                }
+            } catch (parseError) {
+                // The response wasn't JSON (e.g. a hosting error page), keep the default text.
+            }
+            throw new Error(reason + " (error " + response.status + ")");
         }
 
         // Hide the form and show the thank-you message.
@@ -93,7 +104,8 @@ contactForm.addEventListener("submit", async function (event) {
     } catch (error) {
 
         // Show an error if the message could not be sent.
-        alert("Could not send your message. Please try again.");
+        console.error("Contact form error:", error);
+        alert(error.message || "Could not send your message. Please try again.");
 
     } finally {
 

@@ -89,21 +89,74 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
+    <!-- admin.css + staff.css give this page the same sidebar as the other staff pages -->
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/staff.css">
     <link rel="stylesheet" href="../css/report.css">
     <link rel="stylesheet" href="../css/staff-report.css">
 </head>
-<body>
+<!-- "admin-page" gives us the same sidebar layout as the other staff pages -->
+<body class="admin-page">
 
-    <!-- HEADER -->
-    <header class="header">
+    <!-- ================= SIDEBAR (same on every staff page) ================= -->
+    <aside class="sidebar">
         <a href="dashboard.html" class="logo"><img src="/images/claimed-icon.svg" alt="" class="logo-icon">claimed</a>
-        <a href="dashboard.html">Cancel</a>
-    </header>
 
-    <main class="report">
-        <!-- STEP 1 of the document: welcome -->
+        <!-- Venue name gets filled in by the script -->
+        <div class="venue-block">
+            <span class="venue-initial" id="venue-initial">V</span>
+            <span>
+                <strong id="venue-name">Your venue</strong>
+                <!-- Changes to "Venue admin" if an admin opens this page -->
+                <small id="user-role">Lost property team</small>
+            </span>
+        </div>
+
+        <!-- "active" = the page we're on (orange) -->
+        <nav class="side-nav">
+            <a href="dashboard.html">Found items</a>
+            <a href="staff-report.html" class="active">Log found item</a>
+            <a href="reports.html">Lost reports</a>
+            <a href="matches.html">Matches</a>
+            <!-- The orange circle shows how many items are kept too long (js/staff-common.js) -->
+            <a href="kept-too-long.html">Kept too long <span class="nav-count" id="kept-count" hidden></span></a>
+            <!-- The orange circle shows how many messages haven't been replied to yet (js/staff-common.js) -->
+            <a href="messages.html">Messages <span class="nav-count" id="messages-count" hidden></span></a>
+            <!-- Only shown to admins, so they can get back to their own pages -->
+            <a href="../admin/dashboard.html" id="admin-link" hidden>Admin dashboard</a>
+        </nav>
+
+        <!-- Who is logged in, at the bottom of the sidebar -->
+        <div class="side-user">
+            <span class="avatar" id="user-initials">S</span>
+            <span>
+                <strong id="user-email">Loading...</strong>
+                <button type="button" id="logout-button">Log out</button>
+            </span>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN AREA ================= -->
+    <main class="admin-main">
+
+        <!-- Top bar: page title -->
+        <header class="admin-top">
+            <div>
+                <h1>Log found item</h1>
+            </div>
+        </header>
+
+        <!-- Puts the venue name and email back in the sidebar straight away
+             when switching pages, so the placeholders don't flash up. -->
+        <script src="../js/admin-sidebar.js"></script>
+
+        <div class="admin-content">
+
+        <!-- The white card around the form (css/staff-report.css).
+             "report" keeps the form styles from css/report.css. -->
+        <div class="report form-card-report">
         <p class="small-title">Staff</p>
-        <h1>Report a found item</h1>
+        <h2 class="card-title">Report a found item</h2>
         <p class="hint">Found an item at your venue? Use this form to record its details in the lost-item database. We'll compare it with customer reports to help reunite people with their belongings.</p>
         <ul class="tips">
             <li>It takes about 2–4 minutes.</li>
@@ -851,8 +904,13 @@
                 <button type="submit" class="btn btn-orange">Submit found item</button>
             </div>
         </form>
+        </div>
+
+        </div>
     </main>
 
+    <!-- staff-common.js first: login check, sidebar details and "Log out" -->
+    <script src="../js/staff-common.js"></script>
     <script src="../js/staff-report.js"></script>
 </body>
 </html>

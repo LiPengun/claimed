@@ -1,6 +1,6 @@
 /*
     STAFF REPORT SCRIPT  (staff-report.js)
-    Used by staff-report.html.
+    Used by staff-report.html (loaded AFTER js/staff-common.js, which runs the sidebar).
       1. Shows only the questions for the category the staff member picked.
       2. Checks and previews the photo.
       3. Verifies the staff login and automatically fills in the account email and registered venue.
@@ -15,6 +15,10 @@
 // The route in routes.js for adding a found item ("Add a newly found item").
 // The form is sent here as multipart/form-data (POST).
 const SUBMIT_URL = "/staff/item/post";
+
+// Same as every other staff page: check who is logged in (not logged in -> login page)
+// and fill in the sidebar's venue name, email and orange counts. See js/staff-common.js.
+startStaffPage();
 
 // Photo rules. These match photo-upload.js on the backend (JPG, PNG, WEBP, 5 MB).
 const MAX_MB = 5;
