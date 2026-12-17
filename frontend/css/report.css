@@ -23,9 +23,33 @@
    ========================================================== */
 
 .report {
-    max-width: 520px;
+    max-width: 600px;        /* a bit wider than before, to make room for the card's padding */
     margin: 0 auto;          /* "auto" on the left and right centres it */
     padding: 40px 20px;
+}
+
+/* Light grey page with a white header, same as register.html,
+   so the white form card stands out */
+.report-page {
+    background: #f7f8fa;
+}
+
+.report-page .header {
+    background: white;
+}
+
+/* The white card around the form. Same look as .form-card on
+   register.html (css/venue.css). Also used on staff/staff-report.html. */
+.form-card-report {
+    padding: 34px 38px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+/* No extra gap above the first line inside the card */
+.form-card-report > :first-child {
+    margin-top: 0;
 }
 
 .report h1 {
@@ -285,7 +309,12 @@ fieldset[hidden] {
 /* Phones: less space at the sides and a smaller heading */
 @media (max-width: 700px) {
     .report {
-        padding: 28px 16px;
+        padding: 20px 12px;
+    }
+
+    /* Less padding inside the card so the questions have room */
+    .form-card-report {
+        padding: 24px 18px;
     }
 
     .report h1 {
